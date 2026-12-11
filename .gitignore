@@ -1,0 +1,10 @@
+__pycache__/
+*.blend
+*.blend1
+*.exr
+*.mp4
+*.wav
+*.mp3
+node_modules/
+.venv/
+out/

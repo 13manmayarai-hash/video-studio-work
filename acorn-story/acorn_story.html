@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280, height=720">
+<meta name="story-duration" content="25">
+<title>The Little Acorn</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #0e1633; overflow: hidden; }
+  canvas { display: block; width: 1280px; height: 720px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1280" height="720"></canvas>
+<script>
+(() => {
+  const W = 1280, H = 720, GROUND = 535, TX = 790, DUR = 25;
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+  const start = performance.now();
+
+  // ---------- helpers
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const seg = (t, a, b) => clamp((t - a) / (b - a));
+  const smooth = u => u * u * (3 - 2 * u);
+  const inOut = u => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  const hash = (n, k) => { const x = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const mix = (a, b, u) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], u))).join(',')})`; };
+  function keyed(keys, t) {             // keys: [[time, colA, colB], ...] -> [colA, colB] blended
+    if (t <= keys[0][0]) return [keys[0][1], keys[0][2]];
+    for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) {
+      const u = smooth(seg(t, keys[i - 1][0], keys[i][0]));
+      return [mix(keys[i - 1][1], keys[i][1], u), mix(keys[i - 1][2], keys[i][2], u)];
+    }
+    const k = keys[keys.length - 1]; return [k[1], k[2]];
+  }
+
+  // ---------- timeline values
+  const SKY = [
+    [0,    '#3b4a85', '#f6b26b'],   // autumn sunset
+    [3.6,  '#2f3a6e', '#c98a7a'],
+    [5.2,  '#7d8ba3', '#d6dde6'],   // winter
+    [8.2,  '#7d8ba3', '#d6dde6'],
+    [9.6,  '#79c4ef', '#dff3ff'],   // spring morning
+    [17.2, '#7cc2ec', '#ffe9c4'],
+    [19.6, '#1a2350', '#3d4f86'],   // night
+    [25,   '#101838', '#2c3c70'],
+  ];
+  const growth = t => t < 9.6 ? 0 : t < 12.8 ? 0.14 * inOut(seg(t, 9.6, 12.8)) : 0.14 + 0.86 * inOut(seg(t, 12.8, 19.4));
+  const night = t => Math.max(0.28 * (1 - seg(t, 3.0, 5.2)) * seg(t, -1, 1), smooth(seg(t, 17.6, 19.8)));
+  const snow = t => smooth(seg(t, 4.6, 6.2)) * (1 - smooth(seg(t, 8.6, 9.8)));
+
+  const CAPTIONS = [
+    [0.3, 4.4,  'Once upon a time, a little acorn', 'fell from a big oak tree.'],
+    [4.6, 8.5,  'It snuggled into the soft ground', 'and slept all winter long.'],
+    [8.7, 12.9, 'In spring, warm rain woke it up.', 'Hello, tiny root! Hello, little sprout!'],
+    [13.1, 19.0, 'Day after day, year after year,', 'it grew... and grew... and GREW!'],
+    [19.2, 22.6, 'Now the little acorn', 'is a big, strong oak tree.'],
+    [22.8, 26,  'Goodnight, little oak.', 'Sweet dreams.'],
+  ];
+
+  // ---------- scenery
+  const STARS = Array.from({ length: 90 }, (_, i) => ({ x: hash(i, 1) * W, y: hash(i, 2) * 430, r: 0.6 + hash(i, 3) * 1.6, p: hash(i, 4) * 6.28 }));
+  const PEBBLES = Array.from({ length: 46 }, (_, i) => ({ x: hash(i, 5) * W, y: 570 + hash(i, 6) * 140, r: 3 + hash(i, 7) * 7 }));
+  const FLAKES = Array.from({ length: 110 }, (_, i) => ({ x: hash(i, 8) * W, s: 30 + hash(i, 9) * 40, r: 1.5 + hash(i, 10) * 3, p: hash(i, 11) * 6.28, o: hash(i, 12) }));
+  const DROPS = Array.from({ length: 120 }, (_, i) => ({ x: hash(i, 13) * (W + 200), s: 600 + hash(i, 14) * 300, o: hash(i, 15) }));
+  const FLIES = Array.from({ length: 16 }, (_, i) => ({ x: 120 + hash(i, 16) * 1040, y: 330 + hash(i, 17) * 190, p: hash(i, 18) * 6.28, q: hash(i, 19) * 6.28 }));
+  const FALLING_LEAVES = Array.from({ length: 12 }, (_, i) => ({ x: 120 + hash(i, 20) * 520, y: 180 + hash(i, 21) * 160, t0: 2.2 + hash(i, 22) * 2.4, land: 460 + hash(i, 23) * 340, c: ['#d9822b', '#c9572b', '#e8b33a', '#b8432f'][i % 4], p: hash(i, 24) * 6.28 }));
+
+  function drawSky(t) {
+    const [a, b] = keyed(SKY, t), g = ctx.createLinearGradient(0, 0, 0, GROUND);
+    g.addColorStop(0, a); g.addColorStop(1, b); ctx.fillStyle = g; ctx.fillRect(0, 0, W, GROUND + 20);
+    const n = night(t), starA = smooth(seg(t, 18.4, 20.4));
+    if (starA > 0) for (const s of STARS) {
+      ctx.globalAlpha = starA * (0.55 + 0.45 * Math.sin(t * 2 + s.p)); ctx.fillStyle = '#fff8dc';
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // setting sun (autumn evening)
+    const setU = seg(t, 0, 4.4);
+    if (setU < 1) sun(1010, lerp(410, 600, smooth(setU)), 46, '#ffd27a', 1);
+    // spring/summer sun arcs across the sky
+    const day = seg(t, 9.0, 18.6);
+    if (day > 0 && day < 1) {
+      const x = lerp(140, 1140, day), y = 470 - Math.sin(day * Math.PI) * 300;
+      sun(x, y, 44, '#ffe07a', smooth(seg(t, 9.0, 10.0)) * (1 - smooth(seg(t, 17.6, 18.6))));
+    }
+    // moon
+    const mA = smooth(seg(t, 18.6, 20.6));
+    if (mA > 0) {
+      const my = lerp(260, 150, smooth(seg(t, 18.6, 23)));
+      ctx.save(); ctx.globalAlpha = mA;
+      const halo = ctx.createRadialGradient(1150, my, 30, 1150, my, 130);
+      halo.addColorStop(0, 'rgba(255,247,214,0.35)'); halo.addColorStop(1, 'rgba(255,247,214,0)');
+      ctx.fillStyle = halo; ctx.fillRect(1000, my - 140, 280, 280);
+      ctx.fillStyle = '#fff4cf'; ctx.beginPath(); ctx.arc(1150, my, 38, 0, 6.283); ctx.fill();
+      ctx.fillStyle = keyed(SKY, t)[0]; ctx.beginPath(); ctx.arc(1166, my - 10, 34, 0, 6.283); ctx.fill();   // crescent
+      // sleepy face on the moon
+      ctx.strokeStyle = '#d8c48f'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(1130, my - 2, 5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      ctx.beginPath(); ctx.arc(1135, my + 16, 6, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+      ctx.restore();
+    }
+    // soft clouds (day) / grey clouds (winter)
+    const cl = smooth(seg(t, 4.4, 5.6)) * (1 - smooth(seg(t, 9.6, 11)));
+    const dc = smooth(seg(t, 10, 11)) * (1 - smooth(seg(t, 17.6, 18.8)));
+    cloud(260 + t * 8, 220, 1.1, `rgba(236,240,246,${0.9 * cl})`);
+    cloud(820 + t * 6, 260, 1.3, `rgba(226,232,240,${0.9 * cl})`);
+    cloud(-160 + t * 14, 170, 0.9, `rgba(255,255,255,${0.85 * dc})`);
+    cloud(380 + t * 10, 320, 0.7, `rgba(255,255,255,${0.75 * dc})`);
+    return n;
+  }
+  function sun(x, y, r, c, a) {
+    if (a <= 0) return;
+    ctx.save(); ctx.globalAlpha = a;
+    const g = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 3);
+    g.addColorStop(0, 'rgba(255,230,150,0.5)'); g.addColorStop(1, 'rgba(255,230,150,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6);
+    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); ctx.restore();
+  }
+  function cloud(x, y, s, col) {
+    x = ((x + 300) % (W + 600)) - 300;
+    ctx.fillStyle = col; ctx.beginPath();
+    for (const [dx, dy, r] of [[0, 0, 40], [45, -18, 50], [95, 0, 42], [50, 14, 40], [-35, 10, 30], [130, 12, 30]]) {
+      ctx.moveTo(x + dx * s + r * s, y + dy * s); ctx.arc(x + dx * s, y + dy * s, r * s, 0, 6.283);
+    }
+    ctx.fill();
+  }
+
+  function drawGround(t) {
+    // soil cross-section so we can see the acorn sleeping underground
+    const g = ctx.createLinearGradient(0, GROUND, 0, H);
+    g.addColorStop(0, '#7a5434'); g.addColorStop(1, '#4a2f1c');
+    ctx.fillStyle = g; ctx.fillRect(0, GROUND, W, H - GROUND);
+    for (const p of PEBBLES) { ctx.fillStyle = 'rgba(40,24,14,0.35)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 1.3, p.r, 0, 0, 6.283); ctx.fill(); }
+    // grass band: autumn gold -> spring green
+    const green = seg(t, 9.4, 11.5);
+    ctx.fillStyle = mix('#a59a46', '#5fae4a', green);
+    ctx.beginPath(); ctx.moveTo(0, GROUND + 14);
+    for (let x = 0; x <= W; x += 20) ctx.lineTo(x, GROUND - 4 + Math.sin(x * 0.05) * 3);
+    ctx.lineTo(W, GROUND + 14); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = mix('#8c8239', '#4c9a3c', green); ctx.fillRect(0, GROUND + 6, W, 10);
+    // grass tufts
+    ctx.strokeStyle = mix('#b8a84e', '#6cc456', green); ctx.lineWidth = 2;
+    for (let i = 0; i < 70; i++) {
+      const x = hash(i, 30) * W, h = 8 + hash(i, 31) * 10, sway = Math.sin(t * 1.5 + i) * 2;
+      ctx.beginPath(); ctx.moveTo(x, GROUND); ctx.quadraticCurveTo(x + sway, GROUND - h / 2, x + sway * 2, GROUND - h); ctx.stroke();
+    }
+    // flowers in spring
+    const fl = smooth(seg(t, 11.5, 13.5));
+    if (fl > 0) for (let i = 0; i < 14; i++) {
+      const x = 60 + hash(i, 40) * 1160; if (Math.abs(x - TX) < 60) continue;
+      const y = GROUND - 6 - hash(i, 41) * 6, r = 5 * fl;
+      ctx.fillStyle = ['#ffd6e8', '#fff3a8', '#ffffff', '#c9b8ff'][i % 4];
+      for (let k = 0; k < 5; k++) { const a = k * 1.2566; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.7, 0, 6.283); ctx.fill(); }
+      ctx.fillStyle = '#f2b134'; ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0, 6.283); ctx.fill();
+    }
+  }
+
+  // ---------- the oak (mother tree and the new tree share one grower)
+  function drawTree(x, y, G, seed, scale, t, withAcorns, leaf = 1, autumn = 0) {
+    if (G <= 0) return;
+    const D = 6, tips = [];
+    const branch = (x0, y0, ang, len, w, d, id) => {
+      const p = clamp(G * (D + 1) - d); if (p <= 0) return;
+      const a = ang + Math.sin(t * 1.1 + d * 0.7 + seed) * 0.012 * d;
+      const x1 = x0 + Math.cos(a) * len * p, y1 = y0 + Math.sin(a) * len * p;
+      ctx.strokeStyle = d < 2 ? '#5a3a24' : '#664329'; ctx.lineWidth = Math.max(1.2, w); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(lerp(x0, x1, 0.5) + Math.sin(id) * len * 0.06, lerp(y0, y1, 0.5), x1, y1); ctx.stroke();
+      const childP = clamp(G * (D + 1) - (d + 1));
+      if (d < D) {
+        const n = d < 2 ? 3 : 2;
+        for (let k = 0; k < n; k++) {
+          const spread = n === 3 ? (k - 1) * 0.55 : (k ? 1 : -1) * (0.32 + hash(id, k) * 0.28);
+          branch(x1, y1, a + spread + (hash(id, k + 7) - 0.5) * 0.3, len * (0.7 + hash(id, k + 3) * 0.12), w * 0.66, d + 1, id * 3 + k + 1);
+        }
+      }
+      if (childP < 1) tips.push({ x: x1, y: y1, r: (9 + 3.2 * d) * scale * (0.6 + 0.4 * p), a: 1 - childP, id });
+    };
+    const s = scale * (0.22 + 0.78 * G);
+    branch(x, y, -Math.PI / 2, 112 * s, 24 * s, 0, seed);
+    // leaves at every growing tip
+    const greens = ['#3f8f3a', '#4fa443', '#5cb54c', '#367d34', '#6cc05a'], golds = ['#d9822b', '#e0a336', '#c9602e', '#b8862e', '#e8b33a'];
+    for (const L of tips) {
+      ctx.globalAlpha = L.a * leaf; if (leaf <= 0.01) continue;
+      for (let k = 0; k < 3; k++) {
+        ctx.fillStyle = autumn > 0 ? mix(greens[(L.id + k) % 5], golds[(L.id + k) % 5], autumn) : greens[(L.id + k) % 5];
+        ctx.beginPath(); ctx.arc(L.x + (hash(L.id, k + 20) - 0.5) * L.r, L.y + (hash(L.id, k + 21) - 0.5) * L.r, L.r * (0.75 + hash(L.id, k + 22) * 0.4), 0, 6.283); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (withAcorns && leaf > 0.5) for (let i = 0; i < tips.length; i += 9) acorn(tips[i].x, tips[i].y + 10, 0.55, 0, null, 1);
+  }
+  function drawRoots(x, y, R, t) {
+    if (R <= 0) return;
+    const branch = (x0, y0, ang, len, w, d, id) => {
+      const p = clamp(R * 5 - d); if (p <= 0) return;
+      const x1 = x0 + Math.cos(ang) * len * p, y1 = y0 + Math.sin(ang) * len * p;
+      ctx.strokeStyle = '#e8cfa6'; ctx.lineWidth = Math.max(1, w); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(lerp(x0, x1, 0.5) + Math.sin(id * 3) * 8, lerp(y0, y1, 0.5), x1, y1); ctx.stroke();
+      if (d < 4) for (let k = 0; k < 2; k++) branch(x1, y1, ang + (k ? 1 : -1) * (0.4 + hash(id, k) * 0.4), len * 0.72, w * 0.62, d + 1, id * 2 + k + 1);
+    };
+    branch(x, y, Math.PI / 2, 22 + 70 * R, 2 + 9 * R, 0, 5);
+  }
+
+  // ---------- the acorn, with a face
+  function acorn(x, y, s, rot, face, a) {
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+    ctx.fillStyle = '#c47e3e'; ctx.beginPath(); ctx.ellipse(0, 4, 17, 21, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = 'rgba(255,220,170,0.35)'; ctx.beginPath(); ctx.ellipse(-6, 2, 5, 11, -0.2, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#7a5230'; ctx.beginPath(); ctx.ellipse(0, -10, 20, 12, 0, Math.PI, 0); ctx.lineTo(20, -8); ctx.quadraticCurveTo(0, -2, -20, -8); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(60,36,18,0.6)'; ctx.lineWidth = 1.2;
+    for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 7 - 4, -20); ctx.lineTo(i * 7 + 4, -6); ctx.stroke(); }
+    ctx.strokeStyle = '#5a3a20'; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, -21); ctx.quadraticCurveTo(2, -28, 6, -29); ctx.stroke();
+    if (face) {
+      ctx.strokeStyle = '#3b2412'; ctx.fillStyle = '#3b2412'; ctx.lineWidth = 2;
+      if (face === 'sleep') {
+        ctx.beginPath(); ctx.arc(-6, 6, 3.5, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+        ctx.beginPath(); ctx.arc(6, 6, 3.5, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(-6, 6, 2.6, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.arc(6, 6, 2.6, 0, 6.283); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-5.2, 5.2, 0.9, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.arc(6.8, 5.2, 0.9, 0, 6.283); ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(0, 12, 4, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      ctx.fillStyle = 'rgba(240,120,110,0.45)'; ctx.beginPath(); ctx.arc(-11, 12, 3, 0, 6.283); ctx.arc(11, 12, 3, 0, 6.283); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function acornPose(t) {           // falls from the mother tree, bounces, rolls, then settles into the soil
+    const x0 = 515, y0 = 300, land = GROUND - 14;
+    if (t < 1.0) return { x: x0, y: y0, rot: Math.sin(t * 4) * 0.15 };
+    if (t < 2.0) { const u = seg(t, 1.0, 2.0); return { x: x0, y: lerp(y0, land, u * u), rot: u * 1.5 }; }
+    if (t < 2.5) { const u = seg(t, 2.0, 2.5); return { x: lerp(x0, x0 + 40, u), y: land - Math.sin(u * Math.PI) * 30, rot: 1.5 + u * 2 }; }
+    if (t < 3.8) { const u = smooth(seg(t, 2.5, 3.8)), x = lerp(x0 + 40, TX, u); return { x, y: land, rot: 3.5 + (x - x0 - 40) / 17 }; }
+    const u = smooth(seg(t, 4.6, 6.0)), rot0 = 3.5 + (TX - x0 - 40) / 17, rest = Math.round(rot0 / 6.283) * 6.283;
+    return { x: TX, y: lerp(land, GROUND + 32, u), rot: lerp(rot0, rest, smooth(seg(t, 3.8, 4.6))) };
+  }
+
+  function drawWeather(t) {
+    // falling autumn leaves
+    for (const L of FALLING_LEAVES) {
+      const u = seg(t, L.t0, L.t0 + 2.6); if (t < L.t0) continue;
+      const y = lerp(L.y, GROUND - 4, u), x = lerp(L.x, L.land, u) + Math.sin(t * 2.4 + L.p) * 18 * (1 - u);
+      const a = 1 - smooth(seg(t, 5.2, 6.4));
+      if (a <= 0) continue;
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(u < 1 ? Math.sin(t * 3 + L.p) * 0.9 : L.p);
+      ctx.fillStyle = L.c; ctx.beginPath(); ctx.ellipse(0, 0, 9, 5, 0, 0, 6.283); ctx.fill(); ctx.restore();
+    }
+    // snow
+    const sn = snow(t);
+    if (sn > 0) {
+      ctx.fillStyle = `rgba(255,255,255,${0.95 * sn})`;
+      ctx.beginPath(); ctx.moveTo(0, GROUND + 4);
+      for (let x = 0; x <= W; x += 30) ctx.lineTo(x, GROUND - 8 * sn + Math.sin(x * 0.03) * 3);
+      ctx.lineTo(W, GROUND + 4); ctx.closePath(); ctx.fill();
+      const fall = seg(t, 4.6, 5.0) * (1 - seg(t, 8.0, 8.6));
+      for (const f of FLAKES) {
+        const y = ((f.o * (H + 40) + t * f.s) % (GROUND + 40)) - 20, x = f.x + Math.sin(t + f.p) * 16;
+        ctx.globalAlpha = fall * 0.9; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, f.r, 0, 6.283); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    // spring rain
+    const rain = seg(t, 8.6, 9.0) * (1 - seg(t, 10.8, 11.6));
+    if (rain > 0) {
+      ctx.strokeStyle = `rgba(200,225,255,${0.75 * rain})`; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      for (const d of DROPS) {
+        const y = ((d.o * GROUND + t * d.s) % (GROUND + 20)) - 20, x = d.x - y * 0.12;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 16); ctx.stroke();
+      }
+    }
+  }
+
+  function zzz(t, x, y) {
+    const a = smooth(seg(t, 5.6, 6.2)) * (1 - smooth(seg(t, 8.6, 9.0)));
+    if (a <= 0) return;
+    ctx.save(); ctx.font = 'bold 22px Georgia, "Times New Roman", serif'; ctx.fillStyle = '#fff4dc';
+    for (let i = 0; i < 3; i++) {
+      const u = ((t * 0.5 + i / 3) % 1);
+      ctx.globalAlpha = a * Math.sin(u * Math.PI);
+      ctx.fillText('z', x + 18 + u * 30 + Math.sin(u * 6) * 4, y - 20 - u * 60);
+    }
+    ctx.restore();
+  }
+
+  function drawFireflies(t) {
+    const a = smooth(seg(t, 19.6, 21));
+    if (a <= 0) return;
+    for (const f of FLIES) {
+      const x = f.x + Math.sin(t * 0.6 + f.p) * 40, y = f.y + Math.cos(t * 0.8 + f.q) * 22;
+      const glow = a * (0.5 + 0.5 * Math.sin(t * 2.2 + f.q * 2));
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 14);
+      g.addColorStop(0, `rgba(255,246,150,${glow})`); g.addColorStop(1, 'rgba(255,246,150,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - 14, y - 14, 28, 28);
+    }
+  }
+
+  function caption(t) {
+    for (const [a, b, l1, l2] of CAPTIONS) {
+      if (t < a || t > b) continue;
+      const al = smooth(seg(t, a, a + 0.6)) * (1 - smooth(seg(t, b - 0.5, b)));
+      ctx.save(); ctx.globalAlpha = al;
+      const bw = 820, bh = 108, bx = (W - bw) / 2, by = 30 + (1 - al) * 8;
+      ctx.fillStyle = 'rgba(255,250,236,0.9)'; ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, bw, bh, 28) : ctx.rect(bx, by, bw, bh); ctx.fill();
+      ctx.shadowBlur = 0; ctx.fillStyle = '#4a2f1a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '600 34px Georgia, "Times New Roman", serif';
+      ctx.fillText(l1, W / 2, by + 36); ctx.fillText(l2, W / 2, by + 76);
+      ctx.restore();
+    }
+  }
+
+  // ---------- one frame, computed only from the elapsed time
+  function frame(now) {
+    const t = Math.min(DUR, (now - start) / 1000);
+    ctx.clearRect(0, 0, W, H);
+    const n = drawSky(t);
+    drawGround(t);
+
+    // mother tree with her acorns
+    const bare = smooth(seg(t, 4.4, 5.8)) * (1 - smooth(seg(t, 9.6, 11.2)));
+    drawTree(275, GROUND + 4, 1, 3, 0.86, t, t < 4.4 || t > 11, 1 - bare, 1 - smooth(seg(t, 4.4, 5.4)));
+
+    // the little acorn: falls, sleeps underground, wakes, and becomes the tree
+    const G = growth(t), pose = acornPose(t);
+    const R = t < 8.8 ? 0 : 0.3 * smooth(seg(t, 8.8, 11)) + 0.7 * G;
+    drawRoots(TX, GROUND + 46, R, t);
+    if (G > 0) {   // shoot from the acorn up through the soil
+      ctx.strokeStyle = '#6aa84f'; ctx.lineWidth = 3 + 10 * G; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(TX, GROUND + 20); ctx.lineTo(TX, GROUND + 4); ctx.stroke();
+    }
+    drawTree(TX, GROUND + 4, G, 11, 0.92, t, G > 0.97);
+    const face = t < 4.4 ? null : t < 8.9 ? 'sleep' : 'awake';
+    const acornA = 1 - smooth(seg(t, 14, 16.5));
+    if (acornA > 0) acorn(pose.x, pose.y, t < 4 ? 0.9 : 1.05, pose.rot, face, acornA);
+    zzz(t, TX, GROUND + 32);
+    drawWeather(t);
+
+    // night tint over the land, then lights that glow through it
+    if (n > 0) { const g = ctx.createLinearGradient(0, 60, 0, 380); g.addColorStop(0, 'rgba(12,18,48,0)'); g.addColorStop(1, `rgba(12,18,48,${0.5 * n})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    drawFireflies(t);
+
+    caption(t);
+    const fade = smooth(seg(t, 24.2, 25));
+    if (fade > 0) { ctx.fillStyle = `rgba(8,12,30,${0.35 * fade})`; ctx.fillRect(0, 0, W, H); }
+    if (t < DUR) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
