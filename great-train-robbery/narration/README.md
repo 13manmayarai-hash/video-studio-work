@@ -1,4 +1,4 @@
-# Narration v2 (v3 script, owner's cloned voice)
+# Narration v2 — APPROVED by the owner (v3 script, owner's cloned voice)
 
 Voice clip: 13 s from the owner's new narration-style recording (Dec 12), cleaned first:
 DeepFilterNet noise removal (max 18 dB) -> high-pass 75 Hz -> EQ (-2 dB @250 Hz, +1.5 dB @4.5 kHz)
