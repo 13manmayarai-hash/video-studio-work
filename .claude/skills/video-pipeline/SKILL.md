@@ -75,6 +75,14 @@ What the owner has asked for (keep it):
   cd voice && HF_HUB_DISABLE_XET=1 .venv/bin/python gen_full.py ../great-train-robbery/great_train_robbery_VO_v3.txt
   .venv/bin/python qc.py     # flags sentences cut short or rambling (chars/sec outside 10–21)
   ```
+  Better source (preferred): the owner's own narration-style recording. Clean it first with
+  `voice/denoise.py in.wav out.wav` (DeepFilterNet; get the model from raw.githubusercontent.com/Rikorose/
+  DeepFilterNet/main/models/DeepFilterNet3.zip into ~/.cache/DeepFilterNet/), then ffmpeg
+  `highpass=f=75,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=4500:t=q:w=1.2:g=1.5,deesser=i=0.35,
+  acompressor=threshold=-26dB:ratio=2.5:attack=8:release=160:makeup=2,loudnorm=I=-18:TP=-1.5:LRA=7`,
+  and cut a stumble-free 11-15 s stretch (Chatterbox only uses ~10 s). Compare candidates by voice
+  similarity (Chatterbox `ve` embeddings vs a held-out stretch) and speech-to-text word match.
+  After a full run, transcribe every sentence and regenerate weak ones (best of 3 takes).
   Reference audio: ~18 s clean clip of the owner's voice at `voice/ref/ref18.wav`. It is deliberately
   NOT stored in the repo. Make it from the owner's ElevenLabs voice sample (free, uses no characters;
   in the owner's Cloud environment the proxy adds the ElevenLabs key itself, so a dummy header is fine):
