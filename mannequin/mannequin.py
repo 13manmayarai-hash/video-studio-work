@@ -5,7 +5,10 @@ from mathutils import Vector, Matrix, Quaternion
 from mhload import load
 
 S = 0.1  # MakeHuman decimetres -> metres
-_V, _F, _J = load('/home/user/isdal/assets/base.obj')
+import os
+HERE = os.path.dirname(os.path.abspath(__file__))
+MHDATA = os.environ.get('MHDATA', '/home/user/mhdata/x/usr/share/makehuman/data')
+_V, _F, _J = load(os.path.join(HERE, 'assets', 'base.obj'))
 J = {k: Vector(v * S) for k, v in _J.items()}
 
 BONES = [  # name, head, tail, parent
@@ -281,7 +284,7 @@ def morph(weights):
     """Apply MakeHuman macro targets {name: weight} to the shared base mesh (in place), refresh joints."""
     global _TZ, _J
     if _TZ is None:
-        _TZ = np.load('/home/user/mhdata/x/usr/share/makehuman/data/targets.npz')
+        _TZ = np.load(os.path.join(MHDATA, 'targets.npz'))
     for k, w in weights.items():
         idx = _TZ[f'targets/{k}.index'].astype(int); vec = _TZ[f'targets/{k}.vector'].astype(float) * 1e-3
         _V[idx] += w * vec[:, [0, 2, 1]] * np.array([1, -1, 1])
@@ -374,7 +377,7 @@ EGG = (0.085, 0.099, 0.116)
 def _ear_mesh(side, hc, scale=1.25, zc=-0.012, yc=0.012):
     global _TZ
     if _TZ is None:
-        _TZ = np.load('/home/user/mhdata/x/usr/share/makehuman/data/targets.npz')
+        _TZ = np.load(os.path.join(MHDATA, 'targets.npz'))
     k = f'targets/ears/{side}-ear-trans-backward'
     idx = _TZ[k + '.index'].astype(int); mag = np.linalg.norm(_TZ[k + '.vector'].astype(float), axis=1)
     core = set(idx[mag > 0.45 * mag.max()].tolist())

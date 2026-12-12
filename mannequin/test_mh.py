@@ -1,6 +1,6 @@
 """Close-up test: two mannequins in MakeHuman clothing. usage: python test_mh.py out.png W H SPP"""
 import sys, math, os
-sys.path.insert(0, '/home/user/isdal')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, bpy, bmesh
 from mathutils import Vector
 
@@ -93,7 +93,7 @@ elif os.environ.get('CLOSE'):
 else:
     cam.location = (0.2, -5.2, 1.15); tgt = Vector((0, 0, 0.88))
 cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
-bpy.ops.wm.save_as_mainfile(filepath="/home/user/isdal/out/mh.blend")
+os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), "out"), exist_ok=True); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "out", "mh.blend"))
 sc.render.filepath = OUT
 import os
 if os.environ.get("NORENDER"): sys.exit()

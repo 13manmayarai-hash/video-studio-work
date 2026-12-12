@@ -7,7 +7,8 @@ import numpy as np
 import bpy
 from mathutils import kdtree
 
-CLOTHES = '/home/user/mhdata/x/usr/share/makehuman/data/clothes'
+import os
+CLOTHES = os.path.join(os.environ.get('MHDATA', '/home/user/mhdata/x/usr/share/makehuman/data'), 'clothes')
 
 
 def _parse(path):

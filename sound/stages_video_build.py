@@ -1,6 +1,7 @@
 import numpy as np, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance
-S='/tmp/claude-0/-home-user-saveitok/dbae4fea-4621-57e1-9dce-bed146ed0fca/scratchpad/'
+import os
+S = os.environ.get('STILLS', '../mannequin/stills') + '/'  # folder with mannequin_test7_*.png
 W,H,FPS=1920,1080,30
 full=Image.open(S+'mannequin_test7_full.png').convert('RGB')
 close=Image.open(S+'mannequin_test7_closeup.png').convert('RGB')

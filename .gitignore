@@ -8,3 +8,7 @@ __pycache__/
 node_modules/
 .venv/
 out/
+voice/.venv/
+voice/ref/
+voice/out/
+mannequin/out/
