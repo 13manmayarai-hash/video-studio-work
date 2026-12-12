@@ -75,9 +75,24 @@ What the owner has asked for (keep it):
   cd voice && HF_HUB_DISABLE_XET=1 .venv/bin/python gen_full.py ../great-train-robbery/great_train_robbery_VO_v3.txt
   .venv/bin/python qc.py     # flags sentences cut short or rambling (chars/sec outside 10–21)
   ```
-  Reference audio: ~18 s clean clip of the owner's voice at `voice/ref/ref18.wav` (not stored in the
-  repo — get it from the owner, or download the voice's sample from ElevenLabs with the owner's key).
+  Reference audio: ~18 s clean clip of the owner's voice at `voice/ref/ref18.wav`. It is deliberately
+  NOT stored in the repo. Make it from the owner's ElevenLabs voice sample (free, uses no characters;
+  in the owner's Cloud environment the proxy adds the ElevenLabs key itself, so a dummy header is fine):
+  ```bash
+  cd voice && mkdir -p ref
+  curl -sS -o ref/rec2.mp3 -H "xi-api-key: ${ELEVENLABS_API_KEY:-dummy}" \
+    https://api.elevenlabs.io/v1/voices/P6ZTWfNar5FvSy2tPN0m/samples/Erz58fqLLsB2ANgSMAw9/audio
+  ffmpeg -v error -y -ss 20 -t 18 -i ref/rec2.mp3 -ac 1 -ar 24000 \
+    -af "highpass=f=70,loudnorm=I=-18" ref/ref18.wav
+  ```
+  (Voice "Rajiv Prasad" = `P6ZTWfNar5FvSy2tPN0m`; if the sample id changes, list it with
+  `GET https://api.elevenlabs.io/v1/voices/P6ZTWfNar5FvSy2tPN0m` → `samples`.)
+  Settings the owner approved: `exaggeration=0.45`, `cfg_weight=0.5`, sentences joined with 0.35 s
+  gaps, 0.45 s extra between paragraphs, max ~220 characters per generated chunk.
+  Test first with `gen_test.py` (3 lines, ~2 min) and let the owner listen before a full run.
+  A full ~16,500-character script takes about 55–75 min on CPU: run it in the background.
   Delete flagged chunks in `out/chunks/` and re-run to regenerate just those.
+  Deliver: per-act WAVs in `voice/out/`, plus loudness-normalised MP3s (`loudnorm=I=-16:TP=-1.5`).
 - Chatterbox output carries an inaudible "AI-generated" watermark.
 
 ### 5. Assemble and check
