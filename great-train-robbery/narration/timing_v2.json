@@ -1,0 +1,802 @@
+[
+ {
+  "act": 0,
+  "name": "COLD OPEN",
+  "par": 0,
+  "start": 0.0,
+  "end": 5.3,
+  "text": "It's a warm summer night in the English countryside, and the railway line through the fields is dark and empty."
+ },
+ {
+  "act": 0,
+  "name": "COLD OPEN",
+  "par": 1,
+  "start": 6.1,
+  "end": 12.0,
+  "text": "Beside the tracks stands a signal. Green means go, and right now, it's green."
+ },
+ {
+  "act": 0,
+  "name": "COLD OPEN",
+  "par": 2,
+  "start": 12.8,
+  "end": 20.2,
+  "text": "A man in a boiler suit climbs up the post and pulls a leather glove over the green lamp. Then he wires a battery to the red one."
+ },
+ {
+  "act": 0,
+  "name": "COLD OPEN",
+  "par": 3,
+  "start": 21.0,
+  "end": 35.5,
+  "text": "A few minutes later, a light appears in the distance. It's the overnight mail train from Glasgow to London, and inside it, seventy-two Post Office workers are sorting letters by hand. None of them knows what's riding in the carriage right behind the engine."
+ },
+ {
+  "act": 0,
+  "name": "COLD OPEN",
+  "par": 4,
+  "start": 36.3,
+  "end": 40.4,
+  "text": "Sack after sack of banknotes. More than two and a half million pounds."
+ },
+ {
+  "act": 0,
+  "name": "COLD OPEN",
+  "par": 5,
+  "start": 41.2,
+  "end": 47.6,
+  "text": "At the controls, driver Jack Mills sees the signal ahead turn red. So he does what he's done a thousand times before."
+ },
+ {
+  "act": 0,
+  "name": "COLD OPEN",
+  "par": 6,
+  "start": 48.4,
+  "end": 49.6,
+  "text": "He brakes."
+ },
+ {
+  "act": 0,
+  "name": "COLD OPEN",
+  "par": 7,
+  "start": 50.4,
+  "end": 56.0,
+  "text": "As the train hisses to a stop, fifteen men crouching in the bushes along the embankment pull on their hoods."
+ },
+ {
+  "act": 0,
+  "name": "COLD OPEN",
+  "par": 8,
+  "start": 56.8,
+  "end": 70.3,
+  "text": "For months, they've studied this railway line. They've learned how the signals work and how the trains are run, and they've gone over every step of tonight again and again, until each man knows exactly where to stand and what to do. On paper, it's the perfect plan."
+ },
+ {
+  "act": 0,
+  "name": "COLD OPEN",
+  "par": 9,
+  "start": 71.1,
+  "end": 74.3,
+  "text": "And tonight, every single part of it is working."
+ },
+ {
+  "act": 0,
+  "name": "COLD OPEN",
+  "par": 10,
+  "start": 75.1,
+  "end": 88.5,
+  "text": "What none of them can imagine is that the plan has already failed. Not here on the tracks, but somewhere they think is completely safe. Because they've made one mistake, and it's waiting for them on a farm, twenty-seven miles away."
+ },
+ {
+  "act": 0,
+  "name": "COLD OPEN",
+  "par": 11,
+  "start": 89.3,
+  "end": 92.1,
+  "text": "This is the story of the Great Train Robbery."
+ },
+ {
+  "act": 1,
+  "name": "ACT 1: THE TARGET",
+  "par": 0,
+  "start": 0.0,
+  "end": 13.3,
+  "text": "The story of that night begins about eight hours earlier, on a Wednesday evening in Glasgow. At ten to seven, a train that railwaymen call the \"Up Special\" pulls out of Glasgow Central, due in London at four the next morning."
+ },
+ {
+  "act": 1,
+  "name": "ACT 1: THE TARGET",
+  "par": 1,
+  "start": 14.1,
+  "end": 29.5,
+  "text": "It isn't a passenger train. It's a post office on wheels: twelve carriages, with staff sorting mail all the way down the country. Because it barely stops, bags of post hang from hooks beside the track, and a net swings out and snatches them at full speed."
+ },
+ {
+  "act": 1,
+  "name": "ACT 1: THE TARGET",
+  "par": 2,
+  "start": 30.3,
+  "end": 39.3,
+  "text": "The second carriage behind the engine, though, is different. It's known as the HVP coach, short for high-value packages, and it carries banknotes heading to London."
+ },
+ {
+  "act": 1,
+  "name": "ACT 1: THE TARGET",
+  "par": 3,
+  "start": 40.1,
+  "end": 54.5,
+  "text": "On a normal night, that's around three hundred thousand pounds. But the weekend before was a bank holiday, so the cash has been piling up for days, and tonight the carriage holds more than two and a half million pounds. That's close to fifty million in today's money."
+ },
+ {
+  "act": 1,
+  "name": "ACT 1: THE TARGET",
+  "par": 4,
+  "start": 55.3,
+  "end": 73.6,
+  "text": "The Post Office knows this is a risk, which is why, two years earlier, it fitted special carriages with alarms, barred windows and bolted doors. There are three of them, and tonight, all three happen to be out of service. So the money is riding in an ordinary spare carriage, with no alarm, no bars, no radio and no guard."
+ },
+ {
+  "act": 1,
+  "name": "ACT 1: THE TARGET",
+  "par": 5,
+  "start": 74.4,
+  "end": 75.6,
+  "text": "And someone knows that."
+ },
+ {
+  "act": 1,
+  "name": "ACT 1: THE TARGET",
+  "par": 6,
+  "start": 76.4,
+  "end": 91.3,
+  "text": "Months earlier in London, a solicitor's clerk named Brian Field had set up a meeting. On one side were two professional thieves, Gordon Goody and Buster Edwards. On the other was a man the gang would only ever call \"the Ulsterman\"."
+ },
+ {
+  "act": 1,
+  "name": "ACT 1: THE TARGET",
+  "par": 7,
+  "start": 92.1,
+  "end": 101.8,
+  "text": "He seemed to work inside the mail system, because he knew which train, which carriage, and roughly how much money it would carry. To this day, no one has been able to prove who he really was."
+ },
+ {
+  "act": 1,
+  "name": "ACT 1: THE TARGET",
+  "par": 8,
+  "start": 102.6,
+  "end": 117.3,
+  "text": "The plan ended up with Bruce Reynolds. He was 31 and had wanted a life of adventure since he was a boy, but the Royal Navy rejected him because of his poor eyesight. So he found his adventure in crime instead: burglary first, and then bigger jobs."
+ },
+ {
+  "act": 1,
+  "name": "ACT 1: THE TARGET",
+  "par": 9,
+  "start": 118.1,
+  "end": 131.6,
+  "text": "The trouble was that Reynolds's crew knew how to rob payrolls, not trains. So they teamed up with a second gang from the south coast, men who had already robbed trains before. Among them was Roger Cordrey, a specialist in rigging railway signals."
+ },
+ {
+  "act": 1,
+  "name": "ACT 1: THE TARGET",
+  "par": 10,
+  "start": 132.4,
+  "end": 144.4,
+  "text": "Later, they added Ronnie Biggs, a small-time thief Reynolds had met in prison. Biggs, in turn, brought along a retired train driver, whose only job would be to move the train once they had taken it."
+ },
+ {
+  "act": 1,
+  "name": "ACT 1: THE TARGET",
+  "par": 11,
+  "start": 145.2,
+  "end": 147.7,
+  "text": "That made fifteen robbers and one driver."
+ },
+ {
+  "act": 1,
+  "name": "ACT 1: THE TARGET",
+  "par": 12,
+  "start": 148.5,
+  "end": 167.9,
+  "text": "Over the following months, the plan was tested from every angle. One of them spent months befriending railway staff, so he'd understand exactly how the carriages and engines worked. They went over the timings again and again, and who would stand where and who would carry what. Every risk they could think of got an answer, and every answer got a backup."
+ },
+ {
+  "act": 1,
+  "name": "ACT 1: THE TARGET",
+  "par": 13,
+  "start": 168.7,
+  "end": 175.2,
+  "text": "By that summer, they believed they had built the perfect crime. There was just one piece left: a place to disappear."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 0,
+  "start": 0.0,
+  "end": 12.2,
+  "text": "Two months before the robbery, the gang bought a run-down farm called Leatherslade. It sat twenty-seven miles from the railway line: close enough to reach before sunrise, but far enough away that nobody would think to look there."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 1,
+  "start": 12.9,
+  "end": 21.3,
+  "text": "They bought a truck and two Land Rovers, and they gave both Land Rovers the same number plate, so that if a witness noted one down, it would only confuse the police."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 2,
+  "start": 22.1,
+  "end": 35.5,
+  "text": "It was exactly that kind of detail that made them so sure of themselves. They had a hideout no one knew about, vehicles no one could trace, a signal expert, and even their own train driver. As far as they were concerned, they'd thought of everything."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 3,
+  "start": 36.3,
+  "end": 47.7,
+  "text": "Which brings us back to the red signal. The train is sitting on the track with its engine running, and since a stop here makes no sense at this hour, the driver's assistant, David Whitby, climbs down to phone the signalman."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 4,
+  "start": 48.5,
+  "end": 53.0,
+  "text": "But when he picks up the trackside phone, the line is dead. The cables have been cut."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 5,
+  "start": 53.8,
+  "end": 56.9,
+  "text": "On his way back to the engine, he's overpowered in the dark."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 6,
+  "start": 57.7,
+  "end": 66.5,
+  "text": "At the same moment, robbers climb into the cab from both sides. Jack Mills fights back, until one of them strikes him from behind, and he collapses with serious head injuries."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 7,
+  "start": 67.3,
+  "end": 74.6,
+  "text": "The gang hadn't brought any guns, and they'd agreed there would be no violence. That promise lasted only a few minutes."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 8,
+  "start": 75.4,
+  "end": 94.1,
+  "text": "So far, despite the violence, everything is going their way. Now comes the part they had rehearsed most carefully of all. The carriages full of sorters have to be uncoupled and left behind, while the engine and the money carriage move half a mile down the line to a bridge, where the truck is waiting. This is the retired driver's moment."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 9,
+  "start": 94.9,
+  "end": 104.2,
+  "text": "The problem is that he's spent his career on small shunting engines in the south of England, and he's never driven a modern diesel like this one. He can't get it to move."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 10,
+  "start": 105.0,
+  "end": 111.8,
+  "text": "It's the first crack in the perfect plan, and nobody has a backup for it. Every minute they stand still on this track, the risk grows."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 11,
+  "start": 112.6,
+  "end": 118.0,
+  "text": "So they drag the injured Jack Mills back to the controls and force him to drive the train himself."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 12,
+  "start": 118.8,
+  "end": 123.3,
+  "text": "Half a mile ahead, a white sheet has been stretched between two poles to mark the spot."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 13,
+  "start": 124.1,
+  "end": 128.6,
+  "text": "When the train stops at Bridego Bridge, the robbers smash their way into the money carriage."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 14,
+  "start": 129.4,
+  "end": 140.4,
+  "text": "The postal workers inside try to hold them off, but they're beaten back and forced to lie face down in a corner. A few minutes later, Mills and Whitby are brought in, handcuffed together, and laid down beside them."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 15,
+  "start": 141.2,
+  "end": 146.7,
+  "text": "Then the gang forms a human chain, and sack after sack passes down the embankment into the truck."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 16,
+  "start": 147.5,
+  "end": 159.5,
+  "text": "Reynolds has set a strict limit of thirty minutes, because every extra minute raises the risk of getting caught. So when time is up, they leave eight sacks behind in the carriage and drive off with the other hundred and twenty."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 17,
+  "start": 160.3,
+  "end": 162.5,
+  "text": "That's about two and a half tonnes of cash."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 18,
+  "start": 163.3,
+  "end": 168.3,
+  "text": "Before he leaves, one of the robbers turns to the staff and tells them not to move for half an hour."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 19,
+  "start": 169.1,
+  "end": 172.5,
+  "text": "It sounds like a threat. But it will turn out to be a clue."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 20,
+  "start": 173.3,
+  "end": 179.3,
+  "text": "While the convoy creeps along the back roads, the men inside the truck listen to a radio tuned to the police frequency."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 21,
+  "start": 180.1,
+  "end": 188.5,
+  "text": "Back at the tracks, one railwayman manages to catch a passing goods train to the next station, and at around twenty past four, he raises the alarm."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 22,
+  "start": 189.3,
+  "end": 197.3,
+  "text": "Minutes later, the gang hears the police radio crackle to life: \"A robbery has been committed, and you'll never believe it. They've stolen the train.\""
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 23,
+  "start": 198.1,
+  "end": 202.4,
+  "text": "By half past four, they're back at the farm, hauling the sacks inside to count them."
+ },
+ {
+  "act": 2,
+  "name": "ACT 2: THE NIGHT",
+  "par": 24,
+  "start": 203.2,
+  "end": 214.4,
+  "text": "It's the biggest cash robbery in British history. Once it's divided up, each full share comes to about a hundred and fifty thousand pounds, which is enough for a working man to live on for the rest of his life, several times over."
+ },
+ {
+  "act": 3,
+  "name": "ACT 3: THE HUNTER",
+  "par": 0,
+  "start": 0.0,
+  "end": 16.5,
+  "text": "At five in the morning, the first detectives arrive at the bridge. What they find is an empty carriage, cut phone lines and almost nothing else: no fingerprints, no weapons, and no witness who saw a face. All they know is that around fifteen hooded men in blue boiler suits were involved."
+ },
+ {
+  "act": 3,
+  "name": "ACT 3: THE HUNTER",
+  "par": 1,
+  "start": 17.3,
+  "end": 26.7,
+  "text": "Then they hear what the robber said on his way out. Don't move for half an hour. And the question is, why half an hour? Most likely, because that's how long the gang needs to reach their hideout."
+ },
+ {
+  "act": 3,
+  "name": "ACT 3: THE HUNTER",
+  "par": 2,
+  "start": 27.5,
+  "end": 35.2,
+  "text": "So the newspapers do the maths. Half an hour in a fast car is about thirty miles, which means the gang is probably hiding somewhere inside that circle."
+ },
+ {
+  "act": 3,
+  "name": "ACT 3: THE HUNTER",
+  "par": 3,
+  "start": 36.0,
+  "end": 42.5,
+  "text": "The radio repeats the theory all day, and twenty-seven miles away at Leatherslade Farm, the gang hears it too."
+ },
+ {
+  "act": 3,
+  "name": "ACT 3: THE HUNTER",
+  "par": 4,
+  "start": 43.3,
+  "end": 67.0,
+  "text": "In London, meanwhile, the case lands with Detective Chief Superintendent Tommy Butler of the Flying Squad, Scotland Yard's elite robbery unit. Criminals call him the Grey Fox, and colleagues call him \"One-Day Tommy\" because of how quickly he catches people. He's unmarried, still lives with his mother, works punishing hours, and is so secretive that even his own team rarely sees the full picture."
+ },
+ {
+  "act": 3,
+  "name": "ACT 3: THE HUNTER",
+  "par": 5,
+  "start": 67.8,
+  "end": 76.3,
+  "text": "Butler forms a six-man Train Robbery Squad. They have fifteen men to find and two and a half million pounds to recover, and the clock is already running."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 0,
+  "start": 0.0,
+  "end": 13.1,
+  "text": "At the farm, the mood has changed. The plan was to lie low for days, until the hunt cooled off. But with the police focusing on a thirty-mile circle, someone is bound to notice the farm. So they bring their departure forward from Sunday to Friday."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 1,
+  "start": 13.9,
+  "end": 27.8,
+  "text": "Before leaving, they wipe the farmhouse down: door handles, taps, windows, plates. And they leave one last job to Brian Field. He's arranged for an associate to come back after they've gone and burn the whole place to the ground."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 2,
+  "start": 28.6,
+  "end": 35.6,
+  "text": "It's the final safety net. Even if they've missed something, the fire will take care of it. Whatever they leave behind will be ash by the end of the week."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 3,
+  "start": 36.4,
+  "end": 41.1,
+  "text": "So the gang scatters, each man convinced he has just pulled off the perfect crime."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 4,
+  "start": 41.9,
+  "end": 47.3,
+  "text": "No one could have imagined that the whole plan now hangs on a single man keeping a promise."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 5,
+  "start": 48.1,
+  "end": 52.6,
+  "text": "But nobody comes to burn it. Field's man has been paid, and he simply never turns up."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 6,
+  "start": 53.4,
+  "end": 68.5,
+  "text": "A few days later in London, Charlie Wilson phones Field to make sure the farm is gone. Field swears it is, but Wilson doesn't believe him. When they meet, Field finally admits the truth: the farm is still standing. Wilson is so furious that the others have to hold him back."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 7,
+  "start": 69.2,
+  "end": 77.8,
+  "text": "By then, though, it's already too late. A herdsman who grazes cattle in the next field has noticed something odd about the place, and he's called the police."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 8,
+  "start": 78.6,
+  "end": 86.3,
+  "text": "Five days after the robbery, a police sergeant and a constable walk up the track to Leatherslade Farm. The place is deserted."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 9,
+  "start": 87.1,
+  "end": 93.5,
+  "text": "In the yard, they find the getaway truck, which someone has hastily painted yellow, parked next to the two Land Rovers."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 10,
+  "start": 94.3,
+  "end": 100.6,
+  "text": "Inside are empty mailbags, banknote wrappers, sleeping bags, and enough food to last for weeks."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 11,
+  "start": 101.4,
+  "end": 108.9,
+  "text": "And on the table, there's a game of Monopoly. While they waited, the robbers passed the time playing it, and they played with real money."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 12,
+  "start": 109.7,
+  "end": 114.4,
+  "text": "They'd wiped the doors and the plates, but they forgot about the game, and about a bottle of ketchup."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 13,
+  "start": 115.2,
+  "end": 123.6,
+  "text": "That's the mistake. Months of planning, the rehearsals, the matching number plates, all undone by a board game they played to kill the time."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 14,
+  "start": 124.4,
+  "end": 133.3,
+  "text": "Butler's squad descends on the farm. And as the prints are matched against police records, and informants start whispering names, the faces on Butler's board begin to fill in."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 15,
+  "start": 134.1,
+  "end": 137.3,
+  "text": "Meanwhile, the robbers are starting to make mistakes of their own."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 16,
+  "start": 138.1,
+  "end": 154.3,
+  "text": "In Bournemouth, the signal expert Roger Cordrey rents a garage and pays three months up front, entirely in ten-shilling notes. Unfortunately for him, the landlady is the widow of a police officer. She reports him, and Cordrey becomes the first robber to be caught."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 17,
+  "start": 155.1,
+  "end": 164.6,
+  "text": "Three days after the farm is found, two people out on a morning walk in woods near Dorking stumble on some abandoned bags. Inside is just over a hundred thousand pounds."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 18,
+  "start": 165.4,
+  "end": 169.9,
+  "text": "There's also a receipt from a hotel in Germany, made out to a \"Herr and Frau Field\"."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 19,
+  "start": 170.7,
+  "end": 178.0,
+  "text": "The police already know that Brian Field, the solicitor's clerk, helped buy the farm. So in September, he's arrested too."
+ },
+ {
+  "act": 4,
+  "name": "ACT 4: THE FARM",
+  "par": 20,
+  "start": 178.8,
+  "end": 187.1,
+  "text": "Within six months of the robbery, ten men are locked up awaiting trial. And yet most of the money has vanished, and some of the most important names are still out there."
+ },
+ {
+  "act": 5,
+  "name": "ACT 5: TRIAL AND ESCAPE",
+  "par": 0,
+  "start": 0.0,
+  "end": 16.8,
+  "text": "The trial opens in Aylesbury in January 1964. The case is so big that the local courtroom can't hold it, so council offices are converted into a court instead. Over fifty-one days, the jury hears from two hundred and forty witnesses and sees six hundred and thirteen exhibits."
+ },
+ {
+  "act": 5,
+  "name": "ACT 5: TRIAL AND ESCAPE",
+  "par": 1,
+  "start": 17.6,
+  "end": 35.7,
+  "text": "Partway through, there's a twist. John Daly, Reynolds's brother-in-law, walks free, because his fingerprints were only found on the Monopoly set. His lawyer argues that he'd played the game with Reynolds months before the robbery, and the judge accepts it. So the same mistake that caught the gang also sets one of them free."
+ },
+ {
+  "act": 5,
+  "name": "ACT 5: TRIAL AND ESCAPE",
+  "par": 2,
+  "start": 36.5,
+  "end": 49.1,
+  "text": "In April, the sentences come down. Seven of the robbers get thirty years each, which is longer than many murderers serve, and the judge calls it \"a crime of sordid violence inspired by vast greed\"."
+ },
+ {
+  "act": 5,
+  "name": "ACT 5: TRIAL AND ESCAPE",
+  "par": 3,
+  "start": 49.9,
+  "end": 53.0,
+  "text": "It seems like the end of the story. But it isn't."
+ },
+ {
+  "act": 5,
+  "name": "ACT 5: TRIAL AND ESCAPE",
+  "par": 4,
+  "start": 53.8,
+  "end": 61.3,
+  "text": "Four months later, three men break into Winson Green Prison in Birmingham and get Charlie Wilson out in under three minutes. They're never caught."
+ },
+ {
+  "act": 5,
+  "name": "ACT 5: TRIAL AND ESCAPE",
+  "par": 5,
+  "start": 62.1,
+  "end": 72.2,
+  "text": "The following summer, a furniture van pulls up beside the wall of Wandsworth Prison in London. A ladder comes down over the thirty-foot wall, and Ronnie Biggs climbs out and disappears."
+ },
+ {
+  "act": 5,
+  "name": "ACT 5: TRIAL AND ESCAPE",
+  "par": 6,
+  "start": 73.0,
+  "end": 89.5,
+  "text": "From here on, the hunt goes global. Reynolds has already fled to Mexico, and Buster Edwards soon joins him there. Wilson gets plastic surgery in Paris and then settles in Canada under a false name, while Biggs, also after surgery in Paris, starts a new life in Australia."
+ },
+ {
+  "act": 5,
+  "name": "ACT 5: TRIAL AND ESCAPE",
+  "par": 7,
+  "start": 90.3,
+  "end": 93.1,
+  "text": "And through all of it, Tommy Butler keeps hunting."
+ },
+ {
+  "act": 5,
+  "name": "ACT 5: TRIAL AND ESCAPE",
+  "par": 8,
+  "start": 93.9,
+  "end": 109.7,
+  "text": "Charlie Wilson becomes a respectable family man in the woods west of Montreal, under the name Ronald Alloway. But contact with family back in England gives Scotland Yard the lead it needs. In January 1968, after three and a half years on the run, Wilson is arrested."
+ },
+ {
+  "act": 5,
+  "name": "ACT 5: TRIAL AND ESCAPE",
+  "par": 9,
+  "start": 110.5,
+  "end": 128.0,
+  "text": "By then, Reynolds has burned through almost all of his share, moving from Mexico to Canada to the south of France. Running short of money, he comes back to England and settles in the seaside town of Torquay under a false name. And in November 1968, there's a knock at the door. It's Tommy Butler."
+ },
+ {
+  "act": 5,
+  "name": "ACT 5: TRIAL AND ESCAPE",
+  "par": 10,
+  "start": 128.8,
+  "end": 134.7,
+  "text": "More than five years after the robbery, the mastermind is finally in custody. Only one big name is still free."
+ },
+ {
+  "act": 5,
+  "name": "ACT 5: TRIAL AND ESCAPE",
+  "par": 11,
+  "start": 135.5,
+  "end": 145.9,
+  "text": "That name is Ronnie Biggs. When the police close in on him in Australia, he slips away to Rio de Janeiro. And because Brazil won't send him back, he ends up living there openly for decades."
+ },
+ {
+  "act": 6,
+  "name": "ACT 6: THE COST",
+  "par": 0,
+  "start": 0.0,
+  "end": 5.1,
+  "text": "Meanwhile, in the railway town of Crewe, Jack Mills is trying to get back to normal life."
+ },
+ {
+  "act": 6,
+  "name": "ACT 6: THE COST",
+  "par": 1,
+  "start": 5.9,
+  "end": 15.4,
+  "text": "He goes back to work on light duties, but the headaches never leave him, and neither does the trauma. He retires in 1967, and three years later, he dies of leukaemia."
+ },
+ {
+  "act": 6,
+  "name": "ACT 6: THE COST",
+  "par": 2,
+  "start": 16.2,
+  "end": 23.7,
+  "text": "His assistant, David Whitby, never gets over that night either. He dies of a heart attack in 1972, at just 34."
+ },
+ {
+  "act": 6,
+  "name": "ACT 6: THE COST",
+  "par": 3,
+  "start": 24.5,
+  "end": 32.0,
+  "text": "As for the man who struck Jack Mills, he was never convicted. Detectives later said they knew who he was, but they could never prove it."
+ },
+ {
+  "act": 6,
+  "name": "ACT 6: THE COST",
+  "par": 4,
+  "start": 32.8,
+  "end": 42.2,
+  "text": "Outside, meanwhile, the robbers turn into legends. There are books, films and newspaper interviews, and the public starts talking about them like daring gentlemen thieves."
+ },
+ {
+  "act": 6,
+  "name": "ACT 6: THE COST",
+  "par": 5,
+  "start": 43.0,
+  "end": 61.3,
+  "text": "In 2001, after thirty-six years on the run, Ronnie Biggs flies home. He's 71 and has suffered several strokes, and he says all he wants is to walk into a pub in Margate as an Englishman and buy a pint of bitter. Instead, police arrest him the moment he lands. He's released on compassionate grounds in 2009, and dies four years later."
+ },
+ {
+  "act": 7,
+  "name": "EPILOGUE",
+  "par": 0,
+  "start": 0.0,
+  "end": 6.0,
+  "text": "And what happened to the money? Of more than two and a half million pounds, less than four hundred thousand was ever recovered."
+ },
+ {
+  "act": 7,
+  "name": "EPILOGUE",
+  "par": 1,
+  "start": 6.8,
+  "end": 17.9,
+  "text": "But that doesn't mean the robbers got rich. Much of it was swallowed up by other criminals, greedy associates, relatives and lawyers, and very few of the gang saw any lasting benefit."
+ },
+ {
+  "act": 7,
+  "name": "EPILOGUE",
+  "par": 2,
+  "start": 18.7,
+  "end": 25.4,
+  "text": "The insider who made it all possible was never identified, and at least three of the robbers were never caught at all."
+ },
+ {
+  "act": 7,
+  "name": "EPILOGUE",
+  "par": 3,
+  "start": 26.2,
+  "end": 37.0,
+  "text": "The robbers became folk heroes, while the driver who stopped at a red light became a footnote. And the one man on that train who did exactly what he was supposed to do ended up paying for it for the rest of his life."
+ }
+]
