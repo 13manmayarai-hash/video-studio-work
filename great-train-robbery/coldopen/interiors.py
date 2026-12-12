@@ -1,0 +1,291 @@
+"""v3 interiors: the Travelling Post Office sorting carriage, the HVP (high-value packages) coach, the cab, and Leatherslade Farm.
+Poly Haven CC0 textures/models (via world3.pbr / prop)."""
+import bpy, bmesh, math, random, os
+from mathutils import Vector, Matrix
+import world as W0
+import world3 as W
+import rolling as R
+
+def prop(asset, loc, rotz=0.0, s=1.0, only=None, skip=()):
+    """append a Poly Haven model's objects (keeping their own transforms) under an empty placed at loc/rotz"""
+    d = f'{W.PH}/models/{asset}'; f = next(x for x in os.listdir(d) if x.endswith('.blend'))
+    with bpy.data.libraries.load(f'{d}/{f}') as (src, dst): dst.objects = list(src.objects)
+    for im in bpy.data.images:
+        if im.filepath.startswith('//textures/'): im.filepath = f'{d}/' + im.filepath[2:]; im.reload()
+    e = bpy.data.objects.new(asset, None); bpy.context.scene.collection.objects.link(e)
+    for o in dst.objects:
+        if o is None or o.type != 'MESH': continue
+        if only and not any(k in o.name for k in only): continue
+        if any(k in o.name for k in skip) or 'LOD1' in o.name or 'LOD2' in o.name or 'LOD3' in o.name: continue
+        bpy.context.scene.collection.objects.link(o)
+        if o.parent is None: o.parent = e
+    e.location = loc; e.rotation_euler = (0, 0, rotz); e.scale = (s, s, s)
+    return e
+
+def plain_world(col=(0.0, 0.0, 0.0), strength=1.0):
+    w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; bg = w.node_tree.nodes['Background']
+    bg.inputs[0].default_value = (*col, 1); bg.inputs[1].default_value = strength
+
+def bulb(loc, energy=25, col=(1.0, 0.72, 0.42), r=0.05, shade=True):
+    """practical lamp: glowing bulb + point light (+ a small enamel shade)"""
+    em = W0.mat('bulb', (0.9, 0.8, 0.6), 0.3, emit=col, estr=40)
+    W0.cyl('bulbglass', r, r * 1.6, loc, em, verts=16)
+    if shade:
+        sm = W0.mat('shade', (0.55, 0.53, 0.48), 0.35)
+        c = W0.cyl('shade', r * 3.2, 0.09, (loc[0], loc[1], loc[2] + 0.07), sm, caps=False, verts=24)
+        c.modifiers.new('s', 'SOLIDIFY').thickness = 0.004
+    L = bpy.data.lights.new('bulb', 'POINT'); L.energy = energy; L.color = col; L.shadow_soft_size = r
+    o = bpy.data.objects.new('bulb', L); bpy.context.scene.collection.objects.link(o); o.location = loc
+    return o
+
+# ---------------------------------------------------------------- TPO sorting carriage
+def tpo_interior(length=14.0, letters=True, seed=4):
+    """inside a TPO sorting van, aisle along Y: pigeonhole frames on the -X wall, mailbag racks with hung sacks on the +X wall.
+    floor z=0, inner width 2.6, curved roof up to 2.45. Returns dict of useful points."""
+    random.seed(seed)
+    floor = W.pbr('old_wooden_floor_02', 0.8, tint=(0.55, 0.45, 0.35))
+    wall = W.pbr('painted_plaster_wall', 0.7, tint=(0.95, 0.88, 0.7))
+    wood = W.pbr('kitchen_wood', 1.6, tint=(0.6, 0.42, 0.25))
+    hess = W.pbr('hessian_230', 2.5, tint=(0.75, 0.62, 0.42))
+    paper = W0.mat('letter', (0.72, 0.7, 0.62), 0.6, bump=0.05, noise_col=0.15, scale=8)
+    label = W0.mat('label', (0.6, 0.55, 0.42), 0.6)
+    iron = W0.mat('rackiron', (0.03, 0.03, 0.03), 0.5)
+    # shell: inner Mk1 profile, flipped normals by building as a section and using backface-safe materials
+    prof = R.mk1_profile(2.6, 2.1, 0.0, roof=0.32, n=14)
+    shell = R.section('tpo_shell', prof, -1.0, length + 1.0, wall)
+    W0.box('tpo_floor', (2.58, length + 2, 0.04), (0, length / 2, 0.0), floor)
+    for yy in (-1.0, length + 1.0): W0.box('endwall', (2.7, 0.06, 2.8), (0, yy, 1.4), wall)
+    # varnished dado on both walls
+    for s in (-1.27, 1.27): W0.box('dado', (0.03, length + 2, 0.9), (s, length / 2, 0.45), wood)
+    # pigeonhole frames on the -X wall: 4 bays of 6 x 8 compartments, sloping table in front
+    cw, ch, depth = 0.16, 0.13, 0.32
+    for b in range(4):
+        y0 = 0.8 + b * 3.1; x0 = -1.27 + depth / 2
+        cols, rows = 15, 7; z0 = 1.05
+        W0.box('ph_back', (0.02, cols * cw + 0.04, rows * ch + 0.04), (-1.27 + 0.01, y0 + cols * cw / 2, z0 + rows * ch / 2), wood)
+        for r in range(rows + 1):
+            W0.box('ph_shelf', (depth, cols * cw + 0.02, 0.012), (x0, y0 + cols * cw / 2, z0 + r * ch), wood)
+            if r < rows:
+                for c in range(cols):
+                    if random.random() < 0.45:   # brass-edged label strip
+                        W0.box('ph_label', (0.004, cw * 0.7, 0.02), (x0 + depth / 2 + 0.002, y0 + c * cw + cw / 2, z0 + r * ch + 0.02), label)
+                    if letters and random.random() < 0.55:   # letters standing in the hole
+                        nlet = random.randint(1, 6)
+                        for k in range(nlet):
+                            W0.box('let', (0.2, 0.004, 0.09 + random.uniform(-0.01, 0.02)),
+                                   (x0 + 0.02, y0 + c * cw + 0.03 + k * 0.012, z0 + r * ch + 0.06), paper,
+                                   rot=(0, 0, math.radians(90 + random.uniform(-6, 6))))
+        for c in range(cols + 1):
+            W0.box('ph_div', (depth, 0.01, rows * ch), (x0, y0 + c * cw, z0 + rows * ch / 2), wood)
+        W0.box('ph_table', (0.5, cols * cw, 0.04), (-1.27 + 0.26, y0 + cols * cw / 2, 0.98), wood, rot=(0, math.radians(-8), 0))
+        # loose letters on the table
+        if letters:
+            for k in range(14):
+                W0.box('tlet', (0.11, 0.16, 0.003), (-1.27 + random.uniform(0.12, 0.42), y0 + random.uniform(0.1, cols * cw - 0.1), 1.0 + 0.003 * k),
+                       paper, rot=(0, math.radians(-8), random.uniform(-0.5, 0.5)))
+    # mailbag racks on the +X wall: iron frame with hooks; hessian sacks hung open
+    for b in range(5):
+        yb = 0.6 + b * 2.7
+        W0.box('rack_rail', (0.04, 2.2, 0.04), (1.0, yb + 1.1, 1.55), iron)
+        W0.box('rack_rail2', (0.04, 2.2, 0.04), (1.25, yb + 1.1, 1.55), iron)
+        for k in range(4):
+            yy = yb + 0.3 + k * 0.52
+            bpy.ops.mesh.primitive_cylinder_add(radius=0.13, depth=0.85, vertices=20, end_fill_type='TRIFAN', location=(1.12, yy, 1.12))
+            sk = bpy.context.object; sk.name = 'sack'
+            for v in sk.data.vertices:
+                t = (v.co.z + 0.425) / 0.85   # 0 bottom .. 1 top (open mouth)
+                sc = 0.75 + 0.45 * math.sin(t * math.pi * 0.9) + random.uniform(-0.05, 0.05)
+                v.co.x *= sc; v.co.y *= sc * 1.15
+                if t > 0.98: v.co.x *= 1.15; v.co.y *= 1.15
+            sd = sk.modifiers.new('s', 'SUBSURF'); sd.levels = sd.render_levels = 2
+            dp = sk.modifiers.new('d', 'DISPLACE'); tx = bpy.data.textures.get('sacknoise') or bpy.data.textures.new('sacknoise', 'CLOUDS'); tx.noise_scale = 0.12
+            dp.texture = tx; dp.strength = 0.04
+            for p in sk.data.polygons: p.use_smooth = True
+            sk.data.materials.append(hess); sk.rotation_euler = (0, 0, random.uniform(0, 6.28))
+    # roof lamps (practicals) every 2.4 m
+    lights = [bulb((0.0, 1.0 + k * 2.4, 2.28), energy=55) for k in range(int(length / 2.4) + 1)]
+    # windows (dark night outside) high on the +X side
+    glass = W0.mat('nightglass', (0.004, 0.006, 0.01), 0.05)
+    for k in range(5): W0.box('twin', (0.02, 0.6, 0.4), (1.29, 1.6 + k * 2.7, 1.95), glass)
+    return {'ph_face_x': -1.27 + 0.32, 'bays_y': [0.8 + b * 3.1 for b in range(4)]}
+
+# ---------------------------------------------------------------- HVP coach: sacks stacked to the roof
+def hvp_interior(seed=7):
+    random.seed(seed)
+    wall = W.pbr('worn_planks', 1.0, tint=(0.55, 0.42, 0.3))
+    floor = W.pbr('old_wooden_floor_02', 0.8, tint=(0.45, 0.38, 0.3))
+    hess = W.pbr('hessian_230', 2.5, tint=(0.72, 0.6, 0.4))
+    R.section('hvp_shell', R.mk1_profile(2.6, 2.1, 0.0, roof=0.32, n=14), -1.0, 9.0, wall)
+    W0.box('hvp_floor', (2.58, 10, 0.04), (0, 4, 0.0), floor)
+    W0.box('hvp_end', (2.7, 0.06, 2.8), (0, 9.0, 1.4), wall)
+    tie = W0.mat('tie', (0.12, 0.1, 0.07), 0.8)
+    seal = W0.mat('seal', (0.35, 0.03, 0.02), 0.4)
+    for k in range(70):   # sacks piled on both sides and at the far end
+        side = random.choice((-1, 1)); y = random.uniform(1.5, 8.6); layer = random.randint(0, 3)
+        x = side * random.uniform(0.55, 1.05) if y < 7.6 else random.uniform(-1.0, 1.0)
+        z = 0.3 + layer * 0.42
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z)); o = bpy.context.object; o.name = 'hvpsack'
+        o.scale = (random.uniform(0.5, 0.65), random.uniform(0.7, 0.95), 0.48); o.rotation_euler = (random.uniform(-0.15, 0.15), random.uniform(-0.2, 0.2), random.uniform(-0.6, 0.6))
+        sd = o.modifiers.new('s', 'SUBSURF'); sd.levels = sd.render_levels = 3
+        dp = o.modifiers.new('d', 'DISPLACE'); tx = bpy.data.textures.get('sacknoise') or bpy.data.textures.new('sacknoise', 'CLOUDS'); tx.noise_scale = 0.15; dp.texture = tx; dp.strength = 0.06
+        for p in o.data.polygons: p.use_smooth = True
+        o.data.materials.append(hess)
+        # tied neck with a wax seal
+        ny = y + o.scale[1] * 0.5 * math.cos(o.rotation_euler[2])
+        W0.cyl('neck', 0.06, 0.16, (x, ny, z + 0.05), hess, rot=(math.radians(90), 0, o.rotation_euler[2]), verts=12)
+        if random.random() < 0.6: W0.cyl('seal', 0.025, 0.01, (x, ny + 0.09, z + 0.05), seal, rot=(math.radians(90), 0, 0), verts=12)
+    bulb((0.0, 2.5, 2.25), energy=40); return bulb((0.0, 6.0, 2.25), energy=40)
+
+# ---------------------------------------------------------------- Leatherslade Farm
+def farmhouse(x=0.0, y=0.0, lit_window=True, z0=0.0):
+    """two-storey rendered farmhouse with slate roof, chimneys, sash windows, a lean-to; front faces -Y."""
+    render = W.pbr('white_plaster_rough_01', 0.5, tint=(0.62, 0.6, 0.55))
+    slate = W.pbr('roof_slates_02', 0.6, tint=(0.4, 0.42, 0.45))
+    brick = W.pbr('red_brick_03', 0.8, tint=(0.6, 0.45, 0.4))
+    wood = W0.mat('sash', (0.55, 0.53, 0.48), 0.5)
+    glass = W0.mat('farmglass', (0.01, 0.012, 0.016), 0.05)
+    warm = W0.mat('farmwarm', (0.05, 0.04, 0.03), 0.3, emit=(1.0, 0.72, 0.4), estr=5.0)
+    w, d, h = 10.0, 6.0, 5.6
+    e = bpy.data.objects.new('farm_root', None); bpy.context.scene.collection.objects.link(e)
+    before = set(bpy.data.objects)
+    W0.box('fh_walls', (w, d, h + 0.6), (x, y, h / 2 - 0.3), render)
+    # pitched roof (ridge along X)
+    me = bpy.data.meshes.new('roof'); ov = 0.35; rh = 2.6
+    v = [(-w / 2 - ov, -d / 2 - ov, h), (w / 2 + ov, -d / 2 - ov, h), (w / 2 + ov, 0, h + rh), (-w / 2 - ov, 0, h + rh),
+         (-w / 2 - ov, d / 2 + ov, h), (w / 2 + ov, d / 2 + ov, h)]
+    me.from_pydata([(a + x, b + y, c) for a, b, c in v], [], [(0, 1, 2, 3), (3, 2, 5, 4)])
+    ro = bpy.data.objects.new('roof', me); bpy.context.scene.collection.objects.link(ro); me.materials.append(slate)
+    ro.modifiers.new('s', 'SOLIDIFY').thickness = 0.12
+    W0.extrude_profile('gable', [(-d / 2, h), (0, h + rh), (d / 2, h)], 0, 0, render)
+    for gx in (-w / 2, w / 2):   # gable triangles
+        gm = bpy.data.meshes.new('g'); gm.from_pydata([(x + gx, y - d / 2, h), (x + gx, y + d / 2, h), (x + gx, y, h + rh)], [], [(0, 1, 2)])
+        go = bpy.data.objects.new('gable', gm); bpy.context.scene.collection.objects.link(go); gm.materials.append(render)
+        W0.box('chimney', (0.7, 0.9, 2.0), (x + gx * 0.92, y, h + rh + 0.2), brick)
+    # sash windows: 3 up, 2 down + door
+    def window(wx, wz, lit=False):
+        W0.box('wframe', (0.95, 0.12, 1.25), (x + wx, y - d / 2 - 0.03, wz), wood)
+        W0.box('wglass', (0.8, 0.13, 1.1), (x + wx, y - d / 2 - 0.035, wz), warm if lit else glass)
+        W0.box('wbar', (0.8, 0.14, 0.04), (x + wx, y - d / 2 - 0.04, wz), wood)
+        W0.box('sill', (1.05, 0.2, 0.06), (x + wx, y - d / 2 - 0.1, wz - 0.65), render)
+        if lit:
+            L = bpy.data.lights.new('winlight', 'AREA'); L.energy = 60; L.size = 0.8; L.color = (1.0, 0.7, 0.4)
+            o = bpy.data.objects.new('winlight', L); bpy.context.scene.collection.objects.link(o)
+            o.location = (x + wx, y - d / 2 - 0.2, wz); o.rotation_euler = (math.radians(90), 0, 0)
+    for wx in (-3.2, 0.0, 3.2): window(wx, 4.2)
+    window(-3.2, 1.5, lit=lit_window); window(3.2, 1.5)
+    W0.box('door', (1.0, 0.12, 2.1), (x, y - d / 2 - 0.03, 1.05), W0.mat('farmdoor', (0.12, 0.08, 0.05), 0.6, bump=0.2))
+    # lean-to outbuilding
+    W0.box('leanto', (4.0, 4.0, 2.8), (x + w / 2 + 2.0, y + 0.5, 1.4), brick)
+    lt = W0.box('leanto_roof', (4.4, 4.6, 0.08), (x + w / 2 + 2.0, y + 0.5, 2.95), W.pbr('rusty_metal_02', 1.0, tint=(0.5, 0.45, 0.4)), rot=(math.radians(-8), 0, 0))
+    for o in set(bpy.data.objects) - before:
+        if o.parent is None and o is not e: o.location.z += z0
+
+# ---------------------------------------------------------------- the farmhouse kitchen
+def chair(xy, rz):
+    """plain farmhouse kitchen chair: seat 0.45 m, four legs, two back posts, three slats"""
+    wood = W.pbr('kitchen_wood', 2.0, tint=(0.5, 0.36, 0.22))
+    e = bpy.data.objects.new('chair', None); bpy.context.scene.collection.objects.link(e)
+    parts = [W0.box('seat', (0.42, 0.4, 0.035), (0, 0, 0.45), wood, bevel=0.008)]
+    for lx, ly in ((-0.18, -0.17), (0.18, -0.17), (-0.18, 0.17), (0.18, 0.17)):
+        parts.append(W0.cyl('leg', 0.018, 0.45, (lx, ly, 0.225), wood, verts=10))
+    for lx in (-0.18, 0.18): parts.append(W0.cyl('post', 0.02, 0.5, (lx, 0.18, 0.7), wood, verts=10))
+    for k in range(3): parts.append(W0.box('slat', (0.36, 0.02, 0.05), (0, 0.185, 0.62 + k * 0.12), wood, bevel=0.005))
+    for sx, sy in (((0.36, 0.02, 0.02), (0, -0.17, 0.15)), ((0.36, 0.02, 0.02), (0, 0.17, 0.15))): parts.append(W0.box('rung', sx, sy, wood))
+    for p in parts: p.parent = e
+    e.location = (xy[0], xy[1], 0); e.rotation_euler = (0, 0, rz)
+
+def kitchen(board=True, plans=False, seed=3):
+    """low-ceilinged farmhouse kitchen 4.6 x 4.0 x 2.5 m; window on the -X wall (cool dawn light), table centre with props.
+    Returns the table-top centre."""
+    random.seed(seed)
+    wall = W.pbr('painted_plaster_wall', 0.6, tint=(0.82, 0.78, 0.66))
+    floor = W.pbr('old_wooden_floor_02', 0.7, tint=(0.5, 0.42, 0.34))
+    beam = W.pbr('dark_wooden_planks', 1.0, tint=(0.4, 0.3, 0.22))
+    brick = W.pbr('red_brick_03', 0.9, tint=(0.55, 0.42, 0.36))
+    X, Y, H = 4.6, 4.0, 2.5
+    W0.box('k_floor', (X, Y, 0.05), (0, 0, -0.025), floor)
+    W0.box('k_ceil', (X, Y, 0.05), (0, 0, H), wall)
+    for i in range(5): W0.box('k_beam', (X, 0.18, 0.2), (0, -1.6 + i * 0.8, H - 0.1), beam)
+    W0.box('k_back', (X, 0.1, H), (0, Y / 2, H / 2), wall)
+    W0.box('k_right', (0.1, Y, H), (X / 2, 0, H / 2), wall)
+    # window wall with an opening (four boxes around a 1.0 x 0.9 m hole)
+    for sz, loc in (((0.1, Y, 0.95), (-X / 2, 0, 0.475)), ((0.1, Y, H - 1.85), (-X / 2, 0, (1.85 + H) / 2)),
+                    ((0.1, 1.5, 0.9), (-X / 2, -1.25, 1.4)), ((0.1, 1.5, 0.9), (-X / 2, 1.25, 1.4))):
+        W0.box('k_left', sz, loc, wall)
+    W0.box('k_sill', (0.3, 1.1, 0.05), (-X / 2 + 0.08, 0, 0.95), beam)
+    for z in (1.4,): W0.box('k_bar', (0.04, 1.0, 0.03), (-X / 2, 0, z), beam)
+    W0.box('k_bar2', (0.04, 0.03, 0.9), (-X / 2, 0, 1.4), beam)
+    # dawn light through the window + soft sky fill
+    L = bpy.data.lights.new('dawn', 'AREA'); L.energy = 260; L.size = 1.0; L.color = (0.72, 0.8, 1.0)
+    o = bpy.data.objects.new('dawn', L); bpy.context.scene.collection.objects.link(o); o.location = (-X / 2 - 0.3, 0, 1.45); o.rotation_euler = (0, math.radians(-90), 0)
+    S = bpy.data.lights.new('sunbeam', 'SPOT'); S.energy = 900; S.spot_size = math.radians(18); S.spot_blend = 0.3; S.color = (1.0, 0.82, 0.62); S.shadow_soft_size = 0.05
+    o = bpy.data.objects.new('sunbeam', S); bpy.context.scene.collection.objects.link(o); o.location = (-X / 2 - 2.5, -0.6, 2.6)
+    o.rotation_euler = (Vector((0.2, 0.3, 0.78)) - Vector(o.location)).to_track_quat('-Z', 'Y').to_euler()
+    # range / fireplace on the back wall
+    W0.box('k_chimneybreast', (1.6, 0.5, H), (1.0, Y / 2 - 0.25, H / 2), brick)
+    W0.box('k_range', (1.1, 0.55, 0.85), (1.0, Y / 2 - 0.55, 0.425), W0.mat('range', (0.02, 0.02, 0.02), 0.45, bump=0.2))
+    # furniture (Poly Haven)
+    prop('WoodenTable_01', (0.2, 0.0, 0.0), rotz=0.0)
+    for cx, cy, rz in ((0.2, -0.72, 0.0), (0.2, 0.72, math.pi), (-0.85, 0.05, -math.pi / 2 + 0.2), (1.25, 0.0, math.pi / 2 - 0.15)):
+        chair((cx, cy), rz)
+    prop('Shelf_01', (X / 2 - 0.2, -1.2, 0.0), rotz=math.pi / 2)
+    prop('vintage_oil_lamp', (0.75, 0.32, 0.78), rotz=0.3)
+    prop('tea_set_01', (-0.25, 0.25, 0.78), rotz=0.2, s=0.8, only=('teapot_01', 'cup', 'saucer_circular_04', 'sugar'))
+    prop('wine_bottles_01', (1.45, 1.6, 0.86), rotz=0.0)
+    prop('metal_jug', (1.6, 1.55, 0.86))
+    prop('wooden_crate_01', (-1.6, 1.4, 0.0), rotz=0.4)
+    return Vector((0.2, 0.0, 0.78))
+
+def board_game(c, tex):
+    """generic property-trading board (no brand), dice, tokens, cards and real banknotes, on the table at c"""
+    m = bpy.data.materials.new('board'); nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    im = nt.nodes.new('ShaderNodeTexImage'); im.image = bpy.data.images.load(tex); nt.links.new(im.outputs['Color'], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.45
+    bd = W0.box('board', (0.5, 0.5, 0.008), (c.x, c.y, c.z + 0.004), m)
+    bd.rotation_euler = (0, 0, math.radians(8))
+    # uv: simple planar from the cube's default UVs is per-face; replace with top-face projection
+    me = bd.data; uv = me.uv_layers.active
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            v = me.vertices[me.loops[li].vertex_index].co; uv.data[li].uv = (v.x / 0.5 + 0.5, v.y / 0.5 + 0.5)
+    note = W0.mat('banknote', (0.32, 0.4, 0.36), 0.6, bump=0.03, noise_col=0.25, scale=30)
+    note5 = W0.mat('banknote5', (0.5, 0.48, 0.5), 0.6, bump=0.03, noise_col=0.2, scale=30)
+    for k in range(18):
+        a = random.uniform(0, 6.28); r = random.uniform(0.3, 0.42)
+        W0.box('note', (0.14, 0.075, 0.0015), (c.x + math.cos(a) * r, c.y + math.sin(a) * r * 0.9, c.z + 0.002 + 0.0015 * (k % 4)),
+               note if k % 3 else note5, rot=(0, 0, random.uniform(0, 3.14)))
+    dice = W0.mat('dice', (0.75, 0.72, 0.66), 0.3)
+    for k in range(2): W0.box('die', (0.016, 0.016, 0.016), (c.x + 0.05 + k * 0.03, c.y - 0.12, c.z + 0.016), dice, bevel=0.003, rot=(0, 0, random.uniform(0, 1)))
+    tok = W0.mat('token', (0.5, 0.5, 0.52), 0.25); tok.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 1.0
+    for k in range(4): W0.cyl('tok', 0.008, 0.025, (c.x - 0.18 + k * 0.03, c.y - 0.2, c.z + 0.02), tok, verts=12)
+    card = W0.mat('cards', (0.62, 0.55, 0.3), 0.5)
+    for k in range(2): W0.box('deck', (0.09, 0.06, 0.012), (c.x - 0.05 + k * 0.12, c.y + 0.04, c.z + 0.014), card, rot=(0, 0, math.radians(8)))
+
+def plans(c, seed=9):
+    """the planning table: an unfolded survey-style map (generic, no text), timetable sheets, a notebook, pencil, mugs"""
+    random.seed(seed)
+    m = bpy.data.materials.new('surveymap'); nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 0.7
+    tc = nt.nodes.new('ShaderNodeTexCoord'); nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 9; nz.inputs['Detail'].default_value = 8
+    nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
+    ramp = nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(nz.outputs['Fac'], ramp.inputs['Fac'])
+    e = ramp.color_ramp.elements; e[0].position = 0.45; e[0].color = (0.62, 0.6, 0.5, 1); e[1].position = 0.6; e[1].color = (0.42, 0.5, 0.36, 1)
+    # contour-like banding
+    wv = nt.nodes.new('ShaderNodeTexWave'); wv.wave_type = 'RINGS'; wv.inputs['Scale'].default_value = 6; wv.inputs['Distortion'].default_value = 8
+    nt.links.new(tc.outputs['Object'], wv.inputs['Vector'])
+    lt = nt.nodes.new('ShaderNodeMath'); lt.operation = 'GREATER_THAN'; lt.inputs[1].default_value = 0.93; nt.links.new(wv.outputs['Fac'], lt.inputs[0])
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
+    nt.links.new(lt.outputs[0], mx.inputs['Factor']); nt.links.new(ramp.outputs['Color'], [x for x in mx.inputs if x.name == 'A' and x.type == 'RGBA'][0])
+    [x for x in mx.inputs if x.name == 'B' and x.type == 'RGBA'][0].default_value = (0.35, 0.22, 0.12, 1)
+    nt.links.new([o for o in mx.outputs if o.type == 'RGBA'][0], b.inputs['Base Color'])
+    W0.box('map', (0.85, 0.6, 0.002), (c.x - 0.05, c.y, c.z + 0.002), m, rot=(0, 0, math.radians(-5)))
+    # the railway on it: a thin dark line with a red pencil ring
+    W0.box('maprail', (0.006, 0.62, 0.001), (c.x + 0.05, c.y, c.z + 0.0035), W0.mat('maprailc', (0.05, 0.05, 0.05), 0.6), rot=(0, 0, math.radians(-12)))
+    ring = W0.cyl('pencilring', 0.035, 0.001, (c.x + 0.06, c.y + 0.05, c.z + 0.004), W0.mat('redpencil', (0.5, 0.05, 0.03), 0.6), caps=False, verts=32)
+    ring.modifiers.new('s', 'SOLIDIFY').thickness = 0.004
+    paper = W0.mat('sheet', (0.75, 0.73, 0.66), 0.65, bump=0.02, noise_col=0.08, scale=10)
+    for k in range(4): W0.box('sheet', (0.21, 0.297, 0.001), (c.x + 0.5 + random.uniform(-0.05, 0.05), c.y - 0.15 + k * 0.03, c.z + 0.003 + k * 0.001), paper, rot=(0, 0, random.uniform(-0.3, 0.3)))
+    W0.box('notebook', (0.15, 0.21, 0.012), (c.x - 0.55, c.y - 0.12, c.z + 0.006), W0.mat('nbcover', (0.08, 0.1, 0.16), 0.5), rot=(0, 0, 0.25))
+    W0.cyl('pencil', 0.0035, 0.17, (c.x - 0.4, c.y + 0.12, c.z + 0.004), W0.mat('pencilw', (0.5, 0.35, 0.05), 0.5), rot=(0, math.radians(90), 0.6), verts=6)
+    mug = W0.mat('mug', (0.7, 0.68, 0.6), 0.3)
+    for mx_, my_ in ((-0.45, 0.28), (0.62, 0.25)):
+        mg = W0.cyl('mug', 0.04, 0.09, (c.x + mx_, c.y + my_, c.z + 0.045), mug, caps=False, verts=24); mg.modifiers.new('s', 'SOLIDIFY').thickness = 0.005

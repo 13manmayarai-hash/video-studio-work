@@ -12,7 +12,7 @@ def _init():
     global _ready, V_mh
     if _ready: return
     MQ.morph({**MQ.MALE, 'macrodetails/universal-male-young-maxmuscle-averageweight': 0.25})
-    MQ.scale_hands(0.88); MQ.relax_hands(0.45)
+    MQ.scale_hands(0.88); MQ.relax_hands(float(os.environ.get('HAND_CURL', '0.45')))
     V_mh = np.stack([MQ._V[:, 0], MQ._V[:, 2], -MQ._V[:, 1]], 1)
     _ready = True
 
