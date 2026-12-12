@@ -28,7 +28,7 @@ OUTFITS = {
   'driver': [('male_worksuit01', 'male_worksuit01.mhclo', (0.03, 0.04, 0.07), 0.8, 0.2), ('shoes03', 'shoes03.mhclo', None, 0.4)],
 }
 
-def figure(name, group, outfit, pose=None, loc=(0, 0, 0), rotz=0, hood=False):
+def figure(name, group, outfit, pose=None, loc=(0, 0, 0), rotz=0, hood=False, gloves=False):
     _init(); sc = bpy.context.scene
     MQ.SKIN = MQ._mat('skin_' + group, GROUP[group], rough=0.45)
     arm = MQ.build(name, {})
@@ -45,6 +45,16 @@ def figure(name, group, outfit, pose=None, loc=(0, 0, 0), rotz=0, hood=False):
         if dist < 1e-5: bi.add(j)
     bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table()
     bmesh.ops.delete(bm, geom=[bm.verts[i] for i in bi], context='VERTS'); bm.to_mesh(body.data); bm.free()
+    if gloves:  # leather gloves: faces weighted mostly to the hand bones
+        gm = MQ._mat('glove', (0.035, 0.022, 0.014), rough=0.5)
+        me = body.data; me.materials.append(gm); gi = len(me.materials) - 1
+        hg = {body.vertex_groups[n].index for n in ('hand.L', 'hand.R') if n in body.vertex_groups}
+        hv = set()
+        for v in me.vertices:
+            w = sum(g.weight for g in v.groups if g.group in hg)
+            if w > 0.5: hv.add(v.index)
+        for p in me.polygons:
+            if sum(1 for i in p.vertices if i in hv) >= len(p.vertices) - 1: p.material_index = gi
     if hood:   # balaclava: dark knit shell over the head
         bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=48, ring_count=24)
         h = bpy.context.object; h.name = name + '_hood'
@@ -66,3 +76,15 @@ def hand_pos(arm, side='R'):
 def move_hand_to(arm, target, side='R'):
     """translate the whole figure so its hand lands on target"""
     d = Vector(target) - hand_pos(arm, side); arm.location += d; bpy.context.view_layer.update(); return d
+
+def reach(arm, target, side='R', bend=0.15):
+    """aim the upper arm, forearm and hand along shoulder -> target (slight elbow bend)"""
+    bpy.context.view_layer.update()
+    pb = arm.pose.bones['uarm.' + side]
+    sh = arm.matrix_world @ pb.head
+    d = (Vector(target) - sh)
+    inv = arm.matrix_world.inverted().to_3x3(); da = (inv @ d).normalized()
+    MQ.pose(arm, {'uarm.' + side: ('aim', tuple(da - Vector((0, 0, bend)))), 'farm.' + side: ('aim', tuple(da + Vector((0, 0, bend * 0.5)))),
+                  'hand.' + side: ('aim', tuple(da))})
+    bpy.context.view_layer.update()
+    return (hand_pos(arm, side) - Vector(target)).length

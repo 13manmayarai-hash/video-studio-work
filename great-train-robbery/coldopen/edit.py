@@ -12,8 +12,7 @@ F_SERIF = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'; F_MONO = '/us
 def font(p, s): return ImageFont.truetype(p, int(s * W / 1280))
 
 def still(name):
-    im = Image.open(os.path.join(OUTD, f'{name}_hi.png')).convert('RGB')
-    return im.resize((W, H), Image.LANCZOS) if im.size != (W, H) else im
+    return Image.open(os.path.join(OUTD, f'{name}_hi.png')).convert('RGB')   # full render size; kb() crops from it
 
 # ---------- map of Britain (Natural Earth, public domain)
 GEO = json.load(open(os.path.join(HERE, 'britain_ne10m.json')))
@@ -87,10 +86,10 @@ def fingerprint(size):
 
 def fp_overlay(im, alpha, cx, cy, size):
     if alpha <= 0: return im
-    s = int(size * W / 1280); fp = fingerprint(s)
+    IW, IH = im.size; s = int(size * IW / 1280); fp = fingerprint(s)
     col = Image.new('RGB', (s, s), (255, 40, 30)); a = fp.point(lambda v: int(v * alpha))
     glow = a.filter(ImageFilter.GaussianBlur(s / 12)).point(lambda v: int(v * 0.6))
-    base = im.copy(); x, y = int(cx * W - s / 2), int(cy * H - s / 2)
+    base = im.copy(); x, y = int(cx * IW - s / 2), int(cy * IH - s / 2)
     base.paste(col, (x, y), ImageChops.add(a, glow))
     return base
 
@@ -99,8 +98,8 @@ VO_LEN = 92.9; TAIL = 3.0; TOTAL = VO_LEN + TAIL
 #        start  end   source  zoom0 zoom1  pan (fx0,fy0)->(fx1,fy1) [focal point in frame fractions]   overlays
 SEG = [
   (0.0,   6.1,  'MAP',  None),
-  (6.1,  12.8,  's02',  (1.00, 1.10, (0.45, 0.42), (0.47, 0.38))),
-  (12.8, 17.2,  's03a', (1.04, 1.12, (0.45, 0.45), (0.50, 0.40))),
+  (6.1,  12.8,  's02',  (1.00, 1.15, (0.48, 0.45), (0.49, 0.38))),
+  (12.8, 17.2,  's03a', (1.02, 1.18, (0.55, 0.45), (0.58, 0.35))),
   (17.2, 21.0,  's03b', (1.00, 1.10, (0.45, 0.45), (0.47, 0.35))),
   (21.0, 26.4,  's04a', (1.00, 1.30, (0.50, 0.48), (0.50, 0.47))),
   (26.4, 30.4,  's04b', (1.00, 1.12, (0.45, 0.55), (0.45, 0.50))),
@@ -111,7 +110,7 @@ SEG = [
   (48.4, 50.4,  's07',  (1.05, 1.15, (0.50, 0.50), (0.50, 0.50))),
   (50.4, 56.8,  's08',  (1.00, 1.08, (0.55, 0.50), (0.58, 0.48))),
   (56.8, 63.6,  's09',  (1.00, 1.25, (0.50, 0.50), (0.48, 0.45))),
-  (63.6, 67.4,  's03b', (1.15, 1.25, (0.48, 0.55), (0.48, 0.60))),
+  (63.6, 67.4,  's02',  (1.30, 1.45, (0.49, 0.30), (0.49, 0.25))),
   (67.4, 71.1,  's08',  (1.40, 1.50, (0.70, 0.45), (0.72, 0.42))),
   (71.1, 75.1,  's10',  (1.00, 1.10, (0.45, 0.50), (0.42, 0.45))),
   (75.1, 89.3,  's11',  (1.00, 1.55, (0.50, 0.52), (0.52, 0.50))),
@@ -128,9 +127,9 @@ def src(name):
 def kb(name, p, z0, z1, f0, f1, im=None):
     im = im or src(name); e = p * p * (3 - 2 * p)
     z = z0 + (z1 - z0) * e; fx = f0[0] + (f1[0] - f0[0]) * e; fy = f0[1] + (f1[1] - f0[1]) * e
-    cw, ch = W / z, H / z
-    x0 = min(max(fx * W - cw / 2, 0), W - cw); y0 = min(max(fy * H - ch / 2, 0), H - ch)
-    return im.resize((W, H), Image.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch))
+    SW, SH = im.size; cw, ch = SW / z, SH / z
+    x0 = min(max(fx * SW - cw / 2, 0), SW - cw); y0 = min(max(fy * SH - ch / 2, 0), SH - ch)
+    return im.resize((W, H), Image.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch))
 
 def seg_frame(i, t):
     s0, s1, name, mv = SEG[i]; lt = t - s0; p = min(1, max(0, lt / (s1 - s0)))
@@ -169,12 +168,12 @@ def finish(im, t):
     small = im.resize((W // 4, H // 4), Image.BILINEAR)
     br = np.asarray(small).astype(np.float32); br = np.clip(br - 150, 0, None) * 1.6
     bl = Image.fromarray(br.clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(6 * W / 1280)).resize((W, H), Image.BILINEAR)
-    a = a + np.asarray(bl).astype(np.float32) * 0.8
+    a = a + np.asarray(bl).astype(np.float32) * 0.45
     if _vig is None:
         yy, xx = np.mgrid[0:H, 0:W]; r = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2)
-        _vig = (1 - 0.32 * np.clip(r - 0.45, 0, None) ** 1.5)[..., None].astype(np.float32)
+        _vig = (1 - 0.22 * np.clip(r - 0.45, 0, None) ** 1.5)[..., None].astype(np.float32)
     a = a * _vig
-    rng = np.random.default_rng(int(t * 1000)); a += rng.normal(0, 3.2, (H, W, 1)).astype(np.float32)
+    rng = np.random.default_rng(int(t * 1000)); a += rng.normal(0, 1.0, (H, W, 1)).astype(np.float32)
     return a.clip(0, 255).astype(np.uint8)
 
 def video(path):

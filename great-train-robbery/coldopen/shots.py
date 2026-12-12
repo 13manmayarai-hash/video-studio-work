@@ -8,43 +8,66 @@ import world as Wd
 SHOT, OUT = sys.argv[1], sys.argv[2]
 W, H, SPP = (int(a) for a in (sys.argv[3:6] if len(sys.argv) > 5 else (960, 540, 48)))
 
-def base(sky=(0.012, 0.018, 0.04), moon=1.4, mist=0.012, exposure=1.0, avoid=None):
+def base(sky=(0.012, 0.018, 0.04), moon=0.5, mist=0.005, exposure=0.0, avoid=None):
     Wd.setup(W, H, SPP, exposure); Wd.night(sky, moon)
     rz = Wd.railway(); Wd.bushes(side=1, avoid=avoid); Wd.bushes(side=-1, seed=9); Wd.treeline(); Wd.treeline(y=160, seed=8)
     if mist: Wd.mist(mist)
     return rz
 
-def s02():   # trackside signal, green, in mist
-    base(); Wd.signal(green=True, red=False, ladder=True)
-    Wd.camera((-0.6, -8.5, 1.2), (-3.7, 0, 2.8), lens=35)
+def area(loc, target, energy, size, col):
+    L = bpy.data.lights.new('key', 'AREA'); L.energy = energy; L.size = size; L.color = col
+    o = bpy.data.objects.new('key', L); bpy.context.scene.collection.objects.link(o); o.location = loc
+    o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    o.visible_camera = False; o.visible_volume_scatter = False; return o
 
-def s03a():  # red figure climbs, reaches the green lamp
+
+def rig(tgt, key=(-1.5, -3.5, 2.0), kE=220, rim=(-2.5, 3.0, 1.5), rE=500, fE=15, kcol=(0.7, 0.8, 1.0), rcol=(0.6, 0.75, 1.0)):
+    """v7-style lighting around a subject at tgt: key, rim from behind, faint fill (offsets relative to tgt)."""
+    t = Vector(tgt)
+    area(tuple(t + Vector(key)), tgt, kE, 1.5, kcol)
+    area(tuple(t + Vector(rim)), tgt, rE, 0.8, rcol)
+    if fE: area(tuple(t + Vector((key[0] * 0.3, key[1], -0.5))), tgt, fE, 3.0, (0.55, 0.65, 0.8))
+
+NIGHT = dict(mist=0.005, moon=0.5, exposure=0.0)
+GREEN_LAMP = (-3.7, -0.36, 4.22)
+
+def robber_on_platform(gloves=False):
     import figs
-    base(); Wd.signal(green=True, red=False)
-    figs.figure('robber', 'red', 'boiler', loc=(-4.38, -0.22, 2.64), rotz=90,
-        pose={'uarm.R': ('aim', (-0.1, -1, -0.15)), 'farm.R': ('aim', (0.05, -1, 0.05)), 'hand.R': ('aim', (0.1, -1, -0.3)),
-              'uarm.L': ('aim', (0.25, -0.3, -1)), 'farm.L': ('aim', (0.1, -0.8, -0.4)),
-              'chest': ('rot', (1, 0, 0), 8), 'head': ('rot', (1, 0, 0), 14)})
-    Wd.camera((-1.2, -6.0, 2.6), (-3.9, 0, 3.6), lens=40)
+    a = figs.figure('robber', 'red', 'boiler', gloves=gloves, loc=(-4.25, -0.12, 2.42), rotz=90,
+                    pose={'uarm.L': ('aim', (0.25, -0.3, -1)), 'farm.L': ('aim', (0.1, -0.8, -0.4)), 'head': ('rot', (1, 0, 0), -10)})
+    print('reach error m', round(figs.reach(a, GREEN_LAMP), 3))
+    return a
+
+def s02():   # trackside signal, green, in light mist
+    base(**NIGHT); Wd.signal(green=True, red=False, ladder=True)
+    rig((-3.7, 0, 3.0), key=(2.5, -4, 2), kE=300, rim=(-3, 4, 2), rE=600, fE=0)
+    Wd.camera((-0.4, -9.0, 1.3), (-3.7, 0, 2.9), lens=35)
+
+def s03a():  # red figure on the platform, reaching for the green lamp
+    base(**NIGHT); Wd.signal(green=True, red=False)
+    robber_on_platform()
+    rig((-4.1, -0.2, 3.5), key=(2.5, -3.2, 1.6), kE=220, rim=(-2.4, 2.0, 0.6), rE=600)
+    Wd.camera((-1.7, -4.6, 3.1), (-3.95, -0.15, 3.55), lens=40, dof=(5.0, 4.0))
+
 
 ROBBER_REACH = {'uarm.R': ('aim', (-0.1, -1, -0.15)), 'farm.R': ('aim', (0.05, -1, 0.05)), 'hand.R': ('aim', (0.1, -1, -0.3)),
                 'uarm.L': ('aim', (0.25, -0.3, -1)), 'farm.L': ('aim', (0.1, -0.8, -0.4)),
                 'chest': ('rot', (1, 0, 0), 8), 'head': ('rot', (1, 0, 0), 14)}
 
 def s03b():  # close-up: gloved hand over the green lamp; red now lit
-    import figs
-    base(); Wd.signal(green=True, red=True, gstr=2.0, rstr=4.0)
-    a = figs.figure('robber', 'glove', 'boiler', loc=(-4.30, -0.22, 2.64), rotz=90, pose=ROBBER_REACH)
-    figs.move_hand_to(a, (-3.72, -0.44, 3.76))
-    Wd.camera((-2.6, -2.9, 3.6), (-3.75, -0.2, 3.5), lens=38, dof=(3.0, 4.0))
+    base(**NIGHT); Wd.signal(green=True, red=True, gstr=1.5, rstr=5.0)
+    a = robber_on_platform(gloves=True)
+    import figs; figs.move_hand_to(a, (-3.70, -0.40, 4.22))
+    rig((-3.75, -0.3, 3.9), key=(1.6, -2.0, 0.8), kE=60, rim=(-1.5, 1.5, 0.5), rE=150, fE=0)
+    Wd.camera((-2.9, -2.0, 4.15), (-3.71, -0.3, 4.05), lens=60, dof=(1.9, 4.0))
 
 def s04a():  # far down the line: one headlight
-    rz = base(mist=0.006); Wd.signal(green=True, red=False, ladder=False)
+    rz = base(mist=0.004); Wd.signal(green=True, red=False, ladder=False)
     Wd.loco(y=-260, rail_z=rz)
     Wd.camera((-1.0, 12, 1.1), (-2.0, -300, 1.4), lens=85)
 
 def s04b():  # the locomotive emerges, the mail coaches behind
-    rz = base(mist=0.014); rear = Wd.loco(y=-45, rail_z=rz); Wd.coach(rear, rail_z=rz, n=3)
+    rz = base(mist=0.006); rig((-2, -45, 2.5), key=(8, 6, 5), kE=3000, rim=(-6, 10, 4), rE=2000, fE=0); rear = Wd.loco(y=-45, rail_z=rz); Wd.coach(rear, rail_z=rz, n=3)
     Wd.camera((1.6, 6, 1.2), (-2.0, -40, 2.3), lens=45)
 
 def s05():   # inside the HVP carriage: sacks to the roof
@@ -109,7 +132,7 @@ def s04c():  # the sorting carriage: postal workers at the pigeonholes
     Wd.camera((0.95, -0.6, 1.6), (-0.6, 6, 1.2), lens=28)
 
 def cab(red_ahead=True):
-    rz = base(mist=0.01)
+    rz = base(mist=0.004)
     Wd.signal(x=-3.7, y=-70, green=not red_ahead, red=red_ahead, ladder=False)
     dark = Wd.mat('cabint', (0.035, 0.04, 0.038), 0.6, bump=0.15, scale=10)
     metal = Wd.mat('cabmetal', (0.12, 0.12, 0.11), 0.35)
@@ -149,6 +172,7 @@ def s06():   # cab: driver, hand on the brake, red signal ahead
     X, Y, f = cab(red_ahead=True)
     a = figs.figure('mills', 'white', 'driver', pose=SEATED, loc=(X + 0.42, Y - 0.05, f + 0.62 - 0.818), rotz=0)
     brake_at(figs.hand_pos(a, 'R'))
+    rig((X + 0.42, Y - 0.05, f + 1.45), key=(-0.9, -0.9, 0.5), kE=25, rim=(0.6, 0.9, 0.4), rE=40, fE=0, kcol=(0.75, 0.82, 1.0), rcol=(1.0, 0.8, 0.55))
     Wd.camera((X - 0.35, Y + 0.95, f + 1.62), (X - 0.1, Y - 3, f + 1.35), lens=24)
 
 def s07():   # extreme close: hand on the brake handle
@@ -163,7 +187,7 @@ CROUCH = {'thigh.L': ('aim', (0.15, -1, -0.2)), 'shin.L': ('aim', (0.05, 0.2, -1
           'chest': ('rot', (1, 0, 0), 25), 'head': ('rot', (1, 0, 0), -15)}
 
 def gang_world(red=True, avoid=None, headlight=True, rstr=5.0):
-    rz = base(mist=0.007, avoid=avoid)
+    rz = base(mist=0.004, avoid=avoid)
     Wd.signal(green=not red, red=red, ladder=True, rstr=rstr)
     rear = Wd.loco(y=-6, rail_z=rz, headlight=headlight); Wd.coach(rear, rail_z=rz, n=3)
     return rz
@@ -174,6 +198,7 @@ def s08():   # wide: train halted; red figures rise along the embankment
     for i, (x, y, rz, crouch) in enumerate(((5.6, -14, 100, False), (6.4, -20, 95, True), (5.2, -27, 110, False), (6.8, -33, 90, False), (5.8, -40, 100, True))):
         z = -2.6 * max(0, min(1, (x - 4.6) / 3.4))
         figs.figure('g%d' % i, 'red', 'dark', pose=(CROUCH if crouch else {}), loc=(x, y, z - (0.35 if crouch else 0)), rotz=rz, hood=True)
+    rig((5.9, -26, -0.6), key=(7, 4, 4), kE=900, rim=(-3, -7, 3), rE=900, fE=0)
     Wd.camera((10.5, -14, -1.6), (5.8, -26, -0.6), lens=42)
 
 def s09():   # slow push in on hooded silhouettes
@@ -182,6 +207,7 @@ def s09():   # slow push in on hooded silhouettes
     for i, (x, y, rz) in enumerate(((5.0, -8, 75), (5.6, -9.6, 85), (6.3, -7.2, 70))):
         z = -2.6 * max(0, min(1, (x - 4.6) / 3.4))
         figs.figure('h%d' % i, 'red', 'dark', loc=(x, y, z), rotz=rz, hood=True, pose={'head': ('rot', (1, 0, 0), -5)})
+    rig((5.6, -8.3, 0.6), key=(4, -2.5, 2.5), kE=260, rim=(-2.5, 3, 2), rE=500, fE=0)
     Wd.camera((10.5, -12.5, -0.6), (5.4, -8.2, 0.4), lens=50)
 
 def s10():   # the gang moves in, silhouettes against the red signal
@@ -191,6 +217,7 @@ def s10():   # the gang moves in, silhouettes against the red signal
             'uarm.L': ('aim', (0.16, 0.35, -1)), 'uarm.R': ('aim', (-0.16, -0.35, -1))}
     for i, (x, y) in enumerate(((1.4, -1.0), (2.3, -2.6), (0.6, -3.4), (3.1, -0.4))):
         figs.figure('w%d' % i, 'red', 'dark', pose=WALK, loc=(x, y, 0.0), rotz=-20, hood=True)
+    rig((1.8, -1.8, 1.2), key=(3, -4, 2), kE=60, rim=(-4, 2, 2), rE=200, fE=0, rcol=(1.0, 0.25, 0.2))
     Wd.camera((4.2, -6.5, 0.7), (-2.6, 0.5, 2.5), lens=30)
 
 def s11():   # farmhouse kitchen, daylight; a board game on the table

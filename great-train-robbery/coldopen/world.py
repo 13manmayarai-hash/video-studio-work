@@ -106,6 +106,7 @@ def bushes(n=60, seed=3, xr=(5.0, 9.0), yr=(-60, 60), side=1, avoid=None):
         bpy.ops.mesh.primitive_ico_sphere_add(radius=r, subdivisions=3, location=(x, y, z + r * 0.45))
         o = bpy.context.object; o.scale = (1.0, random.uniform(1, 1.8), random.uniform(0.6, 0.9))
         d = o.modifiers.new('d', 'DISPLACE'); t = bpy.data.textures.new('bt%d' % i, 'CLOUDS'); t.noise_scale = 0.35; d.texture = t; d.strength = 0.45
+        for p in o.data.polygons: p.use_smooth = True
         o.data.materials.append(m); out.append(o)
     return out
 
@@ -116,31 +117,36 @@ def treeline(y=-140, n=40, seed=5):
         if abs(x) < 14: x = math.copysign(14 + random.uniform(0, 20), x if x else 1)
         bpy.ops.mesh.primitive_ico_sphere_add(radius=r, subdivisions=2, location=(x, y + random.uniform(-15, 15), -2.6 + r * 0.9))
         o = bpy.context.object; o.scale = (1, 1, random.uniform(1.0, 1.6)); o.data.materials.append(m)
+        for p in o.data.polygons: p.use_smooth = True
 
 def signal(x=-3.7, y=0.0, green=True, red=False, ladder=True, gstr=5.0, rstr=5.0):
+    """British 3-aspect colour-light signal, 4.5 m tall overall (green top, yellow, red bottom).
+    Head 0.45 m wide x 1.25 m tall from 3.2 m; lenses 0.2 m; platform at 2.4 m with ladder and handrail."""
     black = mat('sigblack', (0.012, 0.012, 0.012), 0.5); post = mat('sigpost', (0.08, 0.08, 0.075), 0.6, bump=0.2)
-    cyl('post', 0.09, 4.0, (x, y, 2.0), post)
-    box('head', (0.62, 0.32, 1.15), (x, y, 3.45), black, bevel=0.06)
-    box('backplate', (1.0, 0.04, 1.5), (x, y + 0.18, 3.45), black, bevel=0.05)
+    cyl('post', 0.08, 3.25, (x, y, 1.625), post)
+    box('head', (0.45, 0.28, 1.25), (x, y, 3.85), black, bevel=0.05)
+    box('cap', (0.5, 0.34, 0.05), (x, y, 4.49), black, bevel=0.02)
     lamps = {}
-    for nm, z, on, col, es in (('green', 3.75, green, (0.1, 1.0, 0.35), gstr), ('red', 3.15, red, (1.0, 0.06, 0.03), rstr)):
+    for nm, z, on, col, es in (('green', 4.22, green, (0.1, 1.0, 0.35), gstr), ('yellow', 3.85, False, (1.0, 0.7, 0.1), 0),
+                               ('red', 3.48, red, (1.0, 0.06, 0.03), rstr)):
         lm = mat('lamp_%s_%s' % (nm, es if on else 0), [c * 0.08 for c in col], 0.2, emit=col, estr=(es if on else 0.0))
-        lamps[nm] = cyl('lamp_' + nm, 0.115, 0.04, (x, y - 0.17, z), lm, rot=(math.radians(90), 0, 0))
-        hood = cyl('hood_' + nm, 0.15, 0.22, (x, y - 0.27, z + 0.02), black, rot=(math.radians(90), 0, 0), caps=False)
-        sol = hood.modifiers.new('s', 'SOLIDIFY'); sol.thickness = 0.012
-        if on:  # a little light so the lamp actually lights the mist and the post
-            L = bpy.data.lights.new('sig_' + nm, 'SPOT'); L.energy = 80 * es; L.color = col; L.spot_size = math.radians(70); L.shadow_soft_size = 0.1
+        lamps[nm] = cyl('lamp_' + nm, 0.1, 0.03, (x, y - 0.15, z), lm, rot=(math.radians(90), 0, 0))
+        hood = cyl('hood_' + nm, 0.125, 0.16, (x, y - 0.22, z + 0.015), black, rot=(math.radians(90), 0, 0), caps=False)
+        sol = hood.modifiers.new('s', 'SOLIDIFY'); sol.thickness = 0.01
+        if on:
+            L = bpy.data.lights.new('sig_' + nm, 'SPOT'); L.energy = 80 * es; L.color = col; L.spot_size = math.radians(70); L.shadow_soft_size = 0.08
             o = bpy.data.objects.new('sig_' + nm, L); bpy.context.scene.collection.objects.link(o)
             o.location = (x, y - 0.25, z); o.rotation_euler = (math.radians(-90), 0, 0)
     if ladder:
-        for s in (-0.22, 0.22):
-            box('lrail%s' % s, (0.035, 0.035, 2.9), (x + s, y + 0.35, 1.45), post)
-        for i in range(9):
-            box('rung%d' % i, (0.44, 0.03, 0.03), (x, y + 0.35, 0.25 + i * 0.3), post)
-        box('platform', (1.3, 0.9, 0.04), (x - 0.25, y + 0.1, 2.62), post)
-        for px, py in ((-0.85, -0.3), (-0.85, 0.5), (0.35, -0.3)):
-            box('rail_post', (0.03, 0.03, 1.0), (x + px, y + py, 3.12), post)
-        box('handrail', (1.2, 0.03, 0.03), (x - 0.25, y - 0.3, 3.6), post)
+        for s in (-0.2, 0.2):
+            box('lrail%s' % s, (0.035, 0.035, 2.4), (x - 0.75 + s, y + 0.05, 1.2), post)
+        for i in range(8):
+            box('rung%d' % i, (0.4, 0.03, 0.03), (x - 0.75, y + 0.05, 0.25 + i * 0.3), post)
+        box('platform', (1.0, 0.8, 0.04), (x - 0.6, y - 0.05, 2.4), post)
+        for px, py in ((-1.08, -0.43), (-1.08, 0.33), (-0.12, -0.43)):
+            box('rail_post', (0.03, 0.03, 1.0), (x + px, y + py, 2.9), post)
+        box('handrail', (0.96, 0.03, 0.03), (x - 0.6, y - 0.43, 3.4), post)
+        box('handrail2', (0.03, 0.76, 0.03), (x - 1.08, y - 0.05, 3.4), post)
     return lamps
 
 def loco(y=0.0, x=-2.0, headlight=True, rail_z=0.5):
