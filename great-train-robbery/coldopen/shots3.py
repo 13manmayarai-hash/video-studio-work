@@ -195,7 +195,7 @@ def x08():   # Mills sees red: from behind the driver, through the windscreen, t
     W.setup(WID, HEI, SPP, 0.4); W.world(clear=gang_clear, extra_bushes=HIDE_BUSHES, signal_kw=dict(green=False, red=True, ladder=True, rstr=8.0))
     train_stopped(cab_open=True, y=LOCO_Y); a = driver()
     area((-2.0, cab_front() - 0.6, ZF + 2.3), (-2.55, cab_front() - 1.3, ZF + 1.3), 12, 0.6, (1.0, 0.3, 0.25), 'redspill')
-    move((-2.2, cab_front() - 1.95, ZF + 1.72), (-2.3, cab_front() - 1.7, ZF + 1.7), (-3.9, 2.0, 3.3), (-4.2, 2.0, 3.4), lens=28, dof=(9.5, 5.6))
+    move((-1.85, cab_front() - 1.9, ZF + 1.86), (-1.95, cab_front() - 1.62, ZF + 1.82), (-3.9, 2.0, 3.3), (-4.2, 2.0, 3.4), lens=28, dof=(9.5, 5.6))
 
 def x09():   # extreme close: his hand closes on the brake handle
     W.setup(WID, HEI, SPP, 0.4); W.world(clear=gang_clear, extra_bushes=HIDE_BUSHES, signal_kw=dict(green=False, red=True, ladder=True, rstr=8.0))

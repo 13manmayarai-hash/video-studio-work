@@ -110,6 +110,33 @@ def tpo_interior(length=14.0, letters=True, seed=4):
     return {'ph_face_x': -1.27 + 0.32, 'bays_y': [0.8 + b * 3.1 for b in range(4)]}
 
 # ---------------------------------------------------------------- HVP coach: sacks stacked to the roof
+def sack(name, L, R0, cloth, tie, seal=None, seed=None):
+    """a filled GPO mailbag lying on its side: body along local +Y, flat-ish underside at z=0, neck gathered and tied at +Y end."""
+    rings, seg = 18, 20; verts, faces = [], []
+    ph = random.uniform(0, 10)
+    for i in range(rings + 1):
+        t = i / rings; y = t * L
+        r = R0 * (math.sin(math.pi * min(t / 0.12, 1) / 2) ** 0.6)            # rounded closed bottom
+        if t > 0.7: r *= 1 - 0.78 * ((t - 0.7) / 0.3) ** 1.3                     # gathered towards the neck
+        for j in range(seg):
+            a = 2 * math.pi * j / seg; cx, cz = math.cos(a), math.sin(a)
+            w = 1.0 + 0.12 * math.sin(3 * a + ph + 4 * t) + 0.06 * math.sin(7 * a + 2 * ph)
+            px, pz = r * cx * 1.18 * w, r * cz * 0.8 * w
+            pz = max(pz, -r * 0.55)                                               # slumps flat on the floor / sack below
+            verts.append((px, y, pz + r * 0.55))
+    for i in range(rings):
+        for j in range(seg):
+            a, b = i * seg + j, i * seg + (j + 1) % seg
+            faces.append((a, b, b + seg, a + seg))
+    o = W0.obj_from(name, verts, faces, cloth)
+    sd = o.modifiers.new('s', 'SUBSURF'); sd.levels = sd.render_levels = 1
+    for p in o.data.polygons: p.use_smooth = True
+    neck = W0.cyl('neck', R0 * 0.2, 0.12, (0, L + 0.04, R0 * 0.55), cloth, rot=(math.radians(90), 0, 0), verts=12); neck.parent = o
+    cord = W0.cyl('cord', R0 * 0.24, 0.025, (0, L - 0.01, R0 * 0.55), tie, rot=(math.radians(90), 0, 0), verts=12); cord.parent = o
+    if seal is not None:
+        sl = W0.cyl('seal', 0.022, 0.012, (0, L + 0.1, R0 * 0.55), seal, rot=(math.radians(90), 0, 0), verts=12); sl.parent = o
+    return o
+
 def hvp_interior(seed=7):
     random.seed(seed)
     wall = W.pbr('worn_planks', 1.0, tint=(0.55, 0.42, 0.3))
@@ -120,21 +147,20 @@ def hvp_interior(seed=7):
     W0.box('hvp_end', (2.7, 0.06, 2.8), (0, 9.0, 1.4), wall)
     tie = W0.mat('tie', (0.12, 0.1, 0.07), 0.8)
     seal = W0.mat('seal', (0.35, 0.03, 0.02), 0.4)
-    for k in range(70):   # sacks piled on both sides and at the far end
-        side = random.choice((-1, 1)); y = random.uniform(1.5, 8.6); layer = random.randint(0, 3)
-        x = side * random.uniform(0.55, 1.05) if y < 7.6 else random.uniform(-1.0, 1.0)
-        z = 0.3 + layer * 0.42
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z)); o = bpy.context.object; o.name = 'hvpsack'
-        o.scale = (random.uniform(0.5, 0.65), random.uniform(0.7, 0.95), 0.48); o.rotation_euler = (random.uniform(-0.15, 0.15), random.uniform(-0.2, 0.2), random.uniform(-0.6, 0.6))
-        sd = o.modifiers.new('s', 'SUBSURF'); sd.levels = sd.render_levels = 3
-        dp = o.modifiers.new('d', 'DISPLACE'); tx = bpy.data.textures.get('sacknoise') or bpy.data.textures.new('sacknoise', 'CLOUDS'); tx.noise_scale = 0.15; dp.texture = tx; dp.strength = 0.06
-        for p in o.data.polygons: p.use_smooth = True
-        o.data.materials.append(hess)
-        # tied neck with a wax seal
-        ny = y + o.scale[1] * 0.5 * math.cos(o.rotation_euler[2])
-        W0.cyl('neck', 0.06, 0.16, (x, ny, z + 0.05), hess, rot=(math.radians(90), 0, o.rotation_euler[2]), verts=12)
-        if random.random() < 0.6: W0.cyl('seal', 0.025, 0.01, (x, ny + 0.09, z + 0.05), seal, rot=(math.radians(90), 0, 0), verts=12)
-    bulb((0.0, 2.5, 2.25), energy=40); return bulb((0.0, 6.0, 2.25), energy=40)
+    # mailbags lying in rows, three/four deep, necks outward: lofted sack meshes (gathered tied neck, slumped flat underside)
+    slots = []
+    for side in (-1, 1):
+        for row in range(11):
+            for layer in range(4 if row % 3 else 3):
+                slots.append((side * random.uniform(1.08, 1.2), 1.6 + row * 0.58 + random.uniform(-0.1, 0.1), layer, side))
+    for k in range(10):
+        for layer in range(4): slots.append((-0.9 + k * 0.2 + random.uniform(-0.05, 0.05), 8.9 + random.uniform(-0.2, 0.2), layer, 0))
+    for x, y, layer, side in slots:
+        L = random.uniform(0.75, 0.95); R0 = random.uniform(0.2, 0.25)
+        rz = (side * math.pi / 2 if side else math.pi + random.uniform(-0.4, 0.4)) + random.uniform(-0.3, 0.3)
+        o = sack(f'hvpsack', L, R0, hess, tie, seal if random.random() < 0.6 else None)
+        o.location = (x, y, 0.02 + layer * R0 * 1.25); o.rotation_euler = (random.uniform(-0.12, 0.12), random.uniform(-0.15, 0.15), rz)
+    bulb((0.0, 2.5, 2.25), energy=70); return bulb((0.0, 6.0, 2.25), energy=60)
 
 # ---------------------------------------------------------------- Leatherslade Farm
 def farmhouse(x=0.0, y=0.0, lit_window=True, z0=0.0):

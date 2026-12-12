@@ -71,14 +71,24 @@ BRAKE = {}
 def cab_desk(x, yfront, zf):
     """driver's desk across the front of the cab (driver on the left, -X): gauges, brake valve handle, power controller"""
     desk = _m('desk', (0.03, 0.035, 0.03), 0.55, bump=0.1)
-    face = W0.mat('gauge', (0.5, 0.48, 0.42), 0.4, emit=(1.0, 0.85, 0.6), estr=0.08)
+    face = W0.mat('gauge', (0.42, 0.4, 0.34), 0.35, emit=(1.0, 0.85, 0.6), estr=0.015)
     chrome = _m('chrome', (0.5, 0.5, 0.5), 0.2, metal=1.0, bump=0.02)
     black = _m('knob', (0.01, 0.01, 0.01), 0.35)
     W0.box('desk', (2.5, 0.55, 0.9), (x, yfront - 0.45, zf + 0.75), desk, bevel=0.03)
     W0.box('desktop', (2.5, 0.6, 0.06), (x, yfront - 0.55, zf + 1.22), desk, rot=(math.radians(-18), 0, 0), bevel=0.01)
-    for k, gx in enumerate((-0.85, -0.6, -0.35)):
-        W0.cyl('gauge', 0.065, 0.03, (x + gx, yfront - 0.42, zf + 1.36), face, rot=(math.radians(60), 0, 0), verts=24)
-        W0.cyl('bezel', 0.072, 0.02, (x + gx, yfront - 0.425, zf + 1.355), chrome, rot=(math.radians(60), 0, 0), verts=24, caps=False)
+    W0.box('gaugepanel', (1.0, 0.04, 0.3), (x - 0.6, yfront - 0.39, zf + 1.38), desk, rot=(math.radians(-30), 0, 0), bevel=0.01)
+    for k, gx in enumerate((-0.85, -0.6, -0.35)):   # flat dial faces with ticks and a needle (smooth-shaded caps read as balls)
+        e = bpy.data.objects.new('gauge%d' % k, None); bpy.context.scene.collection.objects.link(e)
+        parts = [W0.cyl('gface', 0.06, 0.012, (0, 0, 0), face, verts=32),
+                 W0.cyl('bezel', 0.068, 0.03, (0, 0, 0.004), chrome, verts=32, caps=False),
+                 W0.box('needle', (0.006, 0.05, 0.003), (0.012, 0.018, 0.008), black, rot=(0, 0, math.radians(-35 + 40 * k)))]
+        for t in range(9):
+            a = math.radians(-135 + t * 33.75)
+            parts.append(W0.box('tick', (0.003, 0.012, 0.002), (0.048 * math.sin(a), 0.048 * math.cos(a), 0.007), black, rot=(0, 0, -a)))
+        for o in parts:
+            for p in o.data.polygons: p.use_smooth = False
+            o.parent = e
+        e.location = (x + gx, yfront - 0.42, zf + 1.40); e.rotation_euler = (math.radians(60), 0, 0)
     # brake valve: pedestal, quadrant, handle arm with a black knob (driver's right hand)
     bx, by, bz = x - 0.2, yfront - 0.7, zf + 1.3
     W0.cyl('bvbody', 0.07, 0.12, (bx, by, bz), chrome, verts=20)

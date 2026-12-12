@@ -283,7 +283,8 @@ def bush_masses(spots, seed=5, leaves_per_m2=900, name='bushmass'):
     o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
     me.materials.append(mat('bushcore', (0.006, 0.012, 0.005), 0.9))
     leaves = lib('tree_small_02', ['tree_small_02_leaves_a_LOD0', 'tree_small_02_leaves_b_LOD0', 'tree_small_02_leaves_c_LOD0', 'tree_small_02_leaves_d_LOD0'])
-    _scatter(o, _coll('leafset', leaves), int(area * leaves_per_m2 / 3), 1.6, 0.5, seed, align_up=False, name='leaves')
+    k = float(os.environ.get('LEAF', '0.5'))   # memory guard: leaf instances dominate RAM; fewer but larger leaves keep the mass
+    _scatter(o, _coll('leafset', leaves), int(area * leaves_per_m2 * k / 3), 1.6 / math.sqrt(max(k, 0.25)) ** 0.5, 0.5, seed, align_up=False, name='leaves')
     return o
 
 def long_grass(yr=(-90, 70), per_m2=22.0, xr=(4.9, 17.0), seed=3):
@@ -326,6 +327,6 @@ def world(clear=None, dense=1.0, mist_d=0.0028, signal_kw=None, vegetation_on=Tr
         for hy in (-150, -60, 40, 130):
             for k in range(-90, 90, 3):
                 if abs(k) > 14: hedges.append((k, hy + random.uniform(-0.6, 0.6), random.uniform(1.0, 1.5)))
-        bush_masses(hedges, seed=8, leaves_per_m2=160, name='hedgerows')
+        bush_masses(hedges, seed=8, leaves_per_m2=70, name='hedgerows')
     if mist_d: mist(mist_d)
     return signal(x=SIGX, y=0.0, **(signal_kw or {}))
