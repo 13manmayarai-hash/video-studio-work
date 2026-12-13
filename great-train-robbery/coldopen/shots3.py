@@ -274,8 +274,8 @@ LOCO_Y = -7.0
 def cab_front(): return LOCO_Y - 1.9          # front wall of the leading cab
 ZF = W.RAIL_TOP + 1.12                         # cab floor
 
-def driver():
-    os.environ['HAND_CURL'] = '0.9'
+def driver(curl=0.9):
+    os.environ['HAND_CURL'] = str(curl)
     import figs
     SEATED = {'thigh.L': ('aim', (0.08, -1, -0.12)), 'thigh.R': ('aim', (-0.08, -1, -0.12)),
               'shin.L': ('aim', (0.0, -0.15, -1)), 'shin.R': ('aim', (0.0, -0.15, -1)),
@@ -309,7 +309,13 @@ def x08():   # over Mills's shoulder: through the windscreen, far ahead, a red l
     mark_world()
     train_stopped(cab_open=True, y=LOCO_Y); a = driver()
     area((-2.0, cab_front() - 0.6, ZF + 2.3), (-2.55, cab_front() - 1.3, ZF + 1.3), 6, 0.6, (1.0, 0.3, 0.25), 'redspill')
-    move((-2.12, cab_front() - 2.2, ZF + 1.78), (-2.16, cab_front() - 2.0, ZF + 1.76), (-3.6, 2.0, 2.6), (-3.7, 2.0, 2.7), lens=35, dof=(30.0, 4.0))
+    cl = bpy.data.objects.get('cablamp')
+    if cl: cl.data.energy = 1.5                       # v4: no hotspot on the cab pillar; he sits in near-darkness
+    bpy.context.view_layer.update(); pb = a.pose.bones['head']; hd = a.matrix_world @ pb.head
+    area(tuple(hd + Vector((-0.3, 0.7, 0.5))), tuple(hd), 5, 0.4, (1.0, 0.25, 0.2), 'capedge')   # the signal's red picks out the cap and shoulder
+    # v4: from behind his left shoulder - cap and shoulder on the right third, the far red signal through the glass on the left-centre
+    cam = (hd.x + 0.36, hd.y - 0.95, hd.z + 0.4)   # over his right shoulder: cap on the left third, windscreen and the far red centre-right
+    move(cam, (cam[0] + 0.01, cam[1] + 0.1, cam[2]), (SX + 1.2, 0.0, -5.4), (SX + 1.2, 0.0, -5.6), lens=24, dof=(25.0, 4.0))
     cab_ride(25.0); LOCO_Y = -7.0
 
 def x08b():  # his face: the red comes up on it
@@ -332,19 +338,24 @@ def brake_lever_to(p):
     chrome = bpy.data.materials.get('chrome'); wood = W0.mat('gripwood', (0.06, 0.035, 0.02), 0.35)
     lv = W0.box('bvlever', (0.035, d.length, 0.022), tuple((piv + Vector(p)) / 2), chrome, bevel=0.006)
     lv.rotation_euler = (0, 0, math.atan2(-d.x, d.y))
-    W0.cyl('bvgrip', 0.018, 0.1, tuple(Vector(p)), wood, verts=16)
+    ang = math.atan2(-d.x, d.y)
+    W0.cyl('bvgrip', 0.019, 0.11, tuple(Vector(p)), wood, rot=(0, math.radians(90), ang), verts=16)   # v4: horizontal handle across the palm
+    brass = W0.mat('brass', (0.6, 0.45, 0.2), 0.3)
+    q = W0.cyl('bvquadrant', 0.09, 0.01, tuple(piv - Vector((0, 0, 0.035))), brass, verts=32)   # the brass quadrant plate the handle sweeps over
+    q.scale = (1.0, 1.0, 1.0)
 
 def x09():   # extreme close: his hand closes on the brake handle and pulls it round
     W.setup(WID, HEI, SPP, EXT_EXPO); W.world(clear=gang_clear, extra_bushes=HIDE_BUSHES, signal_kw=dict(green=False, red=True, ladder=True, rstr=8.0))
-    train_stopped(cab_open=True, y=LOCO_Y); a = driver()
+    train_stopped(cab_open=True, y=LOCO_Y); a = driver(curl=1.3)
     import figs
     bpy.context.view_layer.update(); pb = a.pose.bones['hand.R']
     tip = a.matrix_world @ pb.tail; hp = figs.hand_pos(a, 'R')
-    brake_lever_to(tip + Vector((0.0, 0.0, -0.045)))   # grip under the curled fingers
+    gp = a.matrix_world @ (pb.head + (pb.tail - pb.head) * 1.9)   # the bone stops at the knuckles: the fingers close further out
+    brake_lever_to(gp + Vector((0.0, 0.0, -0.01)))   # v4: grip in the curl of the fingers
     k = hp
     area((k.x + 0.6, k.y + 0.6, k.z + 0.5), tuple(k), 8, 0.4, (1.0, 0.75, 0.5), 'cabkey')
     area((k.x - 0.4, k.y + 1.0, k.z + 0.6), tuple(k), 6, 0.3, (1.0, 0.25, 0.2), 'redrim')
-    move((k.x + 0.42, k.y + 0.3, k.z + 0.22), (k.x + 0.36, k.y + 0.26, k.z + 0.2), tuple(k), tuple(k), lens=50, dof=(0.5, 2.0))
+    move((k.x - 0.3, k.y + 0.48, k.z + 0.42), (k.x - 0.26, k.y + 0.42, k.z + 0.38), tuple(k - Vector((0.04, 0, 0.02))), tuple(k - Vector((0.04, 0, 0.02))), lens=45, dof=(0.8, 2.4))   # wider: sleeve, hand, handle and quadrant
 
 SORT_POSES = [
     {'uarm.R': ('aim', (-0.25, -0.9, 0.35)), 'farm.R': ('aim', (-0.1, -1, 0.6)), 'hand.R': ('aim', (0, -1, 0.3)), 'uarm.L': ('aim', (0.1, -0.5, -0.8)), 'farm.L': ('aim', (0.0, -1, 0.1)), 'head': ('rot', (1, 0, 0), -6)},
