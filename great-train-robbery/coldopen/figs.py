@@ -28,7 +28,7 @@ OUTFITS = {
   'driver': [('male_worksuit01', 'male_worksuit01.mhclo', (0.03, 0.04, 0.07), 0.8, 0.2), ('shoes03', 'shoes03.mhclo', None, 0.4)],
 }
 
-def figure(name, group, outfit, pose=None, loc=(0, 0, 0), rotz=0, hood=False, gloves=False):
+def figure(name, group, outfit, pose=None, loc=(0, 0, 0), rotz=0, hood=False, gloves=False, cap=False):
     _init(); sc = bpy.context.scene
     MQ.SKIN = MQ._mat('skin_' + group, GROUP[group], rough=0.45)
     arm = MQ.build(name, {})
@@ -69,6 +69,20 @@ def figure(name, group, outfit, pose=None, loc=(0, 0, 0), rotz=0, hood=False, gl
         h.data.materials.append(MQ._mat('hood', (0.01, 0.01, 0.012), rough=0.97, sheen=0.08))
         h.parent = arm; h.parent_type = 'BONE'; h.parent_bone = 'head'
         from mathutils import Matrix; h.matrix_world = Matrix.Translation(hc)
+    if cap:   # v4: BR footplate cap: dark crown + shiny peak (pointing -Y, the way he faces)
+        hc = MQ.J['head'] + Vector((0, 0.005, 0.085))
+        cm = MQ._mat('capcloth', (0.012, 0.014, 0.022), rough=0.8); pk = MQ._mat('cappeak', (0.004, 0.004, 0.005), rough=0.15)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.112, segments=32, ring_count=16, location=hc + Vector((0, 0, 0.02))); cr = bpy.context.object; cr.name = name + '_cap'
+        cr.scale = (0.95, 1.02, 0.76); cr.data.materials.append(cm)
+        for p in cr.data.polygons: p.use_smooth = True
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.11, depth=0.008, vertices=32, location=hc + Vector((0, -0.075, -0.026))); pe = bpy.context.object
+        pe.scale = (0.85, 0.55, 1.0); pe.rotation_euler = (math.radians(-12), 0, 0); pe.data.materials.append(pk)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.104, depth=0.07, vertices=32, end_fill_type='NOTHING', location=hc + Vector((0, 0.0, -0.015))); bd = bpy.context.object
+        bd.scale = (0.97, 1.08, 1.0); bd.data.materials.append(cm); bd.modifiers.new('s', 'SOLIDIFY').thickness = 0.006   # the cloth band between peak and crown
+        for p in bd.data.polygons: p.use_smooth = True
+        from mathutils import Matrix
+        for o in (cr, pe, bd):
+            mw = o.matrix_world.copy(); o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = 'head'; o.matrix_world = mw
     MQ.pose(arm, {**ARMS_DOWN, **(pose or {})})
     arm.location = (loc[0], loc[1], loc[2] + 0.818); arm.rotation_euler = (0, 0, math.radians(rotz))
     return arm

@@ -131,12 +131,20 @@ def signal(x=-3.7, y=0.0, green=True, red=False, ladder=True, gstr=5.0, rstr=5.0
                                ('red', 3.48, red, (1.0, 0.06, 0.03), rstr)):
         lm = mat('lamp_%s_%s' % (nm, es if on else 0), [c * 0.08 for c in col], 0.2, emit=col, estr=(es if on else 0.0))
         lamps[nm] = cyl('lamp_' + nm, 0.1, 0.03, (x, y - 0.15, z), lm, rot=(math.radians(90), 0, 0))
-        hood = cyl('hood_' + nm, 0.125, 0.16, (x, y - 0.22, z + 0.015), black, rot=(math.radians(90), 0, 0), caps=False)
+        hood = cyl('hood_' + nm, 0.125, 0.32, (x, y - 0.30, z + 0.015), black, rot=(math.radians(90), 0, 0), caps=False)
         sol = hood.modifiers.new('s', 'SOLIDIFY'); sol.thickness = 0.01
         if on:
             L = bpy.data.lights.new('sig_' + nm, 'SPOT'); L.energy = 80 * es; L.color = col; L.spot_size = math.radians(70); L.shadow_soft_size = 0.08
             o = bpy.data.objects.new('sig_' + nm, L); bpy.context.scene.collection.objects.link(o)
             o.location = (x, y - 0.25, z); o.rotation_euler = (math.radians(-90), 0, 0)
+    # v4: identification plate (white enamel, black band) and the signal-post telephone box at shoulder height on the post
+    plate = mat('sigplate', (0.75, 0.74, 0.7), 0.4); band = mat('sigband', (0.02, 0.02, 0.02), 0.5)
+    box('sig_plate', (0.26, 0.02, 0.18), (x, y - 0.09, 2.95), plate, bevel=0.01)
+    box('sig_plate_band', (0.26, 0.022, 0.04), (x, y - 0.09, 2.95), band)
+    tel = mat('sigtel', (0.06, 0.07, 0.06), 0.5, bump=0.1)
+    box('sig_tel', (0.22, 0.14, 0.3), (x, y - 0.15, 1.45), tel, bevel=0.015)
+    box('sig_tel_lid', (0.25, 0.17, 0.03), (x, y - 0.15, 1.61), tel, bevel=0.01)
+    box('sig_tel_diamond', (0.09, 0.01, 0.09), (x, y - 0.225, 1.45), plate, rot=(0, math.radians(45), 0))
     if ladder:
         for s in (-0.2, 0.2):
             box('lrail%s' % s, (0.035, 0.035, 2.4), (x - 0.75 + s, y + 0.05, 1.2), post)

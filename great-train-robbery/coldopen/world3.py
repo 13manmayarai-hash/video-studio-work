@@ -232,13 +232,18 @@ def place(me, loc, rotz=0.0, s=1.0, name='inst', tilt=0.0):
     o.location = loc; o.rotation_euler = (tilt, 0, rotz); o.scale = (s, s, s); return o
 
 TREE_SPOTS = []
+def sapling_trees(path='/home/user/assets_gen/sapling_trees.blend'):
+    if 'sapling' not in _lib:
+        with bpy.data.libraries.load(path) as (src, dst): dst.objects = [n for n in src.objects if n.startswith('tree_')]
+        _lib['sapling'] = [o.data for o in dst.objects if o]
+    return _lib['sapling']
 def vegetation(seed=11, yr=(-120, 90), clear=None, dense=1.0):
     """Shrubs on both cutting sides, ferns/grass along the cess edge, trees on top. clear(x,y)->True keeps a spot empty."""
     random.seed(seed); clear = clear or (lambda x, y: False)
     shrubs = lib('shrub_02', ['shrub_02_a_LOD1', 'shrub_02_b_LOD1', 'shrub_02_c_LOD1', 'shrub_02_d_LOD1'])
     ferns = lib('fern_02', ['fern_02_a', 'fern_02_b', 'fern_02_c', 'fern_02_d'])
     grass = lib('grass_medium_02', ['grass_medium_02_a', 'grass_medium_02_b', 'grass_medium_02_c', 'grass_medium_02_d', 'grass_medium_02_e'])
-    firs = lib('island_tree_01', ['island_tree_01_LOD1']) + lib('island_tree_02', ['island_tree_02_LOD1'])   # v4: broadleaf (oak/ash-like) crowns, not conifers
+    firs = sapling_trees()   # v4: English field trees generated with Blender's Sapling Tree Gen (gen_trees.py)
     small = lib('tree_small_02', ['tree_small_02_LOD1'])
     y = yr[0]
     while y < yr[1]:
@@ -259,13 +264,13 @@ def vegetation(seed=11, yr=(-120, 90), clear=None, dense=1.0):
             if random.random() < (0.55 if near else 0.35):
                 x = side * random.uniform(13.5, 30); yy = y + random.uniform(-1, 1)
                 if not clear(x, yy):
-                    if random.random() < 0.3: place(random.choice(firs), (x, yy, bank_h(x, yy) - 0.2), random.uniform(0, 6.28), random.uniform(2.2, 3.0), 'fir')
+                    if random.random() < 0.3: place(random.choice(firs), (x, yy, bank_h(x, yy) - 0.2), random.uniform(0, 6.28), random.uniform(0.8, 1.15), 'fir')
                     else: TREE_SPOTS.append((x, yy, random.uniform(1.8, 3.0)))
         y += 2.5
     # far woods so the horizon is always the same treeline
     for k in range(170):
         x = random.choice((-1, 1)) * random.uniform(30, 90); yy = random.uniform(-320, 320)
-        place(random.choice(firs), (x, yy, bank_h(x, yy) - 0.2), random.uniform(0, 6.28), random.uniform(2.4, 3.4), 'farfir')
+        place(random.choice(firs), (x, yy, bank_h(x, yy) - 0.2), random.uniform(0, 6.28), random.uniform(0.85, 1.2), 'farfir')
 
 def _coll(name, meshes):
     c = bpy.data.collections.get(name)

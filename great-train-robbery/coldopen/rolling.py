@@ -94,7 +94,7 @@ def cab_desk(x, yfront, zf):
     W0.cyl('bvbody', 0.07, 0.12, (bx, by, bz), chrome, verts=20)
     W0.box('bvarm', (0.04, 0.26, 0.025), (bx, by - 0.12, bz + 0.07), chrome, bevel=0.008, rot=(0, 0, math.radians(-20)))
     W0.cyl('bvknob', 0.032, 0.07, (bx + 0.08, by - 0.24, bz + 0.1), black, verts=16)
-    BRAKE['knob'] = Vector((bx + 0.08, by - 0.24, bz + 0.1))
+    BRAKE['knob'] = Vector((bx + 0.08, by - 0.24, bz + 0.1)); BRAKE['pivot'] = Vector((bx, by, bz + 0.07))
     W0.box('seat', (0.5, 0.45, 0.1), (x - 0.55, yfront - 1.35, zf + 0.62), _m('seatlth', (0.03, 0.02, 0.015), 0.5, bump=0.3))
     W0.box('seatback', (0.5, 0.08, 0.55), (x - 0.55, yfront - 1.6, zf + 0.95), _m('seatlth', (0.03, 0.02, 0.015), 0.5, bump=0.3))
     L = bpy.data.lights.new('cablamp', 'POINT'); L.energy = 6; L.color = (1.0, 0.75, 0.45); L.shadow_soft_size = 0.1

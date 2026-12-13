@@ -1,6 +1,6 @@
 """v3 interiors: the Travelling Post Office sorting carriage, the HVP (high-value packages) coach, the cab, and Leatherslade Farm.
 Poly Haven CC0 textures/models (via world3.pbr / prop)."""
-import bpy, bmesh, math, random, os
+import bpy, os, bmesh, math, random, os
 from mathutils import Vector, Matrix
 import world as W0
 import world3 as W
@@ -159,7 +159,7 @@ def hvp_interior(seed=7):
     random.seed(seed)
     wall = W.pbr('worn_planks', 1.0, tint=(0.55, 0.42, 0.3))
     floor = W.pbr('old_wooden_floor_02', 0.8, tint=(0.45, 0.38, 0.3))
-    hess = W.pbr('hessian_230', 2.5, tint=(0.72, 0.6, 0.4))
+    hess = W.pbr('hessian_230', 2.5, tint=(0.55, 0.5, 0.42), sat=0.6)
     R.section('hvp_shell', R.mk1_profile(2.6, 2.1, 0.0, roof=0.32, n=14), -1.0, 9.0, wall)
     W0.box('hvp_floor', (2.58, 10, 0.04), (0, 4, 0.0), floor)
     W0.box('hvp_end', (2.7, 0.06, 2.8), (0, 9.0, 1.4), wall)
@@ -215,7 +215,7 @@ def farmhouse(x=0.0, y=0.0, lit_window=True, z0=0.0):
             L = bpy.data.lights.new('winlight', 'AREA'); L.energy = 60; L.size = 0.8; L.color = (1.0, 0.7, 0.4)
             o = bpy.data.objects.new('winlight', L); bpy.context.scene.collection.objects.link(o)
             o.location = (x + wx, y - d / 2 - 0.2, wz); o.rotation_euler = (math.radians(90), 0, 0)
-    for wx in (-3.2, 0.0, 3.2): window(wx, 4.2)
+    for wx in (-3.2, 0.0, 3.2): window(wx, 4.2, lit=(lit_window and wx == 3.2))   # v4: an upstairs room lit too
     window(-3.2, 1.5, lit=lit_window); window(3.2, 1.5)
     W0.box('door', (1.0, 0.12, 2.1), (x, y - d / 2 - 0.03, 1.05), W0.mat('farmdoor', (0.12, 0.08, 0.05), 0.6, bump=0.2))
     # lean-to outbuilding
@@ -223,6 +223,85 @@ def farmhouse(x=0.0, y=0.0, lit_window=True, z0=0.0):
     lt = W0.box('leanto_roof', (4.4, 4.6, 0.08), (x + w / 2 + 2.0, y + 0.5, 2.95), W.pbr('rusty_metal_02', 1.0, tint=(0.5, 0.45, 0.4)), rot=(math.radians(-8), 0, 0))
     for o in set(bpy.data.objects) - before:
         if o.parent is None and o is not e: o.location.z += z0
+
+# ---------------------------------------------------------------- v4: Leatherslade's yard (the lane, the gate, the barn, the vehicles painted army green)
+def _wheel(name, loc, r, w, rubber, hub):
+    W0.cyl(name, r, w, loc, rubber, rot=(0, math.radians(90), 0), verts=24)
+    W0.cyl(name + 'hub', r * 0.55, w + 0.01, loc, hub, rot=(0, math.radians(90), 0), verts=16)
+
+def landrover(x, y, z, rz=0.0, tilt=True):
+    """Series-II-style 88in Land Rover, army green: flat panels, bonnet spare wheel, canvas tilt over the back. Faces -Y at rz=0."""
+    g = W0.mat('armygreen', (0.05, 0.065, 0.035), 0.55, bump=0.1, noise_col=0.08); canvas = W0.mat('tilt', (0.09, 0.1, 0.07), 0.9, bump=0.2)
+    rub = W0.mat('tyre', (0.012, 0.012, 0.012), 0.85); glass = W0.mat('rglass', (0.01, 0.012, 0.015), 0.05)
+    e = bpy.data.objects.new('landrover', None); bpy.context.scene.collection.objects.link(e); before = set(bpy.data.objects)
+    W0.box('lr_body', (1.6, 3.6, 0.75), (0, 0.15, 0.95), g, bevel=0.03)
+    W0.box('lr_bonnet', (1.35, 1.2, 0.25), (0, -1.05, 1.42), g, bevel=0.03)
+    W0.box('lr_grille', (1.0, 0.05, 0.45), (0, -1.66, 1.1), W0.mat('grille', (0.02, 0.02, 0.02), 0.6))
+    W0.box('lr_screen', (1.5, 0.06, 0.5), (0, -0.4, 1.78), glass, rot=(math.radians(-8), 0, 0))
+    W0.box('lr_screenframe', (1.56, 0.08, 0.06), (0, -0.4, 2.04), g)
+    if tilt: W0.box('lr_tilt', (1.58, 2.6, 0.95), (0, 0.65, 1.8), canvas, bevel=0.08)
+    _wheel('lr_spare', (0, -1.05, 1.62), 0.36, 0.2, rub, g); bpy.data.objects['lr_spare'].rotation_euler = (0, 0, 0)
+    for wx in (-0.68, 0.68):
+        for wy in (-1.1, 1.15): _wheel('lr_wheel', (wx, wy, 0.37), 0.37, 0.2, rub, g)
+    for o in set(bpy.data.objects) - before:
+        if o.parent is None: o.parent = e
+    e.location = (x, y, z); e.rotation_euler = (0, 0, rz); return e
+
+def lorry(x, y, z, rz=0.0):
+    """ex-army 3-ton lorry, painted green: bonnetted cab, canvas tilt over the body. Faces -Y."""
+    g = W0.mat('armygreen', (0.05, 0.065, 0.035), 0.55, bump=0.1, noise_col=0.08); canvas = W0.mat('tilt', (0.09, 0.1, 0.07), 0.9, bump=0.2)
+    rub = W0.mat('tyre', (0.012, 0.012, 0.012), 0.85); glass = W0.mat('rglass', (0.01, 0.012, 0.015), 0.05)
+    e = bpy.data.objects.new('lorry', None); bpy.context.scene.collection.objects.link(e); before = set(bpy.data.objects)
+    W0.box('lo_chassis', (1.9, 6.6, 0.35), (0, 0.2, 0.85), W0.mat('under', (0.01, 0.01, 0.01), 0.8))
+    W0.box('lo_bonnet', (1.2, 1.4, 0.8), (0, -2.55, 1.45), g, bevel=0.06)
+    W0.box('lo_wings', (2.2, 1.3, 0.25), (0, -2.55, 1.15), g, bevel=0.08)
+    W0.box('lo_cab', (2.2, 1.5, 1.4), (0, -1.15, 1.85), g, bevel=0.06)
+    W0.box('lo_screen', (1.9, 0.05, 0.55), (0, -1.91, 2.2), glass)
+    W0.box('lo_body', (2.3, 4.0, 0.6), (0, 1.8, 1.35), g, bevel=0.02)
+    W0.box('lo_tilt', (2.3, 4.0, 1.5), (0, 1.8, 2.4), canvas, bevel=0.12)
+    for wy in (-2.5, 1.2, 2.6):
+        for wx in (-0.95, 0.95): _wheel('lo_wheel', (wx, wy, 0.48), 0.48, 0.3, rub, g)
+    for o in set(bpy.data.objects) - before:
+        if o.parent is None: o.parent = e
+    e.location = (x, y, z); e.rotation_euler = (0, 0, rz); return e
+
+def field_gate(x, y, z, open_deg=70.0, width=3.6):
+    """five-bar timber field gate between two posts; hinged on the left (-X) post, swung inward (+Y)"""
+    wood = W.pbr('worn_planks', 1.5, tint=(0.42, 0.4, 0.36))
+    for px in (x - width / 2 - 0.1, x + width / 2 + 0.1): W0.box('gatepost', (0.2, 0.2, 1.6), (px, y, z + 0.6), wood)
+    e = bpy.data.objects.new('gate', None); bpy.context.scene.collection.objects.link(e); parts = []
+    for k in range(5): parts.append(W0.box('gbar', (width, 0.05, 0.1), (width / 2, 0, 0.25 + k * 0.22), wood))
+    for gx in (0.05, width - 0.05, width / 2): parts.append(W0.box('gstile', (0.1, 0.06, 1.15), (gx, 0, 0.7), wood))
+    import math as _m; L = _m.hypot(width, 0.9)
+    parts.append(W0.box('gbrace', (L, 0.05, 0.1), (width / 2, 0, 0.7), wood, rot=(0, -_m.atan2(0.9, width), 0)))
+    for p_ in parts: p_.parent = e
+    e.location = (x - width / 2, y, z); e.rotation_euler = (0, 0, math.radians(open_deg)); return e
+
+def barn(x, y, z, rz=0.0):
+    """corrugated-iron Dutch barn / shed, open front, rusted"""
+    iron = W.pbr('rusty_metal_02', 1.2, tint=(0.45, 0.4, 0.36)); post = W0.mat('barnpost', (0.08, 0.07, 0.06), 0.7)
+    e = bpy.data.objects.new('barn', None); bpy.context.scene.collection.objects.link(e); before = set(bpy.data.objects)
+    W0.box('barn_back', (12, 0.1, 5.0), (0, 3.5, 2.5), iron); W0.box('barn_side', (0.1, 7, 5.0), (-6, 0, 2.5), iron); W0.box('barn_side', (0.1, 7, 5.0), (6, 0, 2.5), iron)
+    W0.box('barn_roof', (12.6, 7.6, 0.08), (0, 0, 5.4), iron, rot=(math.radians(6), 0, 0))
+    for px in (-6, -2, 2, 6): W0.box('barn_post', (0.25, 0.25, 5.2), (px, -3.5, 2.6), post)
+    for k in range(10): W0.box('bale', (1.0, 0.5, 0.45), (-4.5 + (k % 5) * 1.05, 2.6, 0.23 + (k // 5) * 0.46), W0.mat('straw', (0.4, 0.33, 0.16), 0.9, bump=0.4))
+    for o in set(bpy.data.objects) - before:
+        if o.parent is None: o.parent = e
+    e.location = (x, y, z); e.rotation_euler = (0, 0, rz); return e
+
+def farm_yard(fx, fy, z0):
+    """the yard in front of the farmhouse at (fx, fy): gravel lane up from the gate, barn, lorry and two Land Rovers"""
+    grav = W.pbr('gravel_floor_02', 1.2, tint=(0.07, 0.066, 0.06), sat=0.5)
+    W0.box('lane', (3.4, 26, 0.04), (fx, fy - 18, z0 + 0.02), grav)
+    W0.box('yard', (18, 9, 0.04), (fx, fy - 7.5, z0 + 0.02), grav)
+    field_gate(fx, fy - 20, z0)
+    barn(fx - 13, fy - 1, z0, rz=math.radians(90))
+    lorry(fx + 6.5, fy - 7.5, z0, rz=math.radians(-75))
+    landrover(fx - 4.5, fy - 8.5, z0, rz=math.radians(70)); landrover(fx - 6.0, fy - 5.6, z0, rz=math.radians(80))   # parked side-on: the profile reads
+    # curtains half-drawn in the lit window (dark heavy cloth either side of the glow)
+    cur = W0.mat('curtain', (0.09, 0.03, 0.02), 0.9, bump=0.3)
+    for wx_, wz_ in ((-3.2, 1.5), (3.2, 4.2)):
+        for cx in (-0.33, 0.33): W0.box('curtain', (0.22, 0.03, 1.1), (fx + wx_ + cx, fy - 3.11, z0 + wz_), cur)
 
 # ---------------------------------------------------------------- the farmhouse kitchen
 def chair(xy, rz):
@@ -337,27 +416,43 @@ def board_game(c, tex):
     card = W0.mat('cards', (0.62, 0.55, 0.3), 0.5)
     for k in range(2): W0.box('deck', (0.09, 0.06, 0.012), (c.x - 0.05 + k * 0.12, c.y + 0.04, c.z + 0.014), card, rot=(0, 0, math.radians(8)))
 
+def battery_rig(p, seed=3, side=-1):
+    """the signal trick's kit: a 6-volt lantern battery, two leads ending in crocodile clips, a hand lamp; returns the clip tips"""
+    random.seed(seed)
+    body = W0.mat('battbody', (0.5, 0.33, 0.06), 0.45, noise_col=0.1); top = W0.mat('batttop', (0.03, 0.03, 0.03), 0.4)
+    brass = W0.mat('brass', (0.6, 0.45, 0.2), 0.3); steel = W0.mat('clipsteel', (0.45, 0.45, 0.46), 0.25)
+    redw = W0.mat('redlead', (0.45, 0.03, 0.02), 0.5); blkw = W0.mat('blklead', (0.02, 0.02, 0.02), 0.5)
+    x, y, z = p
+    W0.box('battery', (0.067, 0.067, 0.11), (x, y, z + 0.055), body, bevel=0.004)
+    W0.box('batttop', (0.069, 0.069, 0.008), (x, y, z + 0.112), top)
+    tips = []
+    for k, (dx, wm) in enumerate(((-0.018, redw), (0.018, blkw))):
+        # coil-spring terminal
+        for i in range(6): W0.cyl('spring', 0.006, 0.003, (x + dx, y, z + 0.118 + i * 0.006), brass, verts=10, caps=False)
+        # the lead: a sagging curve from the terminal out across the table to the clip
+        ex, ey = x + 0.16 + k * 0.05, y + side * (0.12 - k * 0.08)
+        pts = [(x + dx, y, z + 0.15)]
+        for i in range(1, 9):
+            t = i / 8; pts.append((x + dx + (ex - x - dx) * t, y + (ey - y) * t, z + 0.15 * (1 - t) ** 2 + 0.006))
+        cu = bpy.data.curves.new('lead', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0025
+        sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
+        for i, q in enumerate(pts): sp.points[i].co = (*q, 1)
+        o = bpy.data.objects.new('lead', cu); bpy.context.scene.collection.objects.link(o); cu.materials.append(wm)
+        # crocodile clip: two jaws open a little, sleeve in the lead colour
+        rz = math.atan2(ey - y, ex - x)
+        W0.box('clipsleeve', (0.03, 0.012, 0.012), (ex, ey, z + 0.008), wm, rot=(0, 0, rz), bevel=0.003)
+        tx, ty = ex + 0.03 * math.cos(rz), ey + 0.03 * math.sin(rz)
+        W0.box('jaw_a', (0.035, 0.008, 0.003), (tx, ty, z + 0.012), steel, rot=(0, math.radians(-8), rz))
+        W0.box('jaw_b', (0.035, 0.008, 0.003), (tx, ty, z + 0.005), steel, rot=(0, math.radians(6), rz))
+        tips.append((tx + 0.017 * math.cos(rz), ty + 0.017 * math.sin(rz), z + 0.009))
+    return tips
+
 def plans(c, seed=9):
     """the planning table: an unfolded survey-style map (generic, no text), timetable sheets, a notebook, pencil, mugs"""
     random.seed(seed)
-    m = bpy.data.materials.new('surveymap'); nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 0.7
-    tc = nt.nodes.new('ShaderNodeTexCoord'); nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 9; nz.inputs['Detail'].default_value = 8
-    nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
-    ramp = nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(nz.outputs['Fac'], ramp.inputs['Fac'])
-    e = ramp.color_ramp.elements; e[0].position = 0.45; e[0].color = (0.62, 0.6, 0.5, 1); e[1].position = 0.6; e[1].color = (0.42, 0.5, 0.36, 1)
-    # contour-like banding
-    wv = nt.nodes.new('ShaderNodeTexWave'); wv.wave_type = 'RINGS'; wv.inputs['Scale'].default_value = 6; wv.inputs['Distortion'].default_value = 8
-    nt.links.new(tc.outputs['Object'], wv.inputs['Vector'])
-    lt = nt.nodes.new('ShaderNodeMath'); lt.operation = 'GREATER_THAN'; lt.inputs[1].default_value = 0.93; nt.links.new(wv.outputs['Fac'], lt.inputs[0])
-    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
-    nt.links.new(lt.outputs[0], mx.inputs['Factor']); nt.links.new(ramp.outputs['Color'], [x for x in mx.inputs if x.name == 'A' and x.type == 'RGBA'][0])
-    [x for x in mx.inputs if x.name == 'B' and x.type == 'RGBA'][0].default_value = (0.35, 0.22, 0.12, 1)
-    nt.links.new([o for o in mx.outputs if o.type == 'RGBA'][0], b.inputs['Base Color'])
-    W0.box('map', (0.85, 0.6, 0.002), (c.x - 0.05, c.y, c.z + 0.002), m, rot=(0, 0, math.radians(-5)))
-    # the railway on it: a thin dark line with a red pencil ring
-    W0.box('maprail', (0.006, 0.62, 0.001), (c.x + 0.05, c.y, c.z + 0.0035), W0.mat('maprailc', (0.05, 0.05, 0.05), 0.6), rot=(0, 0, math.radians(-12)))
-    ring = W0.cyl('pencilring', 0.035, 0.001, (c.x + 0.06, c.y + 0.05, c.z + 0.004), W0.mat('redpencil', (0.5, 0.05, 0.03), 0.6), caps=False, verts=32)
-    ring.modifiers.new('s', 'SOLIDIFY').thickness = 0.004
+    # v4: the survey sheet itself (tex/survey_map.png: fictional, made by make_map_tex.py), unfolded, slightly lifted at the folds
+    m = _imgmat('surveymap', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tex', 'survey_map.png'), rough=0.75)
+    mp = note_plane(m, (c.x - 0.05, c.y, c.z + 0.003), math.radians(-5), w=0.85, h=0.6, bend=0.004); mp.name = 'map'
     paper = W0.mat('sheet', (0.75, 0.73, 0.66), 0.65, bump=0.02, noise_col=0.08, scale=10)
     for k in range(4): W0.box('sheet', (0.21, 0.297, 0.001), (c.x + 0.5 + random.uniform(-0.05, 0.05), c.y - 0.15 + k * 0.03, c.z + 0.003 + k * 0.001), paper, rot=(0, 0, random.uniform(-0.3, 0.3)))
     W0.box('notebook', (0.15, 0.21, 0.012), (c.x - 0.55, c.y - 0.12, c.z + 0.006), W0.mat('nbcover', (0.08, 0.1, 0.16), 0.5), rot=(0, 0, 0.25))
