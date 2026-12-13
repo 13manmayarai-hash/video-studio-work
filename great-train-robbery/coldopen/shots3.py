@@ -91,6 +91,13 @@ def hide_cover(seed=4):
         me = random.choice(nett) if random.random() < 0.55 else random.choice(fern)
         W.place(me, (x, y, W.bank_h(x, y) - 0.05), random.uniform(0, 6.28), random.uniform(3.6, 4.8) if me in nett else random.uniform(1.1, 1.7), 'cover')
 
+def roll_hoods(k=0.38):
+    """v4: every balaclava rolled up on the crown like a beanie (only the face shows red)"""
+    from mathutils import Matrix
+    for h in [o for o in bpy.data.objects if o.name.endswith('_hood')]:
+        mw = h.matrix_world.copy(); top = mw.translation + mw.to_3x3() @ Vector((0, 0, 0.135)) if False else mw.translation + Vector((0, 0, 0.135))
+        h.matrix_world = Matrix.Translation(top) @ Matrix.Diagonal((1.05, 1.05, k, 1.0)) @ Matrix.Translation(-top) @ mw
+
 def gang(pose=KNEEL, hood=False, n=9, stand=False):
     import figs
     out = []
@@ -174,13 +181,13 @@ def x02():   # the signal glows green; slow push toward the head
 
 def x04():   # the hide-out: nine men crouched on the embankment slope, eyes at rail level; far down the line the lamps of the train appear
     W.setup(WID, HEI, SPP, EXT_EXPO); W.world(clear=gang_clear, extra_bushes=HIDE_BUSHES, signal_kw=dict(green=False, red=True, ladder=True))
-    hide_cover(); gang(); alive(4)
+    hide_cover(); gang(hood=True); roll_hoods(); alive(4)
     e, _ = group_new(W0loco, y=-150)
     if ANIM:   # the lamps come closer during the shot
         e.location = (0, 0, 0); e.keyframe_insert('location', frame=1); e.location = (0, 70, 0); e.keyframe_insert('location', frame=NF)
     area((SX + 0.6, -0.6, 3.6), (-2.0, -5.0, 0.6), 35, 0.4, (1.0, 0.12, 0.08), 'redpool')   # the red aspect spills on the rails
     area((-13.0, -2.0, 4.5), (-6.5, 10, 0.0), 160, 3.0, (0.55, 0.68, 1.0), 'rim')   # moonlit edge from the field side, down-line
-    area((-8.0, 20, 1.6), (-7.2, 10, -0.2), 25, 3.0, (0.5, 0.6, 0.9), 'fill')
+    area((-8.0, 20, 1.6), (-7.2, 10, -0.2), 10, 3.0, (0.5, 0.6, 0.9), 'fill')
     move((-4.45, 20.5, 1.05), (-4.55, 19.3, 1.0), (-3.0, -40, 0.65), (-3.1, -40, 0.6), lens=32, dof=(10.0, 5.6))
 
 def x05():   # rail level: the headlight grows along the rails
@@ -390,10 +397,10 @@ def i06b():  # hands close-up: letters flicked into the pigeonholes
     hole = (-0.86, 1.72, 1.47)                          # a pigeonhole at chest height in front of him
     figs.reach(a, hole, side='R', bend=0.2); hp = figs.hand_pos(a, 'R')
     paper = W0.mat('letter2', (0.78, 0.76, 0.68), 0.6)
-    W0.box('inhand', (0.16, 0.004, 0.095), (hp.x - 0.05, hp.y + 0.02, hp.z + 0.02), paper, rot=(0, math.radians(-10), math.radians(90)))
+    W0.box('inhand', (0.15, 0.002, 0.09), (hp.x - 0.06, hp.y + 0.01, hp.z + 0.01), paper, rot=(0, math.radians(-10), math.radians(90)))
     for k in range(5): W0.box('lstack', (0.16, 0.1, 0.003), (hp.x + 0.35, hp.y - 0.1, 1.02 + k * 0.004), paper, rot=(0, math.radians(-8), 0.2 * k))
     alive(8)
-    move((-0.5, 2.45, 1.62), (-0.52, 2.38, 1.6), tuple(hp), tuple(hp), lens=45, dof=(0.8, 2.0)); sway(0.3)
+    move((-0.25, 2.65, 1.7), (-0.28, 2.55, 1.68), tuple(hp + Vector((0.08, 0, -0.02))), tuple(hp + Vector((0.08, 0, -0.02))), lens=40, dof=(1.0, 2.4)); sway(0.3)   # v4: back 25 cm - sleeve, hand, letter, the pigeonholes
 
 CARRY = {'uarm.R': ('aim', (-0.2, -0.6, -0.75)), 'farm.R': ('aim', (0.1, -1, 0.25)), 'uarm.L': ('aim', (0.2, -0.6, -0.75)), 'farm.L': ('aim', (-0.1, -1, 0.25)),
          'spine': ('rot', (1, 0, 0), 8), 'head': ('rot', (1, 0, 0), 10)}
