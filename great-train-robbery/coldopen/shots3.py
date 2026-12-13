@@ -164,8 +164,16 @@ def x03c():  # v4: on the platform, a gloved hand snaps a crocodile clip onto th
     else:
         red(1.0 if T > 0.55 else 0.0)
     area((SX + 1.6, -1.8, 3.6), (bx, by, bz + 0.1), 70, 1.2, (0.6, 0.72, 1.0), 'moonkey')
+    if ANIM:   # v4b: the action. His hand comes in from above and presses the clip home (IK target), then settles; he breathes
+        alive(3)
+        bpy.context.view_layer.update(); hb = a.pose.bones['hand.R']
+        tg = bpy.data.objects.new('cliphand', None); bpy.context.scene.collection.objects.link(tg)
+        hm = a.matrix_world @ hb.matrix; hm.translation = a.matrix_world @ hb.tail; tg.matrix_world = hm; home = tg.location.copy()
+        ik = hb.constraints.new('IK'); ik.target = tg; ik.chain_count = 3; ik.use_rotation = True
+        for f, off in ((1, (0.05, -0.03, 0.09)), (8, (0.04, -0.02, 0.07)), (15, (0.0, 0.0, 0.012)), (17, (0.0, 0.0, -0.006)), (20, (0, 0, 0)), (NF, (0, 0, 0.004))):
+            tg.location = home + Vector(off); tg.keyframe_insert('location', frame=f)
     tgt = Vector((bx + 0.08, by + 0.08, bz + 0.06))
-    move((SX - 0.95, -1.45, 2.95), (SX - 0.85, -1.85, 3.05), tuple(tgt), (SX, -0.45, 3.45), lens=45, dof=(1.3, 2.4), span=(0.22, 0.5))   # v4b anim: hold on the clip, tilt, land on the dark lamp before it lights at 0.55. tilt up from the clip to the red aspect
+    move((SX - 0.95, -1.45, 2.95), (SX - 0.85, -1.85, 3.05), tuple(tgt), (SX, -0.45, 3.45), lens=45, dof=(1.3, 2.4), span=(0.2, 0.52)); handheld()   # v4b anim: hold on the clip, tilt, land on the dark lamp before it lights at 0.55. tilt up from the clip to the red aspect
 
 def train_stopped(lamps=True, n=4, cab_open=False, y=-7.0):
     rear = R.loco(y=y, lamps=lamps, cab_open=cab_open); R.coach(rear, n=n)
@@ -310,6 +318,14 @@ def cab_ride(dist=25.0):
         for k in fc.keyframe_points: k.interpolation = 'SINE'; k.easing = 'EASE_OUT'
 
 RIDE_SKIP = set()
+def handheld(amp_deg=0.22, scale=14.0):
+    """ANIM: a slow operator drift on the camera's aim (noise on rotation), so held frames still breathe"""
+    if not ANIM: return
+    c = bpy.context.scene.camera
+    if not c.animation_data: c.keyframe_insert('rotation_euler', frame=1)
+    for i, fc in enumerate(x for x in fcurves_of(c) if x.data_path == 'rotation_euler'):
+        m = fc.modifiers.new('NOISE'); m.scale = scale; m.strength = math.radians(amp_deg) * 2; m.phase = 3.0 + 7 * i; m.blend_in = 0
+
 def fcurves_of(o):
     """F-curves of an object's action: Blender 5 keeps them in layered actions (layers > strips > channelbags)"""
     act = o.animation_data.action
