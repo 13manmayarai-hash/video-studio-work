@@ -20,7 +20,7 @@ def ease(t): return t * t * (3 - 2 * t)
 
 def land():
     d = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'britain_ne10m.json')))
-    top = W0.mat('land', (0.035, 0.045, 0.055), 0.75, bump=0.35, noise_col=0.35, scale=0.6)
+    top = W0.mat('land', (0.045, 0.052, 0.06), 0.75, bump=0.35, noise_col=0.35, scale=0.6, emit=(0.06, 0.075, 0.09), estr=0.3)   # v4: land reads lighter than sea; emission so no face can shade black
     side = W0.mat('landside', (0.09, 0.1, 0.11), 0.6)
     coast = W0.mat('coast', (0.1, 0.12, 0.14), 0.4, emit=(0.55, 0.7, 0.9), estr=0.6)
     for name, rings in d.items():
@@ -57,7 +57,7 @@ def sea():
         if acc is None: acc = lt
         else:
             mx = nt.nodes.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'; nt.links.new(acc.outputs[0], mx.inputs[0]); nt.links.new(lt.outputs[0], mx.inputs[1]); acc = mx
-    ml = nt.nodes.new('ShaderNodeMath'); ml.operation = 'MULTIPLY'; ml.inputs[1].default_value = 0.25; nt.links.new(acc.outputs[0], ml.inputs[0])
+    ml = nt.nodes.new('ShaderNodeMath'); ml.operation = 'MULTIPLY'; ml.inputs[1].default_value = 0.07; nt.links.new(acc.outputs[0], ml.inputs[0])   # v4: quieter grid
     b.inputs['Emission Color'].default_value = (0.35, 0.5, 0.8, 1); nt.links.new(ml.outputs[0], b.inputs['Emission Strength'])
     W0.box('sea', (600, 600, 0.02), (0, 0, -0.05), m)
 
@@ -70,18 +70,27 @@ def route(frac):
     cd.materials.append(W0.mat('routeglow', (1.0, 0.6, 0.2), 0.3, emit=(1.0, 0.62, 0.22), estr=7.0))
     # station dots along the line
     dot = W0.mat('stationdot', (0.9, 0.9, 0.85), 0.3, emit=(1.0, 0.95, 0.85), estr=8.0)
-    for lon, lat in (ROUTE[0], ROUTE[5], ROUTE[8], ROUTE[11], ROUTE[15], ROUTE[17]):
-        W0.cyl('stn', 0.22, 0.1, tuple(P(lon, lat, 0.6)), dot, verts=20)
+    pts = [P(lon, lat, 0.6) for lon, lat in ROUTE]; cum = [0.0]
+    for i in range(1, len(pts)): cum.append(cum[-1] + (pts[i] - pts[i - 1]).length)
+    for i in (0, 5, 8, 11, 15, 17):          # v4: a station lights only once the route has reached it
+        if cum[i] / cum[-1] <= frac + 1e-6: W0.cyl('stn', 0.22, 0.1, tuple(pts[i]), dot, verts=20)
+    if frac < 0.999:                         # v4: comet head at the drawing end
+        d = frac * cum[-1]; i = next(k for k in range(1, len(pts)) if cum[k] >= d); u = (d - cum[i - 1]) / max(1e-6, cum[i] - cum[i - 1])
+        hp = pts[i - 1].lerp(pts[i], u)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.3, location=tuple(hp)); h = bpy.context.object; h.visible_shadow = False
+        h.data.materials.append(W0.mat('comet', (1, 0.9, 0.7), 0.3, emit=(1.0, 0.85, 0.55), estr=30.0))
+        L = bpy.data.lights.new('comet', 'POINT'); L.energy = 250; L.color = (1.0, 0.7, 0.35)
+        o = bpy.data.objects.new('comet', L); bpy.context.scene.collection.objects.link(o); o.location = hp + Vector((0, 0, 1.0))
 
 def pin(on):
     if not on: return
-    red = W0.mat('pin', (0.6, 0.03, 0.02), 0.3, emit=(1.0, 0.08, 0.04), estr=18.0)
-    W0.cyl('pinstem', 0.05, 2.0, tuple(SEARS + Vector((0, 0, 1.4))), W0.mat('pinstem', (0.7, 0.7, 0.7), 0.3))
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.32, location=tuple(SEARS + Vector((0, 0, 2.5)))); s = bpy.context.object; s.data.materials.append(red)
+    red = W0.mat('pin', (0.25, 0.005, 0.003), 0.35, emit=(1.0, 0.03, 0.01), estr=6.0)   # v4: reads red, not white
+    st = W0.cyl('pinstem', 0.05, 2.0, tuple(SEARS + Vector((0, 0, 1.4))), W0.mat('pinstem', (0.7, 0.7, 0.7), 0.3)); st.visible_shadow = False
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.32, location=tuple(SEARS + Vector((0, 0, 2.5)))); s = bpy.context.object; s.data.materials.append(red); s.visible_shadow = False
     for p in s.data.polygons: p.use_smooth = True
     ring = W0.cyl('pinring', 0.9, 0.02, tuple(SEARS + Vector((0, 0, 0.4))), red, caps=False, verts=48)
     ring.modifiers.new('s', 'SOLIDIFY').thickness = 0.06
-    L = bpy.data.lights.new('pinlight', 'POINT'); L.energy = 600; L.color = (1.0, 0.15, 0.08)
+    L = bpy.data.lights.new('pinlight', 'POINT'); L.energy = 250; L.color = (1.0, 0.15, 0.08)
     o = bpy.data.objects.new('pinlight', L); bpy.context.scene.collection.objects.link(o); o.location = SEARS + Vector((0, 0, 3.0))
 
 def main():

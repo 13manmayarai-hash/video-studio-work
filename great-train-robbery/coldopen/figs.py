@@ -24,7 +24,7 @@ ARMS_DOWN = {'uarm.L': ('aim', (0.16, 0.02, -1)), 'farm.L': ('aim', (0.07, -0.05
 OUTFITS = {
   # boiler suit look: work suit tinted blue
   'boiler': [('male_worksuit01', 'male_worksuit01.mhclo', (0.05, 0.09, 0.22), 0.85, 0.2), ('shoes04', 'shoes04.mhclo', None, 0.5)],
-  'dark':   [('male_casualsuit05', 'male_casualsuit05.mhclo', (0.07, 0.012, 0.012), 0.9, 0.15), ('shoes04', 'shoes04.mhclo', None, 0.5)],
+  'dark':   [('male_casualsuit05', 'male_casualsuit05.mhclo', (0.018, 0.02, 0.026), 0.9, 0.15), ('shoes04', 'shoes04.mhclo', None, 0.5)],
   'driver': [('male_worksuit01', 'male_worksuit01.mhclo', (0.03, 0.04, 0.07), 0.8, 0.2), ('shoes03', 'shoes03.mhclo', None, 0.4)],
 }
 
@@ -58,10 +58,15 @@ def figure(name, group, outfit, pose=None, loc=(0, 0, 0), rotz=0, hood=False, gl
     if hood:   # balaclava: dark knit shell over the head
         bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=48, ring_count=24)
         h = bpy.context.object; h.name = name + '_hood'
+        import bmesh as _bm   # v4: eye slit at the front (-Y) so the face shows through the black wool
+        bm = _bm.new(); bm.from_mesh(h.data)
+        cut = [f for f in bm.faces if f.calc_center_median().y < -0.6 and 0.04 < f.calc_center_median().z < 0.24 and abs(f.calc_center_median().x) < 0.6]
+        _bm.ops.delete(bm, geom=cut, context='FACES'); bm.to_mesh(h.data); bm.free()
+        sol = h.modifiers.new('t', 'SOLIDIFY'); sol.thickness = 0.008
         for v in h.data.vertices: v.co.x *= 0.098; v.co.y *= 0.112; v.co.z *= 0.135
         for p in h.data.polygons: p.use_smooth = True
         hc = MQ.J['head'] + Vector((0, -0.008, 0.05)); h.location = hc
-        h.data.materials.append(MQ._mat('hood', (0.11, 0.006, 0.006), rough=0.95, sheen=0.4))
+        h.data.materials.append(MQ._mat('hood', (0.01, 0.01, 0.012), rough=0.97, sheen=0.08))
         h.parent = arm; h.parent_type = 'BONE'; h.parent_bone = 'head'
         from mathutils import Matrix; h.matrix_world = Matrix.Translation(hc)
     MQ.pose(arm, {**ARMS_DOWN, **(pose or {})})

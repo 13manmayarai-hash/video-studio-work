@@ -100,7 +100,7 @@ def cab_desk(x, yfront, zf):
     L = bpy.data.lights.new('cablamp', 'POINT'); L.energy = 6; L.color = (1.0, 0.75, 0.45); L.shadow_soft_size = 0.1
     o = bpy.data.objects.new('cablamp', L); bpy.context.scene.collection.objects.link(o); o.location = (x - 0.2, yfront - 1.0, zf + 2.2)
 
-def loco(y=0.0, x=-2.0, rail_z=W.RAIL_TOP, lamps=True, beam=6000.0, cab_open=False):
+def loco(y=0.0, x=-2.0, rail_z=W.RAIL_TOP, lamps=True, beam=250.0, cab_open=False):   # v4: 1963 diesels had no headlight; marker lamps + headcode only, faint spill
     """Class 40-style 1Co-Co1 diesel, 21.2 m. Returns rear y."""
     green = _m('brgreen', (0.022, 0.07, 0.035), 0.32, coat=0.4)
     roof = _m('roofgrey', (0.06, 0.06, 0.058), 0.6, bump=0.15)

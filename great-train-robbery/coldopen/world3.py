@@ -77,8 +77,8 @@ def ground_mat():
     """grass / forest floor mixed by large-scale noise, darkened slightly for a summer night."""
     if 'ground' in bpy.data.materials: return bpy.data.materials['ground']
     m = bpy.data.materials.new('ground'); nt = m.node_tree; b = nt.nodes['Principled BSDF']
-    ca, ra, na, _ = pbr_nodes(nt, 'leafy_grass', 0.45, tint=(0.16, 0.26, 0.09), sat=1.3)
-    cb, rb, nb, _ = pbr_nodes(nt, 'forest_ground_04', 0.35, tint=(0.35, 0.33, 0.3))
+    ca, ra, na, _ = pbr_nodes(nt, 'leafy_grass', 0.45, tint=(0.09, 0.16, 0.05), sat=1.25)
+    cb, rb, nb, _ = pbr_nodes(nt, 'forest_ground_04', 0.35, tint=(0.2, 0.2, 0.16))
     tc = nt.nodes.new('ShaderNodeTexCoord'); nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 0.08; nz.inputs['Detail'].default_value = 4
     cr = nt.nodes.new('ShaderNodeMapRange'); cr.inputs['From Min'].default_value = 0.62; cr.inputs['From Max'].default_value = 0.72
     nt.links.new(tc.outputs['Object'], nz.inputs['Vector']); nt.links.new(nz.outputs['Fac'], cr.inputs['Value'])
@@ -134,9 +134,10 @@ def sky(hdri='rogland_moonlit_night', strength=0.045, rot=200.0, moon=0.35):
 # ---------------------------------------------------------------- terrain
 def bank_h(x, y=0.0):
     ax = abs(x)
+    # v4: the line runs on an EMBANKMENT (narration: 'crouching in the bushes along the embankment'); fields 2.6 m below rail level
     if ax < 5.2: h = 0.0
-    elif ax < 12: t = (ax - 5.2) / 6.8; h = 2.8 * (t * t * (3 - 2 * t))
-    else: h = 2.8 + 0.02 * (ax - 12)
+    elif ax < 12: t = (ax - 5.2) / 6.8; h = -2.6 * (t * t * (3 - 2 * t))
+    else: h = -2.6 - 0.01 * (ax - 12)
     return h + (0.25 * noise.noise(Vector((x * 0.05, y * 0.05, 0.3))) if ax > 5.6 else 0.0)
 
 def terrain(y0=-320, y1=320, xmax=90):
@@ -154,7 +155,7 @@ def terrain(y0=-320, y1=320, xmax=90):
     for p in me.polygons: p.use_smooth = True
     o = bpy.data.objects.new('terrain', me); bpy.context.scene.collection.objects.link(o); me.materials.append(ground_mat())
     # cess strips: trodden gravel between ballast shoulder and bank toe
-    cess = pbr('gravel_floor_02', 0.6, tint=(0.3, 0.29, 0.27))
+    cess = pbr('gravel_floor_02', 0.6, tint=(0.15, 0.145, 0.14))
     for s in (-1, 1):
         W0.extrude_profile('cess%d' % s, [(s * 4.0, 0.0), (s * 5.4, 0.005)] if s > 0 else [(s * 5.4, 0.005), (s * 4.0, 0.0)], y0, y1, cess)
     return o
@@ -168,17 +169,36 @@ def _closed_extrude(name, prof, x0, z0, y0, y1, material):
     f = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
     o = W0.obj_from(name, v, f, material); return o
 
+def _oily(m):
+    """darken the ballast in a 1 m strip under each track centre (oil/brake dust), |abs(x)-2| < 0.5"""
+    if m.name.endswith('_oily'): return m
+    if m.name + '_oily' in bpy.data.materials: return bpy.data.materials[m.name + '_oily']
+    m = m.copy(); m.name = m.name + '_oily'; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    lk = b.inputs['Base Color'].links[0]; src = lk.from_socket; nt.links.remove(lk)
+    geo = nt.nodes.new('ShaderNodeNewGeometry'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(geo.outputs['Position'], sep.inputs[0])
+    a1 = nt.nodes.new('ShaderNodeMath'); a1.operation = 'ABSOLUTE'; nt.links.new(sep.outputs['X'], a1.inputs[0])
+    a2 = nt.nodes.new('ShaderNodeMath'); a2.operation = 'SUBTRACT'; nt.links.new(a1.outputs[0], a2.inputs[0]); a2.inputs[1].default_value = 2.0
+    a3 = nt.nodes.new('ShaderNodeMath'); a3.operation = 'ABSOLUTE'; nt.links.new(a2.outputs[0], a3.inputs[0])
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.25; mr.inputs['From Max'].default_value = 0.6
+    mr.inputs['To Min'].default_value = 0.35; mr.inputs['To Max'].default_value = 1.0; nt.links.new(a3.outputs[0], mr.inputs['Value'])
+    mul = nt.nodes.new('ShaderNodeVectorMath'); mul.operation = 'SCALE'; nt.links.new(src, mul.inputs[0]); nt.links.new(mr.outputs['Result'], mul.inputs['Scale'])
+    nt.links.new(mul.outputs['Vector'], b.inputs['Base Color']); return m
+
 def track(tx, y0=-320, y1=320, spacing=0.72):
     ballast = pbr('rocky_gravel', 0.9, tint=(0.55, 0.56, 0.58), bump=1.2, sat=0.15)
     sleeper = pbr('weathered_planks', 1.2, tint=(0.38, 0.33, 0.3), bump=1.0)
     iron = mat('chairiron', (0.035, 0.03, 0.028), 0.7, bump=0.3, noise_col=0.3, scale=60)
     key = mat('woodkey', (0.07, 0.05, 0.035), 0.85, bump=0.2, scale=50)
     # ballast bed: shoulders + crib level just below sleeper tops, with gentle lumps
-    prof = [(tx - 2.3, -0.02), (tx - 1.75, 0.24), (tx - 1.3, 0.32), (tx + 1.3, 0.32), (tx + 1.75, 0.24), (tx + 2.3, -0.02)]
-    bl = W0.extrude_profile('ballast%g' % tx, prof, y0, y1, ballast)
-    sd = bl.modifiers.new('sub', 'SUBSURF'); sd.subdivision_type = 'SIMPLE'; sd.levels = sd.render_levels = 3
-    t = bpy.data.textures.get('ballast_lumps') or bpy.data.textures.new('ballast_lumps', 'VORONOI'); t.noise_scale = 0.06
-    d = bl.modifiers.new('d', 'DISPLACE'); d.texture = t; d.strength = 0.035; d.texture_coords = 'GLOBAL'
+    prof = [(tx - 2.6, -0.25), (tx - 2.0, 0.12), (tx - 1.65, 0.27), (tx - 1.35, 0.33), (tx - 0.4, 0.325), (tx + 0.4, 0.325), (tx + 1.35, 0.33), (tx + 1.65, 0.27), (tx + 2.0, 0.12), (tx + 2.6, -0.25)]
+    # v4: dense rings along Y so the stone displacement actually shows; shoulder down the embankment top
+    ys = [y0 + i * 0.5 for i in range(int((y1 - y0) / 0.5) + 1)]; npf = len(prof)
+    verts = [(x, yy, z) for yy in ys for x, z in prof]
+    faces = [(j * npf + i, j * npf + i + 1, (j + 1) * npf + i + 1, (j + 1) * npf + i) for j in range(len(ys) - 1) for i in range(npf - 1)]
+    bl = W0.obj_from('ballast%g' % tx, verts, faces, _oily(ballast))
+    sd = bl.modifiers.new('sub', 'SUBSURF'); sd.subdivision_type = 'SIMPLE'; sd.levels = sd.render_levels = 2
+    t = bpy.data.textures.get('ballast_lumps') or bpy.data.textures.new('ballast_lumps', 'VORONOI'); t.noise_scale = 0.05
+    d = bl.modifiers.new('d', 'DISPLACE'); d.texture = t; d.strength = 0.045; d.texture_coords = 'GLOBAL'
     n = int((y1 - y0) / spacing)
     sl = box('sleepers%g' % tx, (2.6, 0.25, 0.13), (tx, y0 + 0.5, 0.30), sleeper, bevel=0.01)
     a = sl.modifiers.new('a', 'ARRAY'); a.count = n; a.use_relative_offset = False; a.use_constant_offset = True; a.constant_offset_displace = (0, spacing, 0)
@@ -218,7 +238,7 @@ def vegetation(seed=11, yr=(-120, 90), clear=None, dense=1.0):
     shrubs = lib('shrub_02', ['shrub_02_a_LOD1', 'shrub_02_b_LOD1', 'shrub_02_c_LOD1', 'shrub_02_d_LOD1'])
     ferns = lib('fern_02', ['fern_02_a', 'fern_02_b', 'fern_02_c', 'fern_02_d'])
     grass = lib('grass_medium_02', ['grass_medium_02_a', 'grass_medium_02_b', 'grass_medium_02_c', 'grass_medium_02_d', 'grass_medium_02_e'])
-    firs = lib('fir_tree_01', ['fir_tree_01_a_LOD1', 'fir_tree_01_b_LOD1', 'fir_tree_01_c_LOD1'])
+    firs = lib('island_tree_01', ['island_tree_01_LOD1']) + lib('island_tree_02', ['island_tree_02_LOD1'])   # v4: broadleaf (oak/ash-like) crowns, not conifers
     small = lib('tree_small_02', ['tree_small_02_LOD1'])
     y = yr[0]
     while y < yr[1]:
@@ -239,13 +259,13 @@ def vegetation(seed=11, yr=(-120, 90), clear=None, dense=1.0):
             if random.random() < (0.55 if near else 0.35):
                 x = side * random.uniform(13.5, 30); yy = y + random.uniform(-1, 1)
                 if not clear(x, yy):
-                    if random.random() < 0.3: place(random.choice(firs), (x, yy, bank_h(x, yy) - 0.3), random.uniform(0, 6.28), random.uniform(0.6, 0.95), 'fir')
+                    if random.random() < 0.3: place(random.choice(firs), (x, yy, bank_h(x, yy) - 0.2), random.uniform(0, 6.28), random.uniform(2.2, 3.0), 'fir')
                     else: TREE_SPOTS.append((x, yy, random.uniform(1.8, 3.0)))
         y += 2.5
     # far woods so the horizon is always the same treeline
-    for k in range(260):
+    for k in range(170):
         x = random.choice((-1, 1)) * random.uniform(30, 90); yy = random.uniform(-320, 320)
-        place(random.choice(firs), (x, yy, bank_h(x, yy) - 0.3), random.uniform(0, 6.28), random.uniform(0.7, 1.1), 'farfir')
+        place(random.choice(firs), (x, yy, bank_h(x, yy) - 0.2), random.uniform(0, 6.28), random.uniform(2.4, 3.4), 'farfir')
 
 def _coll(name, meshes):
     c = bpy.data.collections.get(name)

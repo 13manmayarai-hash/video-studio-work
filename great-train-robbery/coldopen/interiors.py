@@ -39,6 +39,32 @@ def bulb(loc, energy=25, col=(1.0, 0.72, 0.42), r=0.05, shade=True):
     return o
 
 # ---------------------------------------------------------------- TPO sorting carriage
+def hang_sack(top, cloth, iron, fill=0.3, depth=1.05):
+    """an open GPO mailbag hung by its mouth: rectangular mouth held open on two hooks, body sagging, bottom rounded"""
+    rings, seg = 14, 20; verts, faces = [], []
+    w0, d0 = 0.17, 0.12
+    for i in range(rings + 1):
+        t = i / rings; z = -t * depth
+        bulge = 1.0 + fill * 0.6 * math.sin(math.pi * min(1, t * 1.25)) ** 1.5
+        r_end = 1.0 if t < 0.85 else max(0.05, 1 - (t - 0.85) / 0.15)
+        for j in range(seg):
+            a = 2 * math.pi * j / seg
+            if t < 0.06:   # mouth: squarish
+                cx = max(-1, min(1, 1.4 * math.cos(a))); cy = max(-1, min(1, 1.4 * math.sin(a)))
+            else: cx, cy = math.cos(a), math.sin(a)
+            wob = 1 + 0.06 * math.sin(5 * a + 3 * t + top[1] * 7)
+            verts.append((top[0] + cx * d0 * bulge * r_end * wob, top[1] + cy * w0 * bulge * r_end * wob, top[2] + z))
+    for i in range(rings):
+        for j in range(seg):
+            a, b = i * seg + j, i * seg + (j + 1) % seg
+            faces.append((a, b, b + seg, a + seg))
+    o = W0.obj_from('mailbag', verts, faces, cloth)
+    sd = o.modifiers.new('s', 'SUBSURF'); sd.levels = sd.render_levels = 1
+    so = o.modifiers.new('t', 'SOLIDIFY'); so.thickness = 0.004
+    for p in o.data.polygons: p.use_smooth = True
+    for dy in (-w0 * 0.8, w0 * 0.8): W0.box('hook', (0.02, 0.01, 0.06), (top[0], top[1] + dy, top[2] + 0.02), iron)
+    return o
+
 def tpo_interior(length=14.0, letters=True, seed=4):
     """inside a TPO sorting van, aisle along Y: pigeonhole frames on the -X wall, mailbag racks with hung sacks on the +X wall.
     floor z=0, inner width 2.6, curved roof up to 2.45. Returns dict of useful points."""
@@ -51,7 +77,7 @@ def tpo_interior(length=14.0, letters=True, seed=4):
     label = W0.mat('label', (0.6, 0.55, 0.42), 0.6)
     iron = W0.mat('rackiron', (0.03, 0.03, 0.03), 0.5)
     # shell: inner Mk1 profile, flipped normals by building as a section and using backface-safe materials
-    prof = R.mk1_profile(2.6, 2.1, 0.0, roof=0.32, n=14)
+    prof = R.mk1_profile(2.6, 2.15, 0.0, roof=0.12, n=14)   # v4: flatter ceiling, less tunnel
     shell = R.section('tpo_shell', prof, -1.0, length + 1.0, wall)
     W0.box('tpo_floor', (2.58, length + 2, 0.04), (0, length / 2, 0.0), floor)
     for yy in (-1.0, length + 1.0): W0.box('endwall', (2.7, 0.06, 2.8), (0, yy, 1.4), wall)
@@ -83,27 +109,19 @@ def tpo_interior(length=14.0, letters=True, seed=4):
             for k in range(14):
                 W0.box('tlet', (0.11, 0.16, 0.003), (-1.27 + random.uniform(0.12, 0.42), y0 + random.uniform(0.1, cols * cw - 0.1), 1.0 + 0.003 * k),
                        paper, rot=(0, math.radians(-8), random.uniform(-0.5, 0.5)))
-    # mailbag racks on the +X wall: iron frame with hooks; hessian sacks hung open
+    canvas = W.pbr('hessian_230', 4.0, tint=(0.62, 0.6, 0.55), sat=0.3)   # GPO bags: grey-white canvas
+    # v4 mailbag racks on the +X wall: iron frame, sacks hung OPEN by the mouth from hooks (letters are dropped in)
     for b in range(5):
         yb = 0.6 + b * 2.7
-        W0.box('rack_rail', (0.04, 2.2, 0.04), (1.0, yb + 1.1, 1.55), iron)
-        W0.box('rack_rail2', (0.04, 2.2, 0.04), (1.25, yb + 1.1, 1.55), iron)
+        for zz in (1.62, 0.25):
+            W0.box('rack_rail', (0.03, 2.3, 0.03), (0.78, yb + 1.1, zz), iron); W0.box('rack_back', (0.03, 2.3, 0.03), (1.22, yb + 1.1, zz), iron)
+        for yy in (yb - 0.05, yb + 2.25): W0.box('rack_post', (0.03, 0.03, 1.62), (0.78, yy, 0.81), iron)
         for k in range(4):
-            yy = yb + 0.3 + k * 0.52
-            bpy.ops.mesh.primitive_cylinder_add(radius=0.13, depth=0.85, vertices=20, end_fill_type='TRIFAN', location=(1.12, yy, 1.12))
-            sk = bpy.context.object; sk.name = 'sack'
-            for v in sk.data.vertices:
-                t = (v.co.z + 0.425) / 0.85   # 0 bottom .. 1 top (open mouth)
-                sc = 0.75 + 0.45 * math.sin(t * math.pi * 0.9) + random.uniform(-0.05, 0.05)
-                v.co.x *= sc; v.co.y *= sc * 1.15
-                if t > 0.98: v.co.x *= 1.15; v.co.y *= 1.15
-            sd = sk.modifiers.new('s', 'SUBSURF'); sd.levels = sd.render_levels = 2
-            dp = sk.modifiers.new('d', 'DISPLACE'); tx = bpy.data.textures.get('sacknoise') or bpy.data.textures.new('sacknoise', 'CLOUDS'); tx.noise_scale = 0.12
-            dp.texture = tx; dp.strength = 0.04
-            for p in sk.data.polygons: p.use_smooth = True
-            sk.data.materials.append(hess); sk.rotation_euler = (0, 0, random.uniform(0, 6.28))
-    # roof lamps (practicals) every 2.4 m
-    lights = [bulb((0.0, 1.0 + k * 2.4, 2.28), energy=55) for k in range(int(length / 2.4) + 1)]
+            yy = yb + 0.25 + k * 0.55
+            hang_sack((1.0, yy, 1.6), canvas, iron, fill=random.uniform(0.3, 0.9), depth=random.uniform(0.62, 0.85))
+    # v4 practicals: one shaded lamp over each sorting frame (the key), dim roof lamps between
+    lights = [bulb((-0.75, info_y + 1.2, 2.12), energy=38) for info_y in (0.8 + b * 3.1 for b in range(4))]
+    lights += [bulb((0.35, 1.8 + k * 3.1, 2.2), energy=12) for k in range(4)]
     # windows (dark night outside) high on the +X side
     glass = W0.mat('nightglass', (0.004, 0.006, 0.01), 0.05)
     for k in range(5): W0.box('twin', (0.02, 0.6, 0.4), (1.29, 1.6 + k * 2.7, 1.95), glass)
@@ -220,6 +238,7 @@ def chair(xy, rz):
     for p in parts: p.parent = e
     e.location = (xy[0], xy[1], 0); e.rotation_euler = (0, 0, rz)
 
+CHAIRS = ((0.2, -0.72, math.pi), (0.2, 0.72, 0.0), (-0.85, 0.05, math.pi / 2 + 0.2), (1.25, 0.0, -math.pi / 2 - 0.15))
 def kitchen(board=True, plans=False, seed=3):
     """low-ceilinged farmhouse kitchen 4.6 x 4.0 x 2.5 m; window on the -X wall (cool dawn light), table centre with props.
     Returns the table-top centre."""
@@ -252,8 +271,7 @@ def kitchen(board=True, plans=False, seed=3):
     W0.box('k_range', (1.1, 0.55, 0.85), (1.0, Y / 2 - 0.55, 0.425), W0.mat('range', (0.02, 0.02, 0.02), 0.45, bump=0.2))
     # furniture (Poly Haven)
     prop('WoodenTable_01', (0.2, 0.0, 0.0), rotz=0.0)
-    for cx, cy, rz in ((0.2, -0.72, 0.0), (0.2, 0.72, math.pi), (-0.85, 0.05, -math.pi / 2 + 0.2), (1.25, 0.0, math.pi / 2 - 0.15)):
-        chair((cx, cy), rz)
+    for cx, cy, rz in CHAIRS: chair((cx, cy), rz)   # v4: chairs face the table (seat front is local -Y)
     prop('Shelf_01', (X / 2 - 0.2, -1.2, 0.0), rotz=math.pi / 2)
     prop('vintage_oil_lamp', (0.75, 0.32, 0.78), rotz=0.3)
     prop('tea_set_01', (-0.25, 0.25, 0.78), rotz=0.2, s=0.8, only=('teapot_01', 'cup', 'saucer_circular_04', 'sugar'))
@@ -261,6 +279,38 @@ def kitchen(board=True, plans=False, seed=3):
     prop('metal_jug', (1.6, 1.55, 0.86))
     prop('wooden_crate_01', (-1.6, 1.4, 0.0), rotz=0.4)
     return Vector((0.2, 0.0, 0.78))
+
+def _imgmat(name, path, rough=0.6):
+    if name in bpy.data.materials: return bpy.data.materials[name]
+    m = bpy.data.materials.new(name); nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    im = nt.nodes.new('ShaderNodeTexImage'); im.image = bpy.data.images.load(path); nt.links.new(im.outputs['Color'], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = rough; return m
+
+def note_plane(mat, loc, rz, w=0.151, h=0.084, bend=0.0):
+    """one banknote: a UV-mapped plane, slightly curled"""
+    n = 6; verts, faces, uvs = [], [], []
+    for i in range(n + 1):
+        for j in range(2):
+            u = i / n; x = (u - 0.5) * w; y = (j - 0.5) * h
+            verts.append((x, y, bend * (2 * u - 1) ** 2))
+    for i in range(n): faces.append((i * 2, (i + 1) * 2, (i + 1) * 2 + 1, i * 2 + 1))
+    o = W0.obj_from('note', verts, faces, mat); uv = o.data.uv_layers.new()
+    for poly in o.data.polygons:
+        for li in poly.loop_indices:
+            vi = o.data.loops[li].vertex_index; uv.data[li].uv = ((vi // 2) / n, vi % 2)
+    o.location = loc; o.rotation_euler = (0, 0, rz); return o
+
+def bundles(c, here):
+    """bundles of notes with paper bands, and loose notes, around point c"""
+    mats = [_imgmat('n1', f'{here}/tex/note_1.png'), _imgmat('n5', f'{here}/tex/note_5.png'), _imgmat('n10', f'{here}/tex/note_10s.png')]
+    band = W0.mat('band', (0.7, 0.66, 0.55), 0.7)
+    for k, (dx, dy, rz) in enumerate(((0.3, -0.18, 0.2), (0.34, -0.02, -0.1), (-0.32, 0.12, 0.5), (0.26, 0.2, 1.4))):
+        m = mats[k % 3]
+        for j in range(14): note_plane(m, (c.x + dx, c.y + dy, c.z + 0.001 + j * 0.0011), rz + random.uniform(-0.03, 0.03))
+        W0.box('band', (0.035, 0.088, 0.017), (c.x + dx, c.y + dy, c.z + 0.0085), band, rot=(0, 0, rz))
+    for k in range(16):   # loose, slightly curled
+        a = random.uniform(0, 6.28); r = random.uniform(0.28, 0.42)
+        note_plane(mats[k % 3], (c.x + math.cos(a) * r, c.y + math.sin(a) * r * 0.8, c.z + 0.003 + 0.0012 * k), random.uniform(0, 3.14), bend=0.006)
 
 def board_game(c, tex):
     """generic property-trading board (no brand), dice, tokens, cards and real banknotes, on the table at c"""
