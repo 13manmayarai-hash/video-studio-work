@@ -117,8 +117,8 @@ def x03a():  # the red figure on the signal platform reaches for the green lamp
     area((SX + 2.5, -3.4, 5.1), (SX - 0.4, -0.2, 3.5), 220, 1.5, (0.7, 0.8, 1.0)); area((SX - 2.9, 1.8, 4.1), (SX - 0.4, -0.2, 3.5), 600, 0.8, (0.6, 0.75, 1.0), 'rim')
     move((SX + 2.0, -4.6, 3.1), (SX + 1.6, -3.9, 3.3), (SX - 0.25, -0.15, 3.55), (SX - 0.25, -0.15, 3.75), lens=40, dof=(5.0, 4.0))
 
-def x03b():  # close: the gloved hand covers the green; the red glows below
-    W.setup(WID, HEI, SPP, EXT_EXPO); W.world(clear=gang_clear, extra_bushes=HIDE_BUSHES, signal_kw=dict(green=True, red=True, gstr=1.5, rstr=5.0))
+def x03b():  # close: the glove goes over the green; the red below is still dark (the battery comes in x03c)
+    W.setup(WID, HEI, SPP, EXT_EXPO); W.world(clear=gang_clear, extra_bushes=HIDE_BUSHES, signal_kw=dict(green=True, red=False, gstr=1.5))
     import figs; a = robber_on_platform(gloves=True); figs.move_hand_to(a, (SX - 0.02, -0.56, 4.15))
     # the glove hung over the green lens (leather, slumped), the green leaking only round its edge
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=24, ring_count=12, location=(SX + 0.005, -0.475, 4.215))
@@ -317,6 +317,7 @@ def x08b():  # his face: the red comes up on it
     train_stopped(cab_open=True, y=LOCO_Y); a = driver()
     bpy.context.view_layer.update(); pb = a.pose.bones['head']; head = a.matrix_world @ (pb.head + (pb.tail - pb.head) * 0.45)
     k = area((-2.7, cab_front() + 0.4, ZF + 1.9), tuple(head), 30, 0.5, (1.0, 0.08, 0.05), 'redface')
+    area(tuple(head + Vector((0.6, -0.3, 0.25))), tuple(head), 12, 0.6, (0.6, 0.7, 1.0), 'coolrim')   # v4: cool edge on the far cheek so the white mannequin shows under the red
     area((-1.6, cab_front() - 1.6, ZF + 2.0), tuple(head), 3, 0.4, (1.0, 0.75, 0.5), 'gaugeglow')
     if ANIM:
         k.data.energy = 4; k.data.keyframe_insert('energy', frame=1); k.data.energy = 40; k.data.keyframe_insert('energy', frame=NF)

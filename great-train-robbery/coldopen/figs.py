@@ -70,13 +70,13 @@ def figure(name, group, outfit, pose=None, loc=(0, 0, 0), rotz=0, hood=False, gl
         h.parent = arm; h.parent_type = 'BONE'; h.parent_bone = 'head'
         from mathutils import Matrix; h.matrix_world = Matrix.Translation(hc)
     if cap:   # v4: BR footplate cap: dark crown + shiny peak (pointing -Y, the way he faces)
-        hc = MQ.J['head'] + Vector((0, 0.005, 0.085))
-        cm = MQ._mat('capcloth', (0.012, 0.014, 0.022), rough=0.8); pk = MQ._mat('cappeak', (0.004, 0.004, 0.005), rough=0.15)
+        hc = MQ.J['head'] + Vector((0, 0.005, 0.115))
+        cm = MQ._mat('capcloth', (0.012, 0.014, 0.022), rough=0.8); pk = MQ._mat('cappeak', (0.004, 0.004, 0.005), rough=0.6)
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.112, segments=32, ring_count=16, location=hc + Vector((0, 0, 0.02))); cr = bpy.context.object; cr.name = name + '_cap'
         cr.scale = (0.95, 1.02, 0.76); cr.data.materials.append(cm)
         for p in cr.data.polygons: p.use_smooth = True
         bpy.ops.mesh.primitive_cylinder_add(radius=0.11, depth=0.008, vertices=32, location=hc + Vector((0, -0.075, -0.026))); pe = bpy.context.object
-        pe.scale = (0.85, 0.55, 1.0); pe.rotation_euler = (math.radians(-12), 0, 0); pe.data.materials.append(pk)
+        pe.scale = (0.85, 0.55, 1.0); pe.rotation_euler = (math.radians(-4), 0, 0); pe.data.materials.append(pk)
         bpy.ops.mesh.primitive_cylinder_add(radius=0.104, depth=0.07, vertices=32, end_fill_type='NOTHING', location=hc + Vector((0, 0.0, -0.015))); bd = bpy.context.object
         bd.scale = (0.97, 1.08, 1.0); bd.data.materials.append(cm); bd.modifiers.new('s', 'SOLIDIFY').thickness = 0.006   # the cloth band between peak and crown
         for p in bd.data.polygons: p.use_smooth = True
