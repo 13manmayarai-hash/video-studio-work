@@ -52,7 +52,7 @@ def hang_sack(top, cloth, iron, fill=0.3, depth=1.05):
             if t < 0.06:   # mouth: squarish
                 cx = max(-1, min(1, 1.4 * math.cos(a))); cy = max(-1, min(1, 1.4 * math.sin(a)))
             else: cx, cy = math.cos(a), math.sin(a)
-            wob = 1 + 0.06 * math.sin(5 * a + 3 * t + top[1] * 7)
+            wob = 1 + 0.06 * math.sin(5 * a + 3 * t + top[1] * 7) + 0.09 * abs(math.sin(7 * a + top[1] * 3)) * min(1, t * 3)   # v4b: vertical creases
             verts.append((top[0] + cx * d0 * bulge * r_end * wob, top[1] + cy * w0 * bulge * r_end * wob, top[2] + z))
     for i in range(rings):
         for j in range(seg):
@@ -61,6 +61,8 @@ def hang_sack(top, cloth, iron, fill=0.3, depth=1.05):
     o = W0.obj_from('mailbag', verts, faces, cloth)
     sd = o.modifiers.new('s', 'SUBSURF'); sd.levels = sd.render_levels = 1
     so = o.modifiers.new('t', 'SOLIDIFY'); so.thickness = 0.004
+    tx = bpy.data.textures.get('sackcrumple') or bpy.data.textures.new('sackcrumple', 'CLOUDS')
+    tx.noise_scale = 0.06; dp = o.modifiers.new('d', 'DISPLACE'); dp.texture = tx; dp.strength = 0.03; dp.mid_level = 0.5   # crumpled cloth
     for p in o.data.polygons: p.use_smooth = True
     for dy in (-w0 * 0.8, w0 * 0.8): W0.box('hook', (0.02, 0.01, 0.06), (top[0], top[1] + dy, top[2] + 0.02), iron)
     return o
@@ -109,7 +111,7 @@ def tpo_interior(length=14.0, letters=True, seed=4):
             for k in range(14):
                 W0.box('tlet', (0.11, 0.16, 0.003), (-1.27 + random.uniform(0.12, 0.42), y0 + random.uniform(0.1, cols * cw - 0.1), 1.0 + 0.003 * k),
                        paper, rot=(0, math.radians(-8), random.uniform(-0.5, 0.5)))
-    canvas = W.pbr('hessian_230', 4.0, tint=(0.62, 0.6, 0.55), sat=0.3)   # GPO bags: grey-white canvas
+    canvas = W.pbr('hessian_230', 4.0, tint=(0.4, 0.38, 0.33), sat=0.3)   # GPO bags: grey canvas (v4b darker so they don't read as pale bodies)
     # v4 mailbag racks on the +X wall: iron frame, sacks hung OPEN by the mouth from hooks (letters are dropped in)
     for b in range(5):
         yb = 0.6 + b * 2.7
@@ -118,7 +120,7 @@ def tpo_interior(length=14.0, letters=True, seed=4):
         for yy in (yb - 0.05, yb + 2.25): W0.box('rack_post', (0.03, 0.03, 1.62), (0.78, yy, 0.81), iron)
         for k in range(4):
             yy = yb + 0.25 + k * 0.55
-            hang_sack((1.0, yy, 1.6), canvas, iron, fill=random.uniform(0.3, 0.9), depth=random.uniform(0.62, 0.85))
+            hang_sack((1.0, yy, 1.6), canvas, iron, fill=random.uniform(0.15, 0.45), depth=random.uniform(0.42, 0.58))
     # v4 practicals: one shaded lamp over each sorting frame (the key), dim roof lamps between
     lights = [bulb((-0.75, info_y + 1.2, 2.12), energy=38) for info_y in (0.8 + b * 3.1 for b in range(4))]
     lights += [bulb((0.35, 1.8 + k * 3.1, 2.2), energy=12) for k in range(4)]
@@ -138,7 +140,7 @@ def sack(name, L, R0, cloth, tie, seal=None, seed=None):
         if t > 0.7: r *= 1 - 0.78 * ((t - 0.7) / 0.3) ** 1.3                     # gathered towards the neck
         for j in range(seg):
             a = 2 * math.pi * j / seg; cx, cz = math.cos(a), math.sin(a)
-            w = 1.0 + 0.12 * math.sin(3 * a + ph + 4 * t) + 0.06 * math.sin(7 * a + 2 * ph)
+            w = 1.0 + 0.12 * math.sin(3 * a + ph + 4 * t) + 0.06 * math.sin(7 * a + 2 * ph) - 0.07 * abs(math.sin(5 * a + ph + 9 * t))   # v4b: folds
             px, pz = r * cx * 1.18 * w, r * cz * 0.8 * w
             pz = max(pz, -r * 0.55)                                               # slumps flat on the floor / sack below
             verts.append((px, y, pz + r * 0.55))
@@ -148,6 +150,8 @@ def sack(name, L, R0, cloth, tie, seal=None, seed=None):
             faces.append((a, b, b + seg, a + seg))
     o = W0.obj_from(name, verts, faces, cloth)
     sd = o.modifiers.new('s', 'SUBSURF'); sd.levels = sd.render_levels = 1
+    tx = bpy.data.textures.get('sackcrumple') or bpy.data.textures.new('sackcrumple', 'CLOUDS'); tx.noise_scale = 0.06
+    dp = o.modifiers.new('d', 'DISPLACE'); dp.texture = tx; dp.strength = 0.025; dp.mid_level = 0.5   # crumpled canvas, not a pillow
     for p in o.data.polygons: p.use_smooth = True
     neck = W0.cyl('neck', R0 * 0.2, 0.12, (0, L + 0.04, R0 * 0.55), cloth, rot=(math.radians(90), 0, 0), verts=12); neck.parent = o
     cord = W0.cyl('cord', R0 * 0.24, 0.025, (0, L - 0.01, R0 * 0.55), tie, rot=(math.radians(90), 0, 0), verts=12); cord.parent = o
@@ -353,7 +357,7 @@ def kitchen(board=True, plans=False, seed=3):
     for cx, cy, rz in CHAIRS: chair((cx, cy), rz)   # v4: chairs face the table (seat front is local -Y)
     prop('Shelf_01', (X / 2 - 0.2, -1.2, 0.0), rotz=math.pi / 2)
     prop('vintage_oil_lamp', (0.75, 0.32, 0.78), rotz=0.3)
-    prop('tea_set_01', (-0.25, 0.25, 0.78), rotz=0.2, s=0.8, only=('teapot_01', 'cup', 'saucer_circular_04', 'sugar'))
+    prop('tea_set_01', (0.02, 0.32, 0.78), rotz=0.2, s=0.8, only=('teapot_01', 'cup', 'saucer_circular_04', 'sugar'))
     prop('wine_bottles_01', (1.45, 1.6, 0.86), rotz=0.0)
     prop('metal_jug', (1.6, 1.55, 0.86))
     prop('wooden_crate_01', (-1.6, 1.4, 0.0), rotz=0.4)
@@ -405,10 +409,11 @@ def board_game(c, tex):
             v = me.vertices[me.loops[li].vertex_index].co; uv.data[li].uv = (v.x / 0.5 + 0.5, v.y / 0.5 + 0.5)
     note = W0.mat('banknote', (0.32, 0.4, 0.36), 0.6, bump=0.03, noise_col=0.25, scale=30)
     note5 = W0.mat('banknote5', (0.5, 0.48, 0.5), 0.6, bump=0.03, noise_col=0.2, scale=30)
-    for k in range(18):
+    here_ = os.path.dirname(os.path.abspath(__file__))
+    nm = [_imgmat('n1', f'{here_}/tex/note_1.png'), _imgmat('n5', f'{here_}/tex/note_5.png'), _imgmat('n10', f'{here_}/tex/note_10s.png')]
+    for k in range(18):   # v4: the real (printed) notes as the game's money, fanned beside each player
         a = random.uniform(0, 6.28); r = random.uniform(0.3, 0.42)
-        W0.box('note', (0.14, 0.075, 0.0015), (c.x + math.cos(a) * r, c.y + math.sin(a) * r * 0.9, c.z + 0.002 + 0.0015 * (k % 4)),
-               note if k % 3 else note5, rot=(0, 0, random.uniform(0, 3.14)))
+        note_plane(nm[k % 3], (c.x + math.cos(a) * r, c.y + math.sin(a) * r * 0.9, c.z + 0.003 + 0.0015 * (k % 4)), random.uniform(0, 3.14), bend=0.004)
     dice = W0.mat('dice', (0.75, 0.72, 0.66), 0.3)
     for k in range(2): W0.box('die', (0.016, 0.016, 0.016), (c.x + 0.05 + k * 0.03, c.y - 0.12, c.z + 0.016), dice, bevel=0.003, rot=(0, 0, random.uniform(0, 1)))
     tok = W0.mat('token', (0.5, 0.5, 0.52), 0.25); tok.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 1.0
@@ -431,9 +436,9 @@ def battery_rig(p, seed=3, side=-1):
         for i in range(6): W0.cyl('spring', 0.006, 0.003, (x + dx, y, z + 0.118 + i * 0.006), brass, verts=10, caps=False)
         # the lead: a sagging curve from the terminal out across the table to the clip
         ex, ey = x + 0.16 + k * 0.05, y + side * (0.12 - k * 0.08)
-        pts = [(x + dx, y, z + 0.15)]
-        for i in range(1, 9):
-            t = i / 8; pts.append((x + dx + (ex - x - dx) * t, y + (ey - y) * t, z + 0.15 * (1 - t) ** 2 + 0.006))
+        pts = []
+        for i in range(0, 13):   # v4: off the spring top, arched up clear of the battery, then down to the table
+            t = i / 12; pts.append((x + dx + (ex - x - dx) * t, y + (ey - y) * t, z + 0.006 + 0.144 * (1 - t ** 2.5) + 0.045 * math.sin(math.pi * t)))
         cu = bpy.data.curves.new('lead', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0025
         sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
         for i, q in enumerate(pts): sp.points[i].co = (*q, 1)

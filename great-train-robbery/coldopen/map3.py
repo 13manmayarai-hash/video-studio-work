@@ -20,7 +20,7 @@ def ease(t): return t * t * (3 - 2 * t)
 
 def land():
     d = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'britain_ne10m.json')))
-    top = W0.mat('land', (0.045, 0.052, 0.06), 0.75, bump=0.35, noise_col=0.35, scale=0.6, emit=(0.06, 0.075, 0.09), estr=0.3)   # v4: land reads lighter than sea; emission so no face can shade black
+    top = W0.mat('land', (0.045, 0.052, 0.06), 0.75, bump=0.35, noise_col=0.35, scale=0.6, emit=(0.1, 0.12, 0.14), estr=0.55)   # v4: land reads lighter than sea; emission so no face can shade black
     side = W0.mat('landside', (0.09, 0.1, 0.11), 0.6)
     coast = W0.mat('coast', (0.1, 0.12, 0.14), 0.4, emit=(0.55, 0.7, 0.9), estr=0.6)
     for name, rings in d.items():
@@ -67,9 +67,9 @@ def route(frac):
     for j, (lon, lat) in enumerate(ROUTE): sp.points[j].co = (*P(lon, lat, 0.55), 1)
     cd.bevel_factor_mapping_end = 'SPLINE'; cd.bevel_factor_end = max(0.001, min(1.0, frac))
     o = bpy.data.objects.new('route', cd); bpy.context.scene.collection.objects.link(o)
-    cd.materials.append(W0.mat('routeglow', (1.0, 0.6, 0.2), 0.3, emit=(1.0, 0.62, 0.22), estr=7.0))
+    cd.materials.append(W0.mat('routeglow', (1.0, 0.45, 0.08), 0.3, emit=(1.0, 0.45, 0.08), estr=2.6))
     # station dots along the line
-    dot = W0.mat('stationdot', (0.9, 0.9, 0.85), 0.3, emit=(1.0, 0.95, 0.85), estr=8.0)
+    dot = W0.mat('stationdot', (0.9, 0.7, 0.4), 0.3, emit=(1.0, 0.7, 0.35), estr=2.5)
     pts = [P(lon, lat, 0.6) for lon, lat in ROUTE]; cum = [0.0]
     for i in range(1, len(pts)): cum.append(cum[-1] + (pts[i] - pts[i - 1]).length)
     for i in (0, 5, 8, 11, 15, 17):          # v4: a station lights only once the route has reached it
@@ -84,7 +84,7 @@ def route(frac):
 
 def pin(on):
     if not on: return
-    red = W0.mat('pin', (0.25, 0.005, 0.003), 0.35, emit=(1.0, 0.03, 0.01), estr=6.0)   # v4: reads red, not white
+    red = W0.mat('pin', (0.5, 0.01, 0.005), 0.35, emit=(1.0, 0.02, 0.005), estr=1.6)   # v4: reads red, not white
     st = W0.cyl('pinstem', 0.05, 2.0, tuple(SEARS + Vector((0, 0, 1.4))), W0.mat('pinstem', (0.7, 0.7, 0.7), 0.3)); st.visible_shadow = False
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.32, location=tuple(SEARS + Vector((0, 0, 2.5)))); s = bpy.context.object; s.data.materials.append(red); s.visible_shadow = False
     for p in s.data.polygons: p.use_smooth = True

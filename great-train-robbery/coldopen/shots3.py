@@ -19,7 +19,7 @@ def ease(t): return t * t * (3 - 2 * t)
 def g(x, y, dz):
     return (x, y, W.bank_h(x, y) + dz)
 
-EXT_EXPO = 0.3                  # v4: one exposure for every exterior (continuity)
+EXT_EXPO = 1.0                  # v4b: one exposure for every exterior (continuity); +0.7 stop after "night scenes too dark"
 ANIM = T < 0                     # T=-1: render the whole move as an image sequence (FRAMES env, default 100)
 NF = int(os.environ.get('FRAMES', '100'))
 
@@ -177,7 +177,7 @@ def x01():   # aerial: the cutting, the signal, the night (map dissolves into th
 def x02():   # the signal glows green; slow push toward the head
     W.setup(WID, HEI, SPP, EXT_EXPO); W.world(clear=gang_clear, extra_bushes=HIDE_BUSHES, signal_kw=dict(green=True, ladder=True))
     area((SX + 3, -5, 3), (SX, 0, 3), 250, 2.0, (0.7, 0.8, 1.0))
-    move((SX + 3.6, -11, 1.0), (SX + 2.4, -7.0, 1.6), (SX, 0, 3.2), (SX, 0, 3.6), lens=35)
+    move((SX + 3.2, -10, 1.4), (SX + 2.2, -6.5, 1.9), (SX - 0.3, 0, 2.6), (SX - 0.3, 0, 3.0), lens=40)
 
 def x04():   # the hide-out: nine men crouched on the embankment slope, eyes at rail level; far down the line the lamps of the train appear
     W.setup(WID, HEI, SPP, EXT_EXPO); W.world(clear=gang_clear, extra_bushes=HIDE_BUSHES, signal_kw=dict(green=False, red=True, ladder=True))
@@ -195,7 +195,7 @@ def x05():   # rail level: the headlight grows along the rails
     W0loco(y=-120)
     move((-1.55, 8, 0.75), (-1.6, 6.5, 0.72), (-2.0, -100, 1.2), (-2.0, -100, 1.3), lens=50, dof=(3.0, 4.0))
 
-def arm_to(a, target, side, out, fwd, elbow=(0.2, 0.12, -0.12)):
+def arm_to(a, target, side, out, fwd, elbow=(0.09, 0.22, -0.2)):
     """two-bone placement: elbow pushed out/forward/down from the shoulder, forearm to the target. Returns hand error (m)."""
     import figs; MQ = figs.MQ
     bpy.context.view_layer.update()
@@ -329,11 +329,11 @@ def x08b():  # his face: the red comes up on it
     W.setup(WID, HEI, SPP, EXT_EXPO); W.world(clear=gang_clear, extra_bushes=HIDE_BUSHES, signal_kw=dict(green=False, red=True, ladder=True, rstr=10.0))
     train_stopped(cab_open=True, y=LOCO_Y); a = driver()
     bpy.context.view_layer.update(); pb = a.pose.bones['head']; head = a.matrix_world @ (pb.head + (pb.tail - pb.head) * 0.45)
-    k = area((-2.7, cab_front() + 0.4, ZF + 1.9), tuple(head), 30, 0.5, (1.0, 0.08, 0.05), 'redface')
-    area(tuple(head + Vector((0.6, -0.3, 0.25))), tuple(head), 12, 0.6, (0.6, 0.7, 1.0), 'coolrim')   # v4: cool edge on the far cheek so the white mannequin shows under the red
+    k = area((-2.7, cab_front() + 0.4, ZF + 1.9), tuple(head), 14, 0.5, (1.0, 0.08, 0.05), 'redface')
+    area(tuple(head + Vector((0.6, -0.3, 0.25))), tuple(head), 18, 0.8, (0.6, 0.7, 1.0), 'coolrim')   # v4: cool edge on the far cheek so the white mannequin shows under the red
     area((-1.6, cab_front() - 1.6, ZF + 2.0), tuple(head), 3, 0.4, (1.0, 0.75, 0.5), 'gaugeglow')
     if ANIM:
-        k.data.energy = 4; k.data.keyframe_insert('energy', frame=1); k.data.energy = 40; k.data.keyframe_insert('energy', frame=NF)
+        k.data.energy = 2; k.data.keyframe_insert('energy', frame=1); k.data.energy = 18; k.data.keyframe_insert('energy', frame=NF)
     move(tuple(head + Vector((-0.35, 0.75, -0.06))), tuple(head + Vector((-0.3, 0.68, -0.06))), tuple(head - Vector((0, 0, 0.05))), tuple(head - Vector((0, 0, 0.05))), lens=50, dof=(0.8, 2.0))
 
 def brake_lever_to(p):
@@ -386,12 +386,12 @@ def sway(amp=0.6):
         bpy.context.scene.frame_set(f); c.rotation_euler.y += math.radians(amp) * math.sin(f * 0.21); c.keyframe_insert('rotation_euler', index=1, frame=f)
 
 def i06():   # aisle dolly in the sorting carriage: frames lit by their own lamps, men sorting, open bags on the racks
-    W.setup(WID, HEI, SPP, 0.9); I.plain_world((0, 0, 0)); info = I.tpo_interior()
+    W.setup(WID, HEI, SPP, 1.3); I.plain_world((0, 0, 0)); info = I.tpo_interior()
     sorters(); alive(7)
     move((0.25, -0.7, 1.62), (0.2, 0.6, 1.58), (-0.45, 7.0, 1.3), (-0.45, 8.2, 1.28), lens=28, dof=(3.0, 2.8)); sway()
 
 def i06b():  # hands close-up: letters flicked into the pigeonholes
-    W.setup(WID, HEI, SPP, 0.6); I.plain_world((0, 0, 0)); info = I.tpo_interior()
+    W.setup(WID, HEI, SPP, 1.0); I.plain_world((0, 0, 0)); info = I.tpo_interior()
     import figs
     ss = sorters(3); a = ss[0]
     hole = (-0.86, 1.72, 1.47)                          # a pigeonhole at chest height in front of him
@@ -407,7 +407,7 @@ CARRY = {'uarm.R': ('aim', (-0.2, -0.6, -0.75)), 'farm.R': ('aim', (0.1, -1, 0.2
 STOOP = {'spine': ('rot', (1, 0, 0), 28), 'chest': ('rot', (1, 0, 0), 20), 'uarm.R': ('aim', (-0.1, -0.5, -1)), 'farm.R': ('aim', (0, -0.4, -1)),
          'uarm.L': ('aim', (0.1, -0.5, -1)), 'farm.L': ('aim', (0, -0.4, -1)), 'head': ('rot', (1, 0, 0), 15)}
 def i07():   # v4 HVP coach: sacks stacked along both sides, two GPO men loading, the bulb behind camera
-    W.setup(WID, HEI, SPP, 1.05); I.plain_world((0, 0, 0)); I.hvp_interior()
+    W.setup(WID, HEI, SPP, 1.4); I.plain_world((0, 0, 0)); I.hvp_interior()
     for o in list(bpy.data.objects):   # the near practical moves behind the lens: its light falls on the sacks, the bulb itself is out of frame
         if o.name.split('.')[0] in ('bulbglass', 'shade', 'bulb') and abs(o.location.y - 2.5) < 0.1:
             o.location.y = -0.4
@@ -424,7 +424,7 @@ def i07():   # v4 HVP coach: sacks stacked along both sides, two GPO men loading
     move((0.25, 0.3, 1.5), (0.2, 1.1, 1.45), (0.0, 7.0, 0.9), (0.05, 7.0, 0.85), lens=26, dof=(3.6, 3.0)); sway(0.4)
 
 def i11():   # v4 Leatherslade Farm at night: push through the open field gate, up the lane to the yard - the lorry, the Land Rovers, one lit window
-    W.setup(WID, HEI, SPP, 0.42); W.sky(); t = W.terrain(); W.mist(0.0025)
+    W.setup(WID, HEI, SPP, 1.1); W.sky(); t = W.terrain(); W.mist(0.0025)
     fx, fy = 40.0, 60.0; z = W.bank_h(fx, fy)
     I.farmhouse(x=fx, y=fy, z0=z); I.farm_yard(fx, fy, z)
     random.seed(21)
@@ -445,7 +445,7 @@ def i11():   # v4 Leatherslade Farm at night: push through the open field gate, 
 
 def farm_table(players_on=True):
     """v4 shared set-up for the planning shots: the kitchen at night, the survey sheet, the battery kit, lamp key, the gang round it"""
-    W.setup(WID, HEI, SPP, 0.8); I.plain_world((0.004, 0.005, 0.008), 1.0); c = I.kitchen()
+    W.setup(WID, HEI, SPP, 1.3); I.plain_world((0.004, 0.005, 0.008), 1.0); c = I.kitchen()
     I.plans(c); tips = I.battery_rig((c.x + 0.18, c.y - 0.04, c.z + 0.004))
     lamp_key(70.0)
     area((c.x - 1.2, c.y - 0.6, c.z + 1.4), tuple(c), 6, 1.5, (0.55, 0.65, 1.0), 'nightwin')   # cold spill from the window opposite the lamp
@@ -457,7 +457,7 @@ def i12a():  # high over the table: the survey sheet under the lamp, hands round
     move((c.x + 0.25, c.y - 0.95, c.z + 1.25), (c.x + 0.15, c.y - 0.75, c.z + 1.05), (c.x - 0.02, c.y + 0.02, c.z), (c.x - 0.02, c.y + 0.05, c.z), lens=32, dof=(1.3, 2.8))
 
 def i12b():  # the red ring: the signal, the bridge, the line between (slow push onto the pencil marks)
-    c, _ = farm_table()
+    c, _ = farm_table(players_on=False)
     ring = Vector((c.x - 0.02, c.y + 0.10, c.z + 0.004))
     move(tuple(ring + Vector((0.12, -0.42, 0.36))), tuple(ring + Vector((0.08, -0.3, 0.27))), tuple(ring - Vector((0, 0.05, 0))), tuple(ring - Vector((0, 0.03, 0))), lens=50, dof=(0.5, 2.4))
 
@@ -498,7 +498,7 @@ def players(c, gloves=False):
     return out
 
 def i14():   # the board game at Leatherslade: oil lamp, three of them round the table, real money for the game
-    W.setup(WID, HEI, SPP, 0.5); I.plain_world((0.004, 0.005, 0.008), 1.0); c = I.kitchen()
+    W.setup(WID, HEI, SPP, 1.1); I.plain_world((0.004, 0.005, 0.008), 1.0); c = I.kitchen()
     here = os.path.dirname(os.path.abspath(__file__))
     I.board_game(c, os.path.join(here, 'board_tex.png')); I.bundles(c, here)
     lamp_key(60.0); players(c); alive(6)

@@ -150,7 +150,8 @@ def signal(x=-3.7, y=0.0, green=True, red=False, ladder=True, gstr=5.0, rstr=5.0
             box('lrail%s' % s, (0.035, 0.035, 2.4), (x - 0.75 + s, y + 0.05, 1.2), post)
         for i in range(8):
             box('rung%d' % i, (0.4, 0.03, 0.03), (x - 0.75, y + 0.05, 0.25 + i * 0.3), post)
-        box('platform', (1.0, 0.8, 0.04), (x - 0.6, y - 0.05, 2.4), post)
+        box('platform', (1.0, 0.8, 0.06), (x - 0.6, y - 0.05, 2.4), post)
+        for gx in range(9): box('grating', (0.02, 0.78, 0.065), (x - 1.05 + gx * 0.11, y - 0.05, 2.4), black)   # v4b: open-grid deck
         for px, py in ((-1.08, -0.43), (-1.08, 0.33), (-0.12, -0.43)):
             box('rail_post', (0.03, 0.03, 1.0), (x + px, y + py, 2.9), post)
         box('handrail', (0.96, 0.03, 0.03), (x - 0.6, y - 0.43, 3.4), post)
