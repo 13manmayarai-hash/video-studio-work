@@ -44,7 +44,7 @@ def alive(seed=1):
     if not ANIM: return
     random.seed(seed)
     for o in bpy.data.objects:
-        if o.type != 'ARMATURE': continue
+        if o.type != 'ARMATURE' or (o.animation_data and o.animation_data.action): continue
         base_l, base_r = o.location.copy(), o.rotation_euler.copy(); ph = random.uniform(0, 6.28)
         for f in range(1, NF + 1, 12):
             k = math.sin(ph + f * 0.11)
@@ -551,6 +551,11 @@ def i14():   # the board game at Leatherslade: oil lamp, three of them round the
 globals()[SHOT]()
 if ANIM:
     sc = bpy.context.scene; sc.render.filepath = OUT; sc.render.image_settings.file_format = 'PNG'; sc.render.use_persistent_data = True
+    sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 0.5          # v4b: 180-degree shutter, so moves don't strobe
+    alive(11)                                                                     # every figure breathes (figures already keyframed are left alone)
+    cam = sc.camera
+    if not any(m.type == 'NOISE' for fc in (fcurves_of(cam) if cam.animation_data and cam.animation_data.action else []) for m in fc.modifiers):
+        if SHOT not in ('i06', 'i06b', 'i07'): handheld(0.15)                      # carriage shots already rock with sway()
     fs = os.environ.get('FRAMESET')   # e.g. "1,50,100": test only those frames of the move
     if fs:
         for f in (int(x) for x in fs.split(',')):
