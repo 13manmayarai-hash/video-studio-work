@@ -133,7 +133,7 @@ bpy.ops.mesh.primitive_torus_add(major_radius=1,minor_radius=0.02,location=(DX,D
 mr_=mat('ring',(0,0,0),1,emit=(0.85,0.12,0.06) if LIGHT else ((1,1,1) if RED else (1,0.85,0.6)),estr=4); ring.data.materials.append(mr_)
 ring.visible_shadow=False
 fnt=bpy.data.fonts.load('/home/user/fonts/Oswald.ttf')
-tc=bpy.data.curves.new('lbl','FONT'); tc.body='DELHI'; tc.font=fnt; tc.size=A.get('lbl',0.17); tc.space_character=1.25
+tc=bpy.data.curves.new('lbl','FONT'); tc.body='NEW DELHI'; tc.font=fnt; tc.size=A.get('lbl',0.17); tc.space_character=1.25
 tc.align_x='CENTER'; tl=bpy.data.objects.new('lbl',tc); s.collection.objects.link(tl); tl.location=(DX,DY-0.2,0.102)
 ml=mat('lblm',(0.08,0.06,0.05),0.6,emit=(1,0.97,0.94) if RED else (0.08,0.06,0.05),estr=1.5 if RED else 0.0); tc.materials.append(ml); tl.visible_shadow=False
 # lights
@@ -143,17 +143,17 @@ fill=bpy.data.lights.new('fill','SUN'); fill.energy=0.25; fill.color=(0.5,0.65,1
 fo=bpy.data.objects.new('fill',fill); s.collection.objects.link(fo); fo.rotation_euler=(math.radians(40),0,math.radians(60))
 
 # ---- Act 1 additions: East Pakistan (today's Bangladesh), refugee arrows, camps, route east
-M_EP=land_mat('ep',(0.95,0.95,0.93),3.0)
+M_EP=land_mat('ep',(0.012,0.18,0.03),3.2)
 epo=to_mesh('EastPak',ep,0.10,M_EP)
 epm=epo.data.materials[0]
 ep_em=mat('epglow',(0,0,0),1,emit=(1,0.25,0.18),estr=0); 
-curve('EPBorder',rings(ep),0.108,0.02,(1.0,0.3,0.22),10.0)
+curve('EPBorder',rings(ep),0.108,0.016,(0.95,1.0,0.95),14.0)
 def label(txt,lon,lat,size,col=(1,0.97,0.94),es=4.0):
     c=bpy.data.curves.new('L'+txt,'FONT'); c.body=txt; c.font=fnt; c.size=size; c.space_character=1.2; c.align_x='CENTER'
     o=bpy.data.objects.new('L'+txt,c); s.collection.objects.link(o); x,y=P(lon,lat); o.location=(x,y,0.12)
     m=mat('Lm'+txt,(0.1,0.1,0.1),0.6,emit=col,estr=es); c.materials.append(m); o.visible_shadow=False
     return o,m
-lab_ep,lab_epm=label('EAST PAKISTAN',90.3,23.9,0.75,(0.35,0.02,0.02),0.0)
+lab_ep,lab_epm=label('EAST\nPAKISTAN',90.05,24.05,0.36,(1,0.97,0.94),4.0)
 lab_wp,lab_wpm=label('WEST PAKISTAN',69.0,28.6,0.95,(0.9,0.9,0.9),2.0)
 lab_in,lab_inm=label('INDIA',78.5,20.5,1.5,(1,0.97,0.94),3.0)
 # refugee streams: small white dashes flowing from East Pakistan west/north into India (West Bengal, Assam, Tripura, Meghalaya)
@@ -166,7 +166,7 @@ dashes=[]
 for pi,pth in enumerate(paths):
     pts=[Vector((*P(*c),0.13)) for c in pth]
     for k in range(14):
-        bpy.ops.mesh.primitive_cube_add(size=1,location=(0,0,0)); d=bpy.context.object; d.data.transform(__import__('mathutils').Matrix.Diagonal((0.14,0.035,0.006,1)))
+        bpy.ops.mesh.primitive_cube_add(size=1,location=(0,0,0)); d=bpy.context.object; d.data.transform(__import__('mathutils').Matrix.Diagonal((0.22,0.05,0.008,1)))
         d.data.materials.append(dmat); d.visible_shadow=False; dashes.append((d,pts,random.random()))
 def along(pts,u):
     seg=[(pts[i+1]-pts[i]).length for i in range(len(pts)-1)]; L=sum(seg); x=u*L
@@ -213,7 +213,7 @@ for f in FR:
     # East Pakistan pulse (white land -> warm glow)
     gl=0.5+0.5*math.sin(t*2.4)
     for nn in M_EP.node_tree.nodes:
-        if nn.type=='BSDF_PRINCIPLED': nn.inputs['Emission Color'].default_value=(1,0.3,0.2,1); nn.inputs['Emission Strength'].default_value=0.25+0.35*gl
+        if nn.type=='BSDF_PRINCIPLED': nn.inputs['Emission Color'].default_value=(0.2,1,0.3,1); nn.inputs['Emission Strength'].default_value=0.04+0.08*gl
     # labels fade
     lab_ep.hide_render=not (0.6<t<22.5)
     lab_wpm.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=2*ease((t-1.0)/1.0)*(1-ease((t-11.0)/1.0))
@@ -236,7 +236,7 @@ for f in FR:
     tr=(t-30.1)/1.4
     if 0<tr<1: sc=0.05+0.7*ease_out(tr); ring.scale=(sc,sc,1); mr_.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=5*(1-tr)
     else: ring.scale=(0.001,0.001,1)
-    tl.hide_render=t<30.3; tl.scale=(2.2,2.2,2.2); tl.location=(DX,DY-0.45,0.102)
+    tl.hide_render=t<30.3; tl.scale=(2.2,2.2,2.2); tl.location=(DX-0.55,DY-0.55,0.102)
     ml.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=4.0*ease((t-30.3)/0.6)
     s.render.filepath=f'{OUT}/{f:04d}.png'
     bpy.ops.render.render(write_still=True)

@@ -68,8 +68,8 @@ if SHOT=='B':
     sun=bpy.data.lights.new('sun','SUN'); sun.energy=6; sun.angle=math.radians(0.6); sun.color=(1,0.9,0.75)
     so=bpy.data.objects.new('sun',sun); link(so); so.rotation_euler=(math.radians(22),0,math.radians(30))
     def anim(t):
-        a=Vector((-3.5,-22,1.4)).lerp(Vector((-1.2,-15.5,3.2)),ease(t)); tg=Vector((0,-1,5.6)).lerp(Vector((0,-1,6.1)),ease(t))
-        return a,tg,32,8,(tg-a).length
+        a=Vector(A.get('ba',[-3.5,-22,1.4])).lerp(Vector(A.get('bb',[-1.2,-15.5,3.2])),ease(t)); tg=Vector(A.get('bt0',[0,-1,5.6])).lerp(Vector(A.get('bt1',[0,-1,6.1])),ease(t))
+        return a,tg,A.get('blens',32),8,(tg-a).length
 if SHOT=='I':
     world((0.6,0.6,0.6),0.0)
     hall=ph.tex_mat('hall','beige_wall_001',scale=1.8,tint=(0.85,0.8,0.7),value=0.6)
@@ -303,7 +303,7 @@ if SHOT=='K2':
     def anim(t):
         car.location=(1.6,95-88*t**1.25,0)
         a=Vector(A.get('k2a',[3.4,-6.0,1.05])); tg=Vector(A.get('k2t',[0.6,30,2.2])); return a,tg,A.get('k2lens',35),5,(car.location-a).length
-FPS=24; N=int(DUR[SHOT]*FPS); frames=FR if FR is not None else list(range(N))
+FPS=24; N=int(A.get('dur',DUR[SHOT])*FPS); frames=FR if FR is not None else list(range(N))
 os.makedirs(OUT,exist_ok=True)
 for f in frames:
     t=f/max(1,N-1)

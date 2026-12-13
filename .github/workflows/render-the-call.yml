@@ -23,7 +23,8 @@ jobs:
             /home/user/venv
             /home/user/dl/ph
             /home/user/mhdata
-          key: call-render-v1-${{ hashFiles('the-call/requirements.txt', 'the-call/ph_assets.txt') }}
+            /home/user/ne
+          key: call-render-v2-${{ hashFiles('the-call/requirements.txt', 'the-call/ph_assets.txt', 'the-call/ne_assets.txt') }}
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
       - if: steps.cache.outputs.cache-hit != 'true'
@@ -35,6 +36,10 @@ jobs:
           dpkg-deb -x mhd.deb x && rm mhd.deb
           cd "$GITHUB_WORKSPACE" && /home/user/venv/bin/python the-call/ph_fetch.py $(cat the-call/ph_assets.txt) | tee ph.log
           ! grep -q FAIL ph.log
+          mkdir -p /home/user/ne && cd /home/user/ne
+          for u in 10m_cultural/ne_10m_admin_0_countries_ind 10m_physical/ne_10m_rivers_lake_centerlines 10m_cultural/ne_10m_populated_places_simple; do
+            n=$(basename $u); curl -sSLf -o $n.zip https://naturalearth.s3.amazonaws.com/$u.zip; mkdir -p $n; unzip -q -o $n.zip -d $n; done
+          curl -sSLf -o sr50.zip https://naturalearth.s3.amazonaws.com/50m_raster/SR_50M.zip; mkdir -p sr50; unzip -q -o sr50.zip -d sr50; ls sr50
   render:
     needs: prep
     runs-on: ubuntu-latest
@@ -55,7 +60,8 @@ jobs:
             /home/user/venv
             /home/user/dl/ph
             /home/user/mhdata
-          key: call-render-v1-${{ hashFiles('the-call/requirements.txt', 'the-call/ph_assets.txt') }}
+            /home/user/ne
+          key: call-render-v2-${{ hashFiles('the-call/requirements.txt', 'the-call/ph_assets.txt', 'the-call/ne_assets.txt') }}
           fail-on-cache-miss: true
       - name: Lay out files where the scene code expects them
         run: |
