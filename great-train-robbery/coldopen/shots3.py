@@ -3,7 +3,7 @@ usage: python shots3.py SHOT out.png W H SPP [t]   (t = 0..1 position along the 
 import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
-from mathutils import Vector
+from mathutils import Vector, Euler
 import world3 as W
 import world as W0
 
@@ -23,16 +23,20 @@ EXT_EXPO = 1.0                  # v4b: one exposure for every exterior (continui
 ANIM = T < 0                     # T=-1: render the whole move as an image sequence (FRAMES env, default 100)
 NF = int(os.environ.get('FRAMES', '100'))
 
-def move(a, b, ta, tb, lens=35, dof=None, lens_b=None):
+def move(a, b, ta, tb, lens=35, dof=None, lens_b=None, span=(0.0, 1.0)):
     """camera that travels a->b while looking ta->tb (slow push / drift); placed at the shot's T, or keyframed when ANIM"""
     if not ANIM:
         t = ease(T); return W.camera(lerp(a, b, t), lerp(ta, tb, t), lens=lens if lens_b is None else lens + (lens_b - lens) * t, dof=dof)
     c = W.camera(a, ta, lens=lens, dof=dof); sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, NF
-    for f, p, q in ((1, a, ta), (NF, b, tb)):
+    fa, fb = max(1, round(1 + (NF - 1) * span[0])), round(1 + (NF - 1) * span[1])   # span: the move happens between these fractions, held either side
+    for f, p, q in ((fa, a, ta), (fb, b, tb)):
         c.location = p; c.rotation_euler = (Vector(q) - Vector(p)).to_track_quat('-Z', 'Y').to_euler()
         c.keyframe_insert('location', frame=f); c.keyframe_insert('rotation_euler', frame=f)
         if lens_b is not None:
-            c.data.lens = lens if f == 1 else lens_b; c.data.keyframe_insert('lens', frame=f)
+            c.data.lens = lens if f == fa else lens_b; c.data.keyframe_insert('lens', frame=f)
+        if dof is not None and c.data.dof.use_dof:   # v4b: focus rides the move (same subject, nearer camera) so a push-in stays sharp
+            c.data.dof.focus_distance = dof[0] * (Vector(p) - Vector(q)).length / (Vector(a) - Vector(ta)).length
+            c.data.dof.keyframe_insert('focus_distance', frame=f)
     return c
 
 def alive(seed=1):
@@ -161,7 +165,7 @@ def x03c():  # v4: on the platform, a gloved hand snaps a crocodile clip onto th
         red(1.0 if T > 0.55 else 0.0)
     area((SX + 1.6, -1.8, 3.6), (bx, by, bz + 0.1), 70, 1.2, (0.6, 0.72, 1.0), 'moonkey')
     tgt = Vector((bx + 0.08, by + 0.08, bz + 0.06))
-    move((SX - 0.95, -1.45, 2.95), (SX - 0.85, -1.85, 3.05), tuple(tgt), (SX, -0.45, 3.45), lens=45, dof=(1.3, 2.4))   # tilt up from the clip to the red aspect
+    move((SX - 0.95, -1.45, 2.95), (SX - 0.85, -1.85, 3.05), tuple(tgt), (SX, -0.45, 3.45), lens=45, dof=(1.3, 2.4), span=(0.22, 0.5))   # v4b anim: hold on the clip, tilt, land on the dark lamp before it lights at 0.55. tilt up from the clip to the red aspect
 
 def train_stopped(lamps=True, n=4, cab_open=False, y=-7.0):
     rear = R.loco(y=y, lamps=lamps, cab_open=cab_open); R.coach(rear, n=n)
@@ -177,7 +181,7 @@ def x01():   # aerial: the cutting, the signal, the night (map dissolves into th
 def x02():   # the signal glows green; slow push toward the head
     W.setup(WID, HEI, SPP, EXT_EXPO); W.world(clear=gang_clear, extra_bushes=HIDE_BUSHES, signal_kw=dict(green=True, ladder=True))
     area((SX + 3, -5, 3), (SX, 0, 3), 250, 2.0, (0.7, 0.8, 1.0))
-    move((SX + 3.2, -10, 1.4), (SX + 2.2, -6.5, 1.9), (SX - 0.3, 0, 2.6), (SX - 0.3, 0, 3.0), lens=40)
+    move((SX + 3.2, -10, 1.4), (SX + 2.2, -6.5, 1.9), (SX - 0.3, 0, 2.6), (SX + 0.35, 0, 3.45), lens=40)   # v4b anim: end aim follows the head so frame 100 keeps it in
 
 def x04():   # the hide-out: nine men crouched on the embankment slope, eyes at rail level; far down the line the lamps of the train appear
     W.setup(WID, HEI, SPP, EXT_EXPO); W.world(clear=gang_clear, extra_bushes=HIDE_BUSHES, signal_kw=dict(green=False, red=True, ladder=True))
@@ -302,10 +306,19 @@ def cab_ride(dist=25.0):
         o.parent = e
     e.location = (0, -dist, 0); e.keyframe_insert('location', frame=1)
     e.location = (0, 0, 0); e.keyframe_insert('location', frame=NF)
-    for fc in e.animation_data.action.fcurves:
+    for fc in fcurves_of(e):
         for k in fc.keyframe_points: k.interpolation = 'SINE'; k.easing = 'EASE_OUT'
 
 RIDE_SKIP = set()
+def fcurves_of(o):
+    """F-curves of an object's action: Blender 5 keeps them in layered actions (layers > strips > channelbags)"""
+    act = o.animation_data.action
+    if hasattr(act, 'fcurves'): return list(act.fcurves)
+    out = []
+    for ly in act.layers:
+        for st in ly.strips:
+            for cb in st.channelbags: out += list(cb.fcurves)
+    return out
 def mark_world():
     RIDE_SKIP.clear(); RIDE_SKIP.update(o.name for o in bpy.data.objects)
 
@@ -360,6 +373,20 @@ def x09():   # extreme close: his hand closes on the brake handle and pulls it r
     gp = a.matrix_world @ (pb.head + (pb.tail - pb.head) * 1.9)   # the bone stops at the knuckles: the fingers close further out
     brake_lever_to(gp + Vector((0.0, 0.0, -0.01)))   # v4: grip in the curl of the fingers
     k = hp
+    if ANIM:   # v4b: the pull. Lever + grip swing about the pivot; an IK target on the grip drags his forearm with it
+        piv = Vector(R.BRAKE['pivot']); sw = bpy.data.objects.new('bvswing', None); sw.location = piv; bpy.context.scene.collection.objects.link(sw)
+        tg = bpy.data.objects.new('bvhandtgt', None); bpy.context.scene.collection.objects.link(tg)
+        hm = a.matrix_world @ pb.matrix; hm.translation = a.matrix_world @ pb.tail; tg.matrix_world = hm   # knuckles, with the hand's own orientation
+        bpy.context.view_layer.update()
+        for n in ('bvlever', 'bvgrip', 'bvhandtgt'):
+            o = bpy.data.objects[n]; mw = o.matrix_world.copy(); o.parent = sw; o.matrix_world = mw
+        ik = a.pose.bones['hand.R'].constraints.new('IK'); ik.target = tg; ik.chain_count = 3; ik.use_rotation = True   # hand turns with the lever
+        chest = a.matrix_world @ a.pose.bones['chest'].head
+        def grip_at(deg):   # where the grip would be after swinging deg about the pivot
+            v = Vector(gp) - piv; v.rotate(Euler((0, 0, math.radians(deg)))); return piv + v
+        sgn = 1 if (grip_at(35) - chest).length < (grip_at(-35) - chest).length else -1   # pull toward his body
+        for f, deg in ((1, 0), (int(NF * 0.3), 0), (int(NF * 0.7), 38 * sgn), (NF, 40 * sgn)):
+            sw.rotation_euler = (0, 0, math.radians(deg)); sw.keyframe_insert('rotation_euler', frame=f)
     area((k.x + 0.6, k.y + 0.6, k.z + 0.5), tuple(k), 8, 0.4, (1.0, 0.75, 0.5), 'cabkey')
     area((k.x - 0.4, k.y + 1.0, k.z + 0.6), tuple(k), 6, 0.3, (1.0, 0.25, 0.2), 'redrim')
     move((k.x - 0.3, k.y + 0.48, k.z + 0.42), (k.x - 0.26, k.y + 0.42, k.z + 0.38), tuple(k - Vector((0.04, 0, 0.02))), tuple(k - Vector((0.04, 0, 0.02))), lens=45, dof=(0.8, 2.4))   # wider: sleeve, hand, handle and quadrant
@@ -508,6 +535,11 @@ def i14():   # the board game at Leatherslade: oil lamp, three of them round the
 globals()[SHOT]()
 if ANIM:
     sc = bpy.context.scene; sc.render.filepath = OUT; sc.render.image_settings.file_format = 'PNG'; sc.render.use_persistent_data = True
-    bpy.ops.render.render(animation=True); print('saved sequence', OUT)
+    fs = os.environ.get('FRAMESET')   # e.g. "1,50,100": test only those frames of the move
+    if fs:
+        for f in (int(x) for x in fs.split(',')):
+            sc.frame_set(f); sc.render.filepath = '%s%04d.png' % (OUT, f); bpy.ops.render.render(write_still=True); print('saved', sc.render.filepath)
+    else:
+        bpy.ops.render.render(animation=True); print('saved sequence', OUT)
 else:
     W.render(OUT)

@@ -296,7 +296,7 @@ def barn(x, y, z, rz=0.0):
 def farm_yard(fx, fy, z0):
     """the yard in front of the farmhouse at (fx, fy): gravel lane up from the gate, barn, lorry and two Land Rovers"""
     grav = W.pbr('gravel_floor_02', 1.2, tint=(0.07, 0.066, 0.06), sat=0.5)
-    W0.box('lane', (3.4, 26, 0.04), (fx, fy - 18, z0 + 0.02), grav)
+    W0.box('lane', (3.4, 19.2, 0.04), (fx, fy - 21.5, z0 + 0.018), grav)   # v4b: ends where the yard starts (overlapping coplanar boxes rendered black)
     W0.box('yard', (18, 9, 0.04), (fx, fy - 7.5, z0 + 0.02), grav)
     field_gate(fx, fy - 20, z0)
     barn(fx - 13, fy - 1, z0, rz=math.radians(90))
