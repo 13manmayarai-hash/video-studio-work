@@ -418,7 +418,7 @@ os.makedirs(OUT,exist_ok=True)
 for f in frames:
     t=f/max(1,N-1)
     a,tg,lens,fs,fd=anim(t); cam.location=a; aim(cam,tg); cam.data.lens=lens; cam.data.dof.aperture_fstop=fs; cam.data.dof.focus_distance=fd
-s.render.filepath=f'{OUT}/{f:04d}.png'; bpy.ops.render.render(write_still=True); print('frame',f,flush=True)
+    s.render.filepath=f'{OUT}/{f:04d}.png'; bpy.ops.render.render(write_still=True); print('frame',f,flush=True)
 if A.get('dbg'):
     dg=bpy.context.evaluated_depsgraph_get(); o=bpy.data.objects['cashbox']; e=o.evaluated_get(dg)
     print('DBGP',o.parent,o.parent_type,o.parent_bone,list(o.constraints),tuple(o.location),o.hide_get(),o.hide_viewport)
