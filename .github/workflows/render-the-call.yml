@@ -1,0 +1,90 @@
+name: Render The Call shots
+on:
+  push:
+    branches: [render/the-call]
+    paths: ['the-call/render-jobs.json', '.github/workflows/render-the-call.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.list.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: echo "jobs=$(jq -c . the-call/render-jobs.json)" >> "$GITHUB_OUTPUT"
+      - run: sudo mkdir -p /home/user && sudo chown "$USER" /home/user
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /home/user/venv
+            /home/user/dl/ph
+            /home/user/mhdata
+            /home/user/ne
+          key: call-render-v3-${{ hashFiles('the-call/requirements.txt', 'the-call/ph_assets.txt', 'the-call/ph_assets_2k.txt', 'the-call/ne_assets.txt') }}
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python -m venv /home/user/venv
+          /home/user/venv/bin/pip install -q -r the-call/requirements.txt
+          mkdir -p /home/user/mhdata && cd /home/user/mhdata
+          curl -sSL -o mhd.deb http://old-releases.ubuntu.com/ubuntu/pool/universe/m/makehuman/makehuman-data_1.1.1-1.2_all.deb
+          dpkg-deb -x mhd.deb x && rm mhd.deb
+          cd "$GITHUB_WORKSPACE" && /home/user/venv/bin/python the-call/ph_fetch.py $(cat the-call/ph_assets.txt) | tee ph.log
+          ! grep -q FAIL ph.log
+          PHRES=2k /home/user/venv/bin/python the-call/ph_fetch.py $(cat the-call/ph_assets_2k.txt) | tee ph2.log
+          ! grep -q FAIL ph2.log
+          mkdir -p /home/user/ne && cd /home/user/ne
+          for u in 10m_cultural/ne_10m_admin_0_countries_ind 10m_physical/ne_10m_rivers_lake_centerlines 10m_cultural/ne_10m_populated_places_simple; do
+            n=$(basename $u); curl -sSLf -o $n.zip https://naturalearth.s3.amazonaws.com/$u.zip; mkdir -p $n; unzip -q -o $n.zip -d $n; done
+          curl -sSLf -o sr50.zip https://naturalearth.s3.amazonaws.com/50m_raster/SR_50M.zip; mkdir -p sr50; unzip -q -o sr50.zip -d sr50; ls sr50
+  render:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        job: ${{ fromJson(needs.prep.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo mkdir -p /home/user && sudo chown "$USER" /home/user
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            /home/user/venv
+            /home/user/dl/ph
+            /home/user/mhdata
+            /home/user/ne
+          key: call-render-v3-${{ hashFiles('the-call/requirements.txt', 'the-call/ph_assets.txt', 'the-call/ph_assets_2k.txt', 'the-call/ne_assets.txt') }}
+          fail-on-cache-miss: true
+      - name: Lay out files where the scene code expects them
+        run: |
+          mkdir -p /home/user/call /home/user/fonts /home/user/dl/amb
+          cp -r the-call/scenes the-call/assets /home/user/call/
+          cp the-call/fonts/*.ttf /home/user/fonts/
+          cp the-call/amb/hindustan_ambassador.glb /home/user/dl/amb/
+          ln -sfn "$GITHUB_WORKSPACE" /home/user/video-studio-work
+      - name: Render ${{ matrix.job.id }}
+        env:
+          CALL_FULL: '1'
+          ARGS: ${{ matrix.job.args }}
+          SCRIPT: ${{ matrix.job.script }}
+        run: |
+          cd /home/user/call/scenes
+          sed -i 's/s.render.threads=4/s.render.threads=os.cpu_count()/' common.py
+          /home/user/venv/bin/python "$SCRIPT" -- "$ARGS" 2>&1 | grep -E "^frame|Error|Traceback|Saved" | tail -n 40
+          ls /home/user/call/frames169/*/ | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.job.id }}
+          path: /home/user/call/frames169/
+          retention-days: 3
+          if-no-files-found: error
