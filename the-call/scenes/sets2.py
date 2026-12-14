@@ -150,26 +150,36 @@ if SHOT in ('B','BC'):
     def anim(t):
         a=Vector(A.get('ba',[-3.5,-22,1.4])).lerp(Vector(A.get('bb',[-1.2,-15.5,3.2])),ease(t)); tg=Vector(A.get('bt0',[0,-1,5.6])).lerp(Vector(A.get('bt1',[0,-1,6.1])),ease(t))
         return a,tg,A.get('blens',32),8,(tg-a).length
-if SHOT=='BC':   # the bank staff car at the kerb; Malhotra carries the box to it himself
+if SHOT=='BC':   # the bank staff car at the kerb. Court record: two cash coolies carried the box; Malhotra put it in the car
     car=make_car(night=False, occ=[])
     car.location=(2.6,-4.65,0); car.rotation_euler=(0,0,math.radians(90))
-    mh=FG.malhotra()
-    FG.MQ.pose(mh,{**FG.ARMS_DOWN,'uarm.L':('aim',(0.12,-0.3,-0.95)),'farm.L':('aim',(-0.12,-1,0.12)),'hand.L':('aim',(-0.05,-1,-0.1)),
-                   'uarm.R':('aim',(-0.12,-0.3,-0.95)),'farm.R':('aim',(0.12,-1,0.12)),'hand.R':('aim',(0.05,-1,-0.1)),'chest':('rot',(1,0,0),-4),'neck':('rot',(1,0,0),10)})
-    mh.location=(-0.9,-4.6,0.818); mh.rotation_euler=(0,0,math.radians(90)); bpy.context.view_layer.update()
-    if bpy.context.object and bpy.context.object.mode!='OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
-    hl_=FG.bone_world(mh,'hand.L'); hr_=FG.bone_world(mh,'hand.R'); hl2=FG.bone_world(mh,'hand.L',tail=True); hr2=FG.bone_world(mh,'hand.R',tail=True)
-    across=hr_-hl_; Lw=across.length; mid=(hl_+hr_+hl2+hr2)/4; fwd=((hl2+hr2)/2-(hl_+hr_)/2).normalized()
+    def objm():
+        if bpy.context.object and bpy.context.object.mode!='OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
+    PORTER=[('male_casualsuit01','male_casualsuit01.mhclo',(0.5,0.44,0.34),0.85,0.25,(0.5,0.7,1.6),None,(0.18,0.16,0.13),None),('shoes01','shoes01.mhclo',None,0.4)]
+    BXX=A.get('bxx',-0.55)
+    pa=FG.dress('porterA',PORTER)   # walks on the +y side, right hand on the box
+    FG.MQ.pose(pa,{**FG.ARMS_DOWN,'uarm.R':('aim',(-0.42,-0.05,-0.9)),'farm.R':('aim',(-0.5,-0.05,-0.85)),'chest':('rot',(0,1,0),-5),'head':('rot',(0,0,1),-8)})
+    pa.location=(BXX,-4.12,0.818); pa.rotation_euler=(0,0,math.radians(90)); objm()
+    pb_=FG.dress('porterB',PORTER)  # walks on the -y side, left hand on the box
+    FG.MQ.pose(pb_,{**FG.ARMS_DOWN,'uarm.L':('aim',(0.42,-0.05,-0.9)),'farm.L':('aim',(0.5,-0.05,-0.85)),'chest':('rot',(0,1,0),5),'head':('rot',(0,0,1),8)})
+    pb_.location=(BXX+0.05,-5.12,0.818); pb_.rotation_euler=(0,0,math.radians(90)); objm()
+    bpy.context.view_layer.update()
+    ha=FG.bone_world(pa,'hand.R',tail=True); hb=FG.bone_world(pb_,'hand.L',tail=True)
     import bmesh as _bm
     _me=bpy.data.meshes.new('cashbox_m'); _b=_bm.new(); _bm.ops.create_cube(_b,size=1.0); _b.to_mesh(_me); _b.free()
-    bx=bpy.data.objects.new('cashbox',_me); bpy.context.scene.collection.objects.link(bx); bx.scale=(max(0.2,Lw-0.05),0.34,0.3)
-    bx.data.materials.append(mat('tin2',(0.09,0.1,0.085),0.55,metal=0.35)); _bv=bx.modifiers.new('b','BEVEL'); _bv.width=0.01/0.3; _bv.segments=3
-    bx.rotation_euler=(0,0,math.atan2(across.y,across.x))
-    bx.location=mid+fwd*0.05+Vector((0,0,0.02))
-    print('BOXDBG2',bx.name,[c.name for c in bx.users_collection],len(bx.data.vertices),bx.hide_render,bx.type,bx.parent,[m.name for m in bx.data.materials])
-    print('BOXDBG',tuple(round(v,3) for v in hl_),tuple(round(v,3) for v in hr_),round(Lw,3),tuple(round(v,3) for v in bx.location),tuple(round(v,3) for v in bx.dimensions))
+    bx=bpy.data.objects.new('cashbox',_me); bpy.context.scene.collection.objects.link(bx)
+    L=(ha-hb).length; bx.scale=(0.42,max(0.5,L-0.06),0.34)
+    bx.data.materials.append(mat('tin2',(0.05,0.055,0.05),0.45,metal=0.5)); _bv=bx.modifiers.new('b','BEVEL'); _bv.width=0.01/0.34; _bv.segments=3
+    mid=(ha+hb)/2; bx.rotation_euler=(0,0,math.atan2((ha-hb).y,(ha-hb).x)-math.pi/2); bx.location=mid+Vector((0,0,-0.06))
+    for nm,h in (('hdlA',ha),('hdlB',hb)):   # side handles under the hands
+        hd=bpy.data.objects.new(nm,bpy.data.meshes.new(nm+'m')); bpy.context.scene.collection.objects.link(hd)
+        _b=_bm.new(); _bm.ops.create_cube(_b,size=1.0); _b.to_mesh(hd.data); _b.free(); hd.scale=(0.12,0.02,0.025); hd.location=(h.x,h.y,h.z-0.005)
+        hd.data.materials.append(mat('hdl',(0.04,0.04,0.04),0.4,metal=0.7))
+    mh=FG.malhotra()   # Malhotra walks ahead to the car and opens the way
+    FG.MQ.pose(mh,{**FG.ARMS_DOWN,'uarm.L':('aim',(0.25,-0.5,-0.8)),'farm.L':('aim',(0.1,-0.9,-0.3)),'head':('rot',(0,0,1),-35)})
+    mh.location=(A.get('mhx',0.45),-4.05,0.818); mh.rotation_euler=(0,0,math.radians(100)); objm()
     def anim(t):
-        a=Vector(A.get('bca',[-4.5,-11.5,1.55])).lerp(Vector(A.get('bcb',[-3.4,-10.0,1.5])),ease(t)); tg=Vector(A.get('bct',[0.6,-4.4,1.1])); return a,tg,A.get('bclens',32),6,(Vector((0,-4.5,1))-a).length
+        a=Vector(A.get('bca',[1.2,-10.2,1.55])).lerp(Vector(A.get('bcb',[0.6,-9.0,1.5])),ease(t)); tg=Vector(A.get('bct',[-0.3,-4.6,1.0])); return a,tg,A.get('bclens',35),6,(Vector((0,-4.5,1))-a).length
 if SHOT in ('CC','VS'):   # cash counter: brass grille, two grey colleagues watching; the voucher spike
     world((0.4,0.42,0.4),0.05)
     wl=ph.tex_mat('ccw','beige_wall_001',scale=1.6,tint=(0.78,0.9,0.8),value=0.7)
