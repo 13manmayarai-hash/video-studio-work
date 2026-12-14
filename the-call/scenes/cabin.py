@@ -95,6 +95,22 @@ def chair(loc, rz):
     return c
 chair((0,0.12,0),0)
 chair((-0.05,-1.25,0),math.radians(180+8))
+# --- Act 2: notepad with the code words (handwriting, Kalam OFL font)
+if SHOT in ('N','X'):
+    from PIL import Image as _I, ImageDraw as _D, ImageFont as _F
+    pw,ph_=900,1200; im=_I.new('RGB',(pw,ph_),(236,230,212)); d=_D.Draw(im)
+    for yy in range(140,ph_,62): d.line([(40,yy),(pw-40,yy)],fill=(150,175,200),width=2)
+    d.line([(110,0),(110,ph_)],fill=(210,120,120),width=3)
+    f=_F.truetype('/home/user/fonts/Kalam-Bold.ttf',92)
+    d.text((130,250),'Bangladesh',font=f,fill=(30,40,110)); d.text((130,370),'ka babu',font=f,fill=(30,40,110)); d.text((150,560),'— Bar-at-Law',font=f,fill=(30,40,110))
+    d.line([(130,490),(700,482)],fill=(30,40,110),width=4)
+    tp='/home/user/call/scenes/tex_notepad.png'; im.save(tp)
+    nm=bpy.data.materials.new('pad'); nm.use_nodes=True; nt=nm.node_tree; ti=nt.nodes.new('ShaderNodeTexImage'); ti.image=bpy.data.images.load(tp)
+    nt.links.new(ti.outputs[0],nt.nodes['Principled BSDF'].inputs['Base Color']); nt.nodes['Principled BSDF'].inputs['Roughness'].default_value=0.85
+    import paper as PP
+    pad=PP.sheet('pad',0.15,0.2,(-0.22,-0.64,0.7785),nm,rz=-12,curl=0.0015,lift=0.006,seed=2,thick=0.0003)
+    box('padback',(0.165,0.215,0.006),(-0.22,-0.64,0.774),mat('card',(0.35,0.25,0.15),0.8),rot=(0,0,math.radians(-12)))
+    pen=cyl('pen',0.0045,0.13,(-0.1,-0.58,0.781),mat('penm',(0.02,0.02,0.03),0.3),rot=(0,math.radians(90),math.radians(30)))
 # --- figures
 on_phone = SHOT in ('E','F','G1')
 WOMAN=A.get('woman',0)
@@ -105,7 +121,11 @@ DESK_R={'uarm.R':('aim',(-0.2,-0.25,-1)),'farm.R':('aim',(0.18,-1,-0.03)),'hand.
 EAR_R={'uarm.R':('aim',(-0.45,-0.4,-0.4)),'farm.R':('aim',(0.6,0.2,0.82)),'hand.R':('aim',(0.25,0.35,1))}
 pose={**FG.ARMS_DOWN,**FG.SEATED,**DESK_L,**(EAR_R if on_phone else DESK_R),'chest':('rot',(1,0,0),-4),'neck':('rot',(1,0,0),6)}
 if on_phone: pose['head']=('rot',(0,1,0),-8)
-m.location=(0,0.08,0.41+0.04); bpy.context.view_layer.update()
+m.location=(0,0.08,0.41+0.04)
+if SHOT=='X':   # Malhotra on his feet behind the desk, excusing himself
+    pose={**FG.ARMS_DOWN,'uarm.R':('aim',(-0.25,-0.45,-0.85)),'farm.R':('aim',(0.1,-1,0.15)),'hand.R':('aim',(0.1,-1,0.1)),'neck':('rot',(1,0,0),4),'head':('rot',(0,0,1),-6)}
+    m.location=(0.15,0.5,0.818)
+bpy.context.view_layer.update()
 GR=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'grip2_f.json' if A.get('woman',0) else 'grip2.json')))
 if on_phone:
     pr=GR['prm']; pose['uarm.R']=('aim',tuple(pr[0:3])); pose['farm.R']=('aim',tuple(pr[3:6])); pose['hand.R']=('aim',tuple(pr[6:9]))
@@ -124,10 +144,13 @@ if WOMAN:   # simple dark hair in a bun, so the blurred figure reads as a woman
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.05,location=hd+up*0.045+Vector((0,0.105,0)),segments=16,ring_count=10); hb=bpy.context.object; hb.data.materials.append(hair)
     for o_ in (hc,hb):
         for pp in o_.data.polygons: pp.use_smooth=True
-show_visitor = SHOT in ('C',)
+show_visitor = SHOT in ('C','X')
 if show_visitor:
     v=FG.visitor(); FG.MQ.pose(v,{**FG.ARMS_DOWN,**FG.SEATED,'uarm.L':('aim',(0.15,-0.2,-1)),'farm.L':('aim',(-0.05,-1,-0.2)),'uarm.R':('aim',(-0.15,-0.2,-1)),'farm.R':('aim',(0.05,-1,-0.2)),'neck':('rot',(1,0,0),5)})
     v.location=(-0.05,-1.33,0.45); v.rotation_euler=(0,0,math.radians(180+8))
+    if SHOT=='X':
+        FG.clear_pose(v); FG.MQ.pose(v,{**FG.ARMS_DOWN,'neck':('rot',(1,0,0),3)})
+        v.location=(-0.4,-1.2,0.818); v.rotation_euler=(0,0,math.radians(180+14))
 # handset placement
 hs=PH['handset']
 if on_phone:
@@ -203,8 +226,23 @@ if DARK:
 bpy.ops.mesh.primitive_plane_add(size=6,location=(-3.5,-0.6,1.6),rotation=(0,math.radians(90),0))
 op=bpy.context.object; op.data.materials.append(mat('outside',(0,0,0),1,emit=(1,0.92,0.78),estr=6 if not DARK else 0.3))
 op.visible_shadow=False
+EMPTY=SHOT in ('EC','EP','ER')
+if EMPTY:   # epilogue: the cabin empty, late light, dust in the beam
+    for nm_ in m.get('parts',[]): bpy.data.objects[nm_].hide_render=True
+    m.hide_render=True
+    sl=bpy.data.lights.new('latesun','SPOT'); sl.energy=A.get('beamW',9000); sl.color=(1.0,0.78,0.5); sl.spot_size=math.radians(14); sl.spot_blend=0.3; sl.shadow_soft_size=0.02
+    so_=bpy.data.objects.new('latesun',sl); bpy.context.scene.collection.objects.link(so_); so_.location=(-5.5,-2.2,2.6); aim(so_,PH['root'].matrix_world.translation)
+    hz=bpy.data.meshes.new('hz'); import bmesh as _bm; _b=_bm.new(); _bm.ops.create_cube(_b,size=1.0); _b.to_mesh(hz); _b.free()
+    ho=bpy.data.objects.new('haze',hz); bpy.context.scene.collection.objects.link(ho); ho.scale=(6,6,3); ho.location=(0,0,1.5)
+    hm=bpy.data.materials.new('hzm'); _N=hm.node_tree.nodes; _N.remove(_N['Principled BSDF']); _v=_N.new('ShaderNodeVolumePrincipled'); _v.inputs['Density'].default_value=A.get('haze',0.03)
+    hm.node_tree.links.new(_v.outputs[0],_N['Material Output'].inputs['Volume']); hz.materials.append(hm)
+    import random as _r; _r.seed(4); dm=mat('dust',(0,0,0),1,emit=(1,0.85,0.6),estr=A.get('dustE',8))
+    pc_=PH['root'].matrix_world.translation
+    for k in range(160):
+        u=_r.random(); p=Vector((-5.5,-2.2,2.6)).lerp(pc_,0.55+0.45*u)+Vector((_r.gauss(0,0.12),_r.gauss(0,0.12),_r.gauss(0,0.12)))
+        bpy.ops.mesh.primitive_ico_sphere_add(radius=0.0008,subdivisions=1,location=p); bpy.context.object.data.materials.append(dm)
 # --- cameras per shot  (t in 0..1 over shot)
-DUR={'C':8.4,'D':6.6,'E':6.7,'F':5.1,'G1':3.4,'L':8.6}
+DUR={'EC':7.0,'EP':6.0,'ER':6.0,'C':8.4,'D':6.6,'E':6.7,'F':5.1,'G1':3.4,'L':8.6,'N':13.0,'X':6.3,'P':4.8}
 head=FG.bone_world(m,'head')
 phone_c=PH['root'].matrix_world.translation+Vector((0,0,0.07))
 def cam_at(t):
@@ -218,11 +256,26 @@ def cam_at(t):
         p=pts[int(len(pts)*0.62)]; a=p+Vector((-0.05,-0.42,0.06)).lerp(Vector((0.06,-0.3,0.05)),ease(t)); tg=p+Vector((0.03*t,0,0)); return a,tg,90,2.8,(tg-a).length
     if SHOT=='G1':
         tg=head+Vector(A.get('g1t',[-0.08,-0.05,0.0])); a=tg+Vector(A.get('g1a',[-0.52,-0.52,0.0])).lerp(Vector(A.get('g1b',[-0.45,-0.45,0.0])),ease(t)); return a,tg,A.get('g1lens',45),2.8,(tg-a).length
+    if SHOT=='N':
+        pc=Vector((-0.22,-0.64,0.78)); a=pc+Vector((0.05,-0.42,0.42)).lerp(Vector((0.02,-0.3,0.3)),ease(t)); return a,pc,50,2.4,(pc-a).length
+    if SHOT=='P':   # the line goes dead: phone back on its cradle, the gold cord fades
+        a=Vector((0.85,-1.15,1.02)).lerp(Vector((0.7,-0.98,0.96)),ease(t)); tg=phone_c; return a,tg,55,2.2,(tg-a).length
+    if SHOT=='X':
+        a=Vector((1.3,-2.75,1.5)).lerp(Vector((1.0,-2.55,1.45)),ease(t)); tg=Vector((-0.1,-0.5,1.2)); return a,tg,30,4,(tg-a).length
+    if SHOT=='EC':
+        a=Vector((1.35,-2.7,1.55)).lerp(Vector((1.1,-2.35,1.5)),ease(t)); tg=Vector((-0.1,0.1,0.95)); return a,tg,30,4,(tg-a).length
+    if SHOT=='EP':
+        a=phone_c+Vector((0.6,-0.75,0.22)).lerp(Vector((0.5,-0.62,0.18)),ease(t)); tg=phone_c; return a,tg,50,2.0,(tg-a).length
+    if SHOT=='ER':
+        a=phone_c+Vector((0.32,-0.4,0.12)).lerp(Vector((0.2,-0.25,0.08)),ease(t)); tg=phone_c+Vector((0,0,0.03)); return a,tg,60,2.0,(tg-a).length
     if SHOT=='L':
         a=Vector((0.15,-1.95,1.25)).lerp(Vector((0.3,-1.45,1.08)),ease(t)); tg=phone_c; return a,tg,45,2.4,(tg-a).length
 cam=camera((0,-2,1.2),(0,0,1),lens=40,fstop=2.8,focus=2)
+if EMPTY:
+    for o in bpy.data.objects:
+        if o.type=='MESH' and any(ms and ms.name.startswith('hair') for ms in o.data.materials): o.hide_render=True
 bn=CM.node_tree.nodes
-FPS=24; N=int(DUR[SHOT]*FPS)
+FPS=24; N=int(A.get('dur',DUR[SHOT])*FPS)
 frames=FR if FR is not None else list(range(N))
 os.makedirs(OUT,exist_ok=True)
 hs_rest=hs.rotation_euler.copy() if not on_phone else None
@@ -242,6 +295,9 @@ for f in frames:
         g=ease((tsec-st)/1.2)*(5 if SHOT!='G1' else 5+10*ease((tsec-1.4)/0.6))
         bn['glow'].outputs[0].default_value=g; bn['phase'].outputs[0].default_value=tsec*0.35
         bn['base'].outputs[0].default_value=(0.3 if SHOT=='G1' else 0.0)*ease(tsec/1)
+    if SHOT=='P':
+        bn['glow'].outputs[0].default_value=6*(1-ease((tsec-0.6)/1.6)); bn['phase'].outputs[0].default_value=tsec*0.3
+        bn['base'].outputs[0].default_value=0.6*(1-ease((tsec-0.6)/1.8))
     if SHOT=='L':
         bn['glow'].outputs[0].default_value=6*(1-ease(t*1.3)); bn['phase'].outputs[0].default_value=tsec*0.2
         bn['base'].outputs[0].default_value=0.6*(1-ease(t*1.1))

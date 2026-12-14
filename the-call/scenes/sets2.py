@@ -24,10 +24,89 @@ def tree(loc, h=6, r=2.6, seed=0):
         bpy.ops.mesh.primitive_ico_sphere_add(radius=random.uniform(0.7,1.3),subdivisions=4,location=p)
         o=bpy.context.object; o.data.materials.append(leaf); bpy.ops.object.shade_smooth()
         d=o.modifiers.new('d','DISPLACE'); tx=bpy.data.textures.new('tn','CLOUDS'); tx.noise_scale=0.35; d.texture=tx; d.strength=0.9; tx.noise_scale=0.22
-DUR={'B':4.1,'I':5.4,'H':9.1,'J':4.1,'K1':3.0,'K2':4.1}
+DUR={'L1':5.0,'B':4.1,'I':5.4,'H':9.1,'J':4.1,'K1':3.0,'K2':4.1,'K3':7.6,'K4':7.0,'K5':4.7,'BC':7.6,'CC':8.6,'VS':4.4}
+def white_stripes(nm):
+    # Rajiv: Nagarwala in all white, black parallel lines on the shirt
+    co=bpy.data.objects[nm+'_male_casualsuit03']; mt=co.data.materials[0]; nt=mt.node_tree; N=nt.nodes; Lk=nt.links
+    ti=[x for x in N if x.type=='TEX_IMAGE' and 'normal' not in x.image.name][0]; bsdf=N['Principled BSDF']
+    sp=N.new('ShaderNodeSeparateColor'); Lk.new(ti.outputs['Color'],sp.inputs[0])
+    bw=N.new('ShaderNodeRGBToBW'); Lk.new(ti.outputs['Color'],bw.inputs[0])
+    jb=N.new('ShaderNodeMath'); jb.operation='SUBTRACT'; Lk.new(sp.outputs[2],jb.inputs[0]); Lk.new(sp.outputs[0],jb.inputs[1])
+    jm=N.new('ShaderNodeMapRange'); jm.inputs['From Min'].default_value=0.05; jm.inputs['From Max'].default_value=0.15; Lk.new(jb.outputs[0],jm.inputs['Value'])   # 1 = trousers
+    st=N.new('ShaderNodeMapRange'); st.inputs['From Min'].default_value=0.09; st.inputs['From Max'].default_value=0.22
+    st.inputs['To Min'].default_value=0.82; st.inputs['To Max'].default_value=0.02; Lk.new(bw.outputs[0],st.inputs['Value'])   # shirt: white cloth, black stripes
+    tr=N.new('ShaderNodeMapRange'); tr.inputs['From Min'].default_value=0.0; tr.inputs['From Max'].default_value=0.6
+    tr.inputs['To Min'].default_value=0.62; tr.inputs['To Max'].default_value=0.85; Lk.new(bw.outputs[0],tr.inputs['Value'])   # trousers: plain white
+    mx=N.new('ShaderNodeMix'); mx.data_type='FLOAT'; Lk.new(jm.outputs[0],mx.inputs[0]); Lk.new(st.outputs[0],mx.inputs[2]); Lk.new(tr.outputs[0],mx.inputs[3])
+    cm=N.new('ShaderNodeCombineColor'); 
+    for k in range(3): Lk.new(mx.outputs[0],cm.inputs[k])
+    Lk.new(cm.outputs[0],bsdf.inputs['Base Color'])
+
+def make_car(night=True, occ=None, paint=None, roofsign=False):
+    # the car: Hindustan Ambassador (Sketchfab, rSquare, CC BY 4.0)
+    before=set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath='/home/user/dl/amb/hindustan_ambassador.glb')
+    imp=[o for o in bpy.data.objects if o not in before]
+    car=bpy.data.objects.new('car',None); link(car)
+    import numpy as _np
+    for o in imp:   # the model's parking-light lenses are textured green; make them amber
+        if o.type!='MESH': continue
+        for mm in o.data.materials:
+            if not mm or not mm.name.startswith('blinn1'): continue
+            for nd in mm.node_tree.nodes:
+                if nd.type=='TEX_IMAGE' and nd.image and nd.image.colorspace_settings.name=='sRGB' and not nd.image.get('amber'):
+                    im=nd.image; im.pixels[0]
+                    px=_np.empty(im.size[0]*im.size[1]*4,_np.float32); im.pixels.foreach_get(px); px=px.reshape(-1,4)
+                    g=(px[:,1]>px[:,0]+0.06)&(px[:,1]>px[:,2]+0.06)
+                    v=px[g,1]; px[g,0]=_np.clip(v*4.0,0,1); px[g,1]=_np.clip(v*1.6,0,1); px[g,2]=0.01
+                    im.pixels.foreach_set(px.ravel()); im.update(); im['amber']=1; print('AMBER px',im.name,int(g.sum()))
+    for o in imp:
+        if o.type=='MESH':
+            for mm in o.data.materials:
+                if mm and mm.name.startswith('blinn2'):   # windows: make the glass see-through so the people show
+                    bb=[n for n in mm.node_tree.nodes if n.type=='BSDF_PRINCIPLED'][0]
+                    for lk in list(bb.inputs['Alpha'].links): mm.node_tree.links.remove(lk)
+                    bb.inputs['Alpha'].default_value=A.get('glassA',0.22); bb.inputs['Roughness'].default_value=0.05
+                    for lk in list(bb.inputs['Base Color'].links): mm.node_tree.links.remove(lk)
+                    bb.inputs['Base Color'].default_value=(0.05,0.055,0.06,1)
+    for o in imp:
+        if o.parent is None: o.parent=car
+    # model front is +x; turn it to face the camera (-y)
+    for o in imp:
+        if o.parent==car: o.rotation_mode='XYZ'; o.rotation_euler.z+=math.radians(-90)
+    for x in ((-A.get('hlx',0.68),A.get('hlx',0.68)) if night else ()):
+        d=cyl('hl',0.115,0.03,(x,A.get('hly',-2.1),A.get('hlz',0.78)),mat('hlm3',(0,0,0),1,emit=(1,0.93,0.78),estr=80 if night else 0.5),rot=(math.radians(90),0,0)); d.parent=car
+        sp=bpy.data.lights.new('spot','SPOT'); sp.energy=A.get('headW',9000) if night else 0; sp.spot_size=math.radians(55); sp.spot_blend=0.6; sp.color=(1,0.93,0.8); sp.shadow_soft_size=0.05
+        so=bpy.data.objects.new('spot',sp); link(so); so.parent=car; so.location=(x,A.get('hly',-2.1)-0.07,A.get('hlz',0.78)); so.rotation_euler=(math.radians(93),0,0)
+    for x in ((-0.6,0.6) if night else ()):
+        d=cyl('tl',0.06,0.02,(x,2.3,0.8),mat('tlm',(0,0,0),1,emit=(1,0.1,0.05),estr=10 if night else 0.3),rot=(math.radians(90),0,0)); d.parent=car
+    # people inside, lit by a dim cabin light (driver on the right, as in Indian cars)
+    pm=noisy_mat('occ',(0.05,0.04,0.035),0.2,20,0.6,0.1); hm=mat('occh',(0.09,0.06,0.045),0.5)
+    for (x,y) in occ:
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.095,location=(x,y,1.27),segments=16,ring_count=10); hd=bpy.context.object; hd.scale=(0.9,1.0,1.12); hd.data.materials.append(hm); hd.parent=car
+        for pp in hd.data.polygons: pp.use_smooth=True
+        cyl('neck',0.045,0.12,(x,y,1.13),hm,verts=10).parent=car
+        sh=box('shoulder',(0.44,0.24,0.32),(x,y+0.02,0.98),pm,bevel=0.06); sh.parent=car
+    il=bpy.data.lights.new('cabin','POINT'); il.energy=A.get('cabW',14) if night else 0; il.color=(1.0,0.72,0.42); il.shadow_soft_size=0.15
+    io=bpy.data.objects.new('cabin',il); link(io); io.parent=car; io.location=A.get('cabL',(0,-0.4,1.42))
+    if paint is not None:   # tint the body paint (multiply after the paint texture)
+        for o in imp:
+            if o.type!='MESH': continue
+            for mm in o.data.materials:
+                if not mm or not mm.name.startswith('blinn1'): continue
+                nt=mm.node_tree; bb=[n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'][0]
+                if not bb.inputs['Base Color'].links: continue
+                src=bb.inputs['Base Color'].links[0].from_socket
+                mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs[0].default_value=1.0
+                nt.links.new(src,mx.inputs[6]); mx.inputs[7].default_value=(*paint,1); nt.links.new(mx.outputs[2],bb.inputs['Base Color'])
+    if roofsign:
+        rs=box('roofsign',(0.55,0.22,0.2),(0,0.3,1.62),mat('taxiy',(0.85,0.6,0.02),0.4),bevel=0.02); rs.parent=car
+        tx=text3d('TAXI',0.12,(0,0.18,1.63),(math.radians(90),0,0),mat('taxit',(0.02,0.02,0.02),0.5),extrude=0.005,name='taxitxt'); tx.parent=car
+    return car
+
 cam=camera((0,-10,2),(0,0,2),lens=35,fstop=4,focus=10)
 anim=None
-if SHOT=='B':
+if SHOT in ('B','BC'):
     world((0.75,0.82,0.95),0.6)
     sand=ph.tex_mat('sand','beige_wall_001',scale=2.5,tint=(1.0,0.93,0.82),value=1.05); sand2=ph.tex_mat('sand2','beige_wall_001',scale=2.0,tint=(0.95,0.88,0.76),value=0.95)
     dark=mat('win',(0.02,0.02,0.025),0.3)
@@ -62,14 +141,70 @@ if SHOT=='B':
     text3d('STATE BANK OF INDIA',0.72,(0,-1.34,6.4),(math.radians(90),0,0),let,0.03,'signtxt')
     text3d('PARLIAMENT STREET BRANCH',0.26,(0,-1.34,5.95),(math.radians(90),0,0),let,0.01,'signtxt2')
     ph.model('island_tree_01',(-9,-4.2,0),rot=(0,0,20),scale=1.5); ph.model('island_tree_01',(10,-4.5,0),rot=(0,0,110),scale=1.6)   # Poly Haven CC0 trees
-    ph.hdri_world('kloofendal_43d_clear_puresky',strength=A.get('skyS',0.35),rot_z=30)
+    ph.hdri_world('kloofendal_43d_clear_puresky',strength=A.get('skyS',0.22 if SHOT=='BC' else 0.35),rot_z=30)
     # lamp post
     cyl('lamp',0.08,6,(4,-3.3,3),mat('iron',(0.05,0.05,0.05),0.5),verts=12)
     sun=bpy.data.lights.new('sun','SUN'); sun.energy=6; sun.angle=math.radians(0.6); sun.color=(1,0.9,0.75)
     so=bpy.data.objects.new('sun',sun); link(so); so.rotation_euler=(math.radians(22),0,math.radians(30))
+    if SHOT=='BC': sun.energy=A.get('bcsunE',7); so.rotation_euler=(math.radians(A.get('bcsunX',32)),0,math.radians(A.get('bcsunZ',72)))
     def anim(t):
         a=Vector(A.get('ba',[-3.5,-22,1.4])).lerp(Vector(A.get('bb',[-1.2,-15.5,3.2])),ease(t)); tg=Vector(A.get('bt0',[0,-1,5.6])).lerp(Vector(A.get('bt1',[0,-1,6.1])),ease(t))
         return a,tg,A.get('blens',32),8,(tg-a).length
+if SHOT=='BC':   # the bank staff car at the kerb; Malhotra carries the box to it himself
+    car=make_car(night=False, occ=[])
+    car.location=(2.6,-4.65,0); car.rotation_euler=(0,0,math.radians(90))
+    mh=FG.malhotra()
+    FG.MQ.pose(mh,{**FG.ARMS_DOWN,'uarm.L':('aim',(0.12,-0.3,-0.95)),'farm.L':('aim',(-0.12,-1,0.12)),'hand.L':('aim',(-0.05,-1,-0.1)),
+                   'uarm.R':('aim',(-0.12,-0.3,-0.95)),'farm.R':('aim',(0.12,-1,0.12)),'hand.R':('aim',(0.05,-1,-0.1)),'chest':('rot',(1,0,0),-4),'neck':('rot',(1,0,0),10)})
+    mh.location=(-0.9,-4.6,0.818); mh.rotation_euler=(0,0,math.radians(90)); bpy.context.view_layer.update()
+    if bpy.context.object and bpy.context.object.mode!='OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
+    hl_=FG.bone_world(mh,'hand.L'); hr_=FG.bone_world(mh,'hand.R'); hl2=FG.bone_world(mh,'hand.L',tail=True); hr2=FG.bone_world(mh,'hand.R',tail=True)
+    across=hr_-hl_; Lw=across.length; mid=(hl_+hr_+hl2+hr2)/4; fwd=((hl2+hr2)/2-(hl_+hr_)/2).normalized()
+    import bmesh as _bm
+    _me=bpy.data.meshes.new('cashbox_m'); _b=_bm.new(); _bm.ops.create_cube(_b,size=1.0); _b.to_mesh(_me); _b.free()
+    bx=bpy.data.objects.new('cashbox',_me); bpy.context.scene.collection.objects.link(bx); bx.scale=(max(0.2,Lw-0.05),0.34,0.3)
+    bx.data.materials.append(mat('tin2',(0.09,0.1,0.085),0.55,metal=0.35)); _bv=bx.modifiers.new('b','BEVEL'); _bv.width=0.01/0.3; _bv.segments=3
+    bx.rotation_euler=(0,0,math.atan2(across.y,across.x))
+    bx.location=mid+fwd*0.05+Vector((0,0,0.02))
+    print('BOXDBG2',bx.name,[c.name for c in bx.users_collection],len(bx.data.vertices),bx.hide_render,bx.type,bx.parent,[m.name for m in bx.data.materials])
+    print('BOXDBG',tuple(round(v,3) for v in hl_),tuple(round(v,3) for v in hr_),round(Lw,3),tuple(round(v,3) for v in bx.location),tuple(round(v,3) for v in bx.dimensions))
+    def anim(t):
+        a=Vector(A.get('bca',[-4.5,-11.5,1.55])).lerp(Vector(A.get('bcb',[-3.4,-10.0,1.5])),ease(t)); tg=Vector(A.get('bct',[0.6,-4.4,1.1])); return a,tg,A.get('bclens',32),6,(Vector((0,-4.5,1))-a).length
+if SHOT in ('CC','VS'):   # cash counter: brass grille, two grey colleagues watching; the voucher spike
+    world((0.4,0.42,0.4),0.05)
+    wl=ph.tex_mat('ccw','beige_wall_001',scale=1.6,tint=(0.78,0.9,0.8),value=0.7)
+    box('ccfloor',(8,8,0.04),(0,0,0),ph.tex_mat('ccf','concrete_floor_02',scale=1.4,value=0.6))
+    box('ccback',(8,0.1,3.4),(0,2.2,1.7),wl); box('ccleft',(0.1,6,3.4),(-3,0,1.7),wl)
+    teak=ph.tex_mat('ccteak','wood_table_worn',scale=0.9,tint=(1.0,0.72,0.5),value=0.85)
+    box('counter',(5,0.7,1.0),(0,0,0.5),teak,bevel=0.01); box('ctop',(5.1,0.8,0.05),(0,0,1.02),teak,bevel=0.01)
+    brass=mat('brass',(0.55,0.38,0.12),0.3,metal=1.0)
+    for i in range(int(5.0/0.1)+1):
+        x=-2.5+i*0.1
+        if -0.35<x<0.35: continue
+        cyl(f'gr{i}',0.007,1.1,(x,0.1,1.6),brass,verts=8)
+    for z in (1.06,2.15): box(f'grb{z}',(5,0.03,0.04),(0,0.1,z),brass)
+    box('wintop',(0.7,0.03,0.04),(0,0.1,1.45),brass)
+    c0=FG.dress('clerk0',[('male_casualsuit03','male_casualsuit03.mhclo',None,0.8,0.2,(0.0,0.35,1.1),None,(0.11,0.11,0.12),(0.32,0.34,0.4)),('shoes02','shoes02.mhclo',None,0.4)])
+    FG.MQ.pose(c0,{**FG.ARMS_DOWN,'head':('rot',(0,0,1),12),'neck':('rot',(1,0,0),6)}); c0.location=(-0.8,0.85,0.818); c0.rotation_euler=(0,0,math.radians(-8))
+    c1=FG.dress('clerk1',[('male_casualsuit05','male_casualsuit05.mhclo',None,0.85,0.2,(0.0,0.6,1.0),None,(0.2,0.17,0.13),None),('shoes04','shoes04.mhclo',None,0.4)])
+    FG.MQ.pose(c1,{**FG.ARMS_DOWN,'head':('rot',(0,0,1),-18),'neck':('rot',(1,0,0),5)})
+    c1.location=(0.95,1.05,0.818); c1.rotation_euler=(0,0,math.radians(15))
+    ph.model('mounted_fluorescent_lights',(0,0.6,3.35),scale=1.0)
+    fl=bpy.data.lights.new('tube','AREA'); fl.energy=A.get('tubeW',260); fl.size=1.4; fl.color=(0.85,0.95,1.0); fo=bpy.data.objects.new('tube',fl); link(fo); fo.location=(0,0.3,3.2); fo.rotation_euler=(0,0,0)
+    fl2=bpy.data.lights.new('fillc','AREA'); fl2.energy=90; fl2.size=2.5; fl2.color=(1,0.85,0.65); f2=bpy.data.objects.new('fillc',fl2); link(f2); f2.location=(1.5,-3,2.4); aim(f2,(0,0.5,1.2))
+    if A.get('ccrim',1):   # cinematic: warm window key from the left, a rim behind the clerks, less flat fill
+        fl2.energy=A.get('ccfill',35)
+        kw=bpy.data.lights.new('winkey','AREA'); kw.energy=A.get('cckey',420); kw.size=1.2; kw.color=(1,0.82,0.6); ko=bpy.data.objects.new('winkey',kw); link(ko); ko.location=(-2.8,0.2,2.3); aim(ko,(0,0.9,1.5))
+        rw=bpy.data.lights.new('rim','AREA'); rw.energy=A.get('ccrimW',160); rw.size=0.8; rw.color=(1,0.9,0.75); ro=bpy.data.objects.new('rim',rw); link(ro); ro.location=(0.3,2.0,2.6); aim(ro,(0,0.9,1.5))
+        fl.energy=A.get('tubeW2',150)
+    for j in range(3): box(f'ledger{j}',(0.32,0.24,0.05),(-1.6+j*0.02,-0.1,1.07+j*0.05),mat(f'led{j}',(0.12+0.05*j,0.06,0.04),0.7),bevel=0.005)
+    # the voucher spike: an empty metal spike on a small round base
+    cyl('spikebase',0.045,0.025,(-0.55,-0.2,1.058),mat('spb',(0.05,0.05,0.05),0.4,metal=0.5),verts=24)
+    bpy.ops.mesh.primitive_cone_add(vertices=12,radius1=0.0035,radius2=0.0005,depth=0.16,location=(-0.55,-0.2,1.15)); sk=bpy.context.object; sk.data.materials.append(mat('spk',(0.6,0.6,0.62),0.2,metal=1.0))
+    def anim(t):
+        if SHOT=='CC':
+            a=Vector((0.4,-2.6,1.5)).lerp(Vector((0.25,-1.9,1.48)),ease(t)); tg=Vector((0,0.7,1.45)); return a,tg,35,3.2,(tg-a).length
+        sp_=Vector((-0.55,-0.2,1.15)); a=sp_+Vector((0.25,-0.42,0.08)).lerp(Vector((0.18,-0.32,0.06)),ease(t)); return a,sp_,60,2.0,(sp_-a).length
 if SHOT=='I':
     world((0.6,0.6,0.6),0.0)
     hall=ph.tex_mat('hall','beige_wall_001',scale=1.8,tint=(0.85,0.8,0.7),value=0.6)
@@ -159,26 +294,13 @@ if SHOT=='J':
     hl_=ph.model('hanging_industrial_lamp',(-0.7,-0.05,3.2),scale=0.8)
     box('mattress',(1.9,0.85,0.12),(-0.6,0.95,A.get('mz',0.5)),noisy_mat('sheet',(0.5,0.47,0.42),0.15,20,0.9,0.2),bevel=0.04)
     box('jbox',(0.5,0.36,0.32),(0.25,0.1,0.16),mat('tin',(0.2,0.22,0.2),0.45,metal=0.6),bevel=0.01)
-    n=FG.dress('nagarwala',[('male_casualsuit03','male_casualsuit03.mhclo',(0.55,0.07,0.05),0.8,0.2,None),('shoes03','shoes03.mhclo',None,0.4)])
+    import lib2; n=lib2.prisoner('nagarwala')   # Rajiv: Indian jail dress, no buttons
     FG.MQ.pose(n,{**FG.ARMS_DOWN,**FG.SEATED,'uarm.L':('aim',(0.15,-0.25,-1)),'farm.L':('aim',(0.0,-1,-0.25)),'uarm.R':('aim',(-0.15,-0.25,-1)),'farm.R':('aim',(0.0,-1,-0.25)),'neck':('rot',(1,0,0),-6),'head':('rot',(0,0,1),25)})
     n.location=(-0.7,0.55,0.45+0.15); n.rotation_euler=(0,0,math.radians(0))
-    # Rajiv: Nagarwala in all white, black parallel lines on the shirt
-    co=bpy.data.objects['nagarwala_male_casualsuit03']; mt=co.data.materials[0]; nt=mt.node_tree; N=nt.nodes; Lk=nt.links
-    ti=[x for x in N if x.type=='TEX_IMAGE' and 'normal' not in x.image.name][0]; bsdf=N['Principled BSDF']
-    sp=N.new('ShaderNodeSeparateColor'); Lk.new(ti.outputs['Color'],sp.inputs[0])
-    bw=N.new('ShaderNodeRGBToBW'); Lk.new(ti.outputs['Color'],bw.inputs[0])
-    jb=N.new('ShaderNodeMath'); jb.operation='SUBTRACT'; Lk.new(sp.outputs[2],jb.inputs[0]); Lk.new(sp.outputs[0],jb.inputs[1])
-    jm=N.new('ShaderNodeMapRange'); jm.inputs['From Min'].default_value=0.05; jm.inputs['From Max'].default_value=0.15; Lk.new(jb.outputs[0],jm.inputs['Value'])   # 1 = trousers
-    st=N.new('ShaderNodeMapRange'); st.inputs['From Min'].default_value=0.09; st.inputs['From Max'].default_value=0.22
-    st.inputs['To Min'].default_value=0.82; st.inputs['To Max'].default_value=0.02; Lk.new(bw.outputs[0],st.inputs['Value'])   # shirt: white cloth, black stripes
-    tr=N.new('ShaderNodeMapRange'); tr.inputs['From Min'].default_value=0.0; tr.inputs['From Max'].default_value=0.6
-    tr.inputs['To Min'].default_value=0.62; tr.inputs['To Max'].default_value=0.85; Lk.new(bw.outputs[0],tr.inputs['Value'])   # trousers: plain white
-    mx=N.new('ShaderNodeMix'); mx.data_type='FLOAT'; Lk.new(jm.outputs[0],mx.inputs[0]); Lk.new(st.outputs[0],mx.inputs[2]); Lk.new(tr.outputs[0],mx.inputs[3])
-    cm=N.new('ShaderNodeCombineColor'); 
-    for k in range(3): Lk.new(mx.outputs[0],cm.inputs[k])
-    Lk.new(cm.outputs[0],bsdf.inputs['Base Color'])
     for i,(x,y,r) in enumerate([(1.55,-0.95,25),(2.15,-1.35,35)]):
-        p=FG.visitor(f'police{i}'); FG.MQ.pose(p,{**FG.ARMS_DOWN}); p.location=(x,y,0.818); p.rotation_euler=(0,0,math.radians(r))
+        p=lib2.police(f'police{i}'); FG.MQ.pose(p,{**FG.ARMS_DOWN}); p.location=(x,y,0.818); p.rotation_euler=(0,0,math.radians(r))
+        if bpy.context.object and bpy.context.object.mode!='OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
+        lib2.police_kit(p)
     lt=bpy.data.lights.new('bulb','POINT'); lt.energy=A.get('bulbW',60); lt.color=(1,0.62,0.32); lt.shadow_soft_size=0.04; lo=bpy.data.objects.new('bulb',lt); link(lo); lo.location=(-0.7,-0.05,2.1)
     lb=bpy.data.lights.new('corr','AREA'); lb.energy=A.get('corrW',380); lb.size=1.6; lb.color=(0.3,0.5,1.0); ob=bpy.data.objects.new('corr',lb); link(ob); ob.location=(2.6,-2.4,2.6); aim(ob,(-0.6,0.8,0.9))
     def anim(t):
@@ -205,10 +327,12 @@ if SHOT=='K1':
         lo=bpy.data.objects.new('tl',lt); link(lo); lo.location=(0,y,2.85)
     def anim(t):
         a=Vector((0.25,-0.8,1.45)).lerp(Vector((0.15,0.6,1.3)),ease(t)); tg=Vector((0,3.6,0.8)); return a,tg,35,4,(tg-a).length
-if SHOT=='K2':
+if SHOT in ('K2','K3','K4','K5','L1'):
+    DAY=SHOT not in ('K2','L1')
     # Delhi street at night, Nov 1971: old buildings, sodium street lamps, wet road, an Ambassador coming at us
     random.seed(7)
-    world((0.012,0.018,0.035),A.get('k2w',0.45))
+    if DAY: ph.hdri_world('kloofendal_43d_clear_puresky', strength=A.get('skyS',0.45), rot_z=200)
+    else: world((0.012,0.018,0.035),A.get('k2w',0.45))
     road=ph.tex_mat('as3','asphalt_02',scale=4,value=0.35,rough_mul=A.get('wet',1.0))
     box('road3',(9,260,0.1),(0,90,-0.05),road)
     pav=ph.tex_mat('pav','concrete',scale=1.5,value=0.55)
@@ -236,7 +360,7 @@ if SHOT=='K2':
                 nw=max(1,int((w-1)/1.9))
                 for j in range(nw):
                     wy=y+0.7+(j+0.5)*(w-1.4)/nw
-                    r=random.random(); m_=win_l if r<A.get('litp',0.22) else (win_c if r<0.33 else win_d)
+                    r=random.random(); m_=win_l if r<(0 if DAY else A.get('litp',0.22)) else (win_c if (not DAY and r<0.33) else win_d)
                     box(f'w{sx}{int(y)}{k}{j}',(0.1,0.9,1.4),(fx-sx*0.0,wy,zc),m_)
                 if random.random()<0.6:
                     box(f'bal{sx}{int(y)}{k}',(0.9,w*0.7,0.12),(fx+sx*-0.45,y+w/2,zc-0.85),noisy_mat('balc',col,0.2,10,0.9,0.2))
@@ -247,65 +371,56 @@ if SHOT=='K2':
     for i in range(12):
         yy=-6+i*16; sx=1 if i%2==0 else -1
         ph.model('street_lamp_01',(sx*4.9,yy,0),rot=(0,0,90 if sx>0 else -90),scale=1.0)
-        L=bpy.data.lights.new(f'sl{i}','POINT'); L.energy=A.get('lampW',260); L.color=A.get('lampC',(0.85,0.92,1.0)); L.shadow_soft_size=0.25
+        L=bpy.data.lights.new(f'sl{i}','POINT'); L.energy=0 if DAY else A.get('lampW',260); L.color=A.get('lampC',(0.85,0.92,1.0)); L.shadow_soft_size=0.25
         lo=bpy.data.objects.new(f'sl{i}',L); link(lo); lo.location=(sx*4.9,yy,3.6)
     for sx in (-1,1):
         pts=[Vector((sx*7.6,yy*1.0,7.0-0.6*math.sin(((yy+6)%16)/16*math.pi))) for yy in [i*1.0 for i in range(-8,185)]]
         tube(f'wire{sx}',pts,0.012,mat('wire',(0.02,0.02,0.02),0.5),seg=4)
-    # the car: Hindustan Ambassador (Sketchfab, rSquare, CC BY 4.0)
-    before=set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath='/home/user/dl/amb/hindustan_ambassador.glb')
-    imp=[o for o in bpy.data.objects if o not in before]
-    car=bpy.data.objects.new('car',None); link(car)
-    import numpy as _np
-    for o in imp:   # the model's parking-light lenses are textured green; make them amber
-        if o.type!='MESH': continue
-        for mm in o.data.materials:
-            if not mm or not mm.name.startswith('blinn1'): continue
-            for nd in mm.node_tree.nodes:
-                if nd.type=='TEX_IMAGE' and nd.image and nd.image.colorspace_settings.name=='sRGB' and not nd.image.get('amber'):
-                    im=nd.image; im.pixels[0]
-                    px=_np.empty(im.size[0]*im.size[1]*4,_np.float32); im.pixels.foreach_get(px); px=px.reshape(-1,4)
-                    g=(px[:,1]>px[:,0]+0.06)&(px[:,1]>px[:,2]+0.06)
-                    v=px[g,1]; px[g,0]=_np.clip(v*4.0,0,1); px[g,1]=_np.clip(v*1.6,0,1); px[g,2]=0.01
-                    im.pixels.foreach_set(px.ravel()); im.update(); im['amber']=1; print('AMBER px',im.name,int(g.sum()))
-    for o in imp:
-        if o.type=='MESH':
-            for mm in o.data.materials:
-                if mm and mm.name.startswith('blinn2'):   # windows: make the glass see-through so the people show
-                    bb=[n for n in mm.node_tree.nodes if n.type=='BSDF_PRINCIPLED'][0]
-                    for lk in list(bb.inputs['Alpha'].links): mm.node_tree.links.remove(lk)
-                    bb.inputs['Alpha'].default_value=A.get('glassA',0.22); bb.inputs['Roughness'].default_value=0.05
-                    for lk in list(bb.inputs['Base Color'].links): mm.node_tree.links.remove(lk)
-                    bb.inputs['Base Color'].default_value=(0.05,0.055,0.06,1)
-    for o in imp:
-        if o.parent is None: o.parent=car
-    # model front is +x; turn it to face the camera (-y)
-    for o in imp:
-        if o.parent==car: o.rotation_mode='XYZ'; o.rotation_euler.z+=math.radians(-90)
-    for x in (-A.get('hlx',0.68),A.get('hlx',0.68)):
-        d=cyl('hl',0.115,0.03,(x,A.get('hly',-2.1),A.get('hlz',0.78)),mat('hlm3',(0,0,0),1,emit=(1,0.93,0.78),estr=80),rot=(math.radians(90),0,0)); d.parent=car
-        sp=bpy.data.lights.new('spot','SPOT'); sp.energy=A.get('headW',9000); sp.spot_size=math.radians(55); sp.spot_blend=0.6; sp.color=(1,0.93,0.8); sp.shadow_soft_size=0.05
-        so=bpy.data.objects.new('spot',sp); link(so); so.parent=car; so.location=(x,A.get('hly',-2.1)-0.07,A.get('hlz',0.78)); so.rotation_euler=(math.radians(93),0,0)
-    for x in (-0.6,0.6):
-        d=cyl('tl',0.06,0.02,(x,2.3,0.8),mat('tlm',(0,0,0),1,emit=(1,0.1,0.05),estr=10),rot=(math.radians(90),0,0)); d.parent=car
-    # people inside, lit by a dim cabin light (driver on the right, as in Indian cars)
-    pm=noisy_mat('occ',(0.05,0.04,0.035),0.2,20,0.6,0.1); hm=mat('occh',(0.09,0.06,0.045),0.5)
-    for (x,y) in A.get('occ',[(-0.34,0.05),(0.34,0.05),(0.3,0.95)]):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.095,location=(x,y,1.27),segments=16,ring_count=10); hd=bpy.context.object; hd.scale=(0.9,1.0,1.12); hd.data.materials.append(hm); hd.parent=car
-        for pp in hd.data.polygons: pp.use_smooth=True
-        cyl('neck',0.045,0.12,(x,y,1.13),hm,verts=10).parent=car
-        sh=box('shoulder',(0.44,0.24,0.32),(x,y+0.02,0.98),pm,bevel=0.06); sh.parent=car
-    il=bpy.data.lights.new('cabin','POINT'); il.energy=A.get('cabW',14); il.color=(1.0,0.72,0.42); il.shadow_soft_size=0.15
-    io=bpy.data.objects.new('cabin',il); link(io); io.parent=car; io.location=A.get('cabL',(0,-0.4,1.42))
-    moon=bpy.data.lights.new('moon','SUN'); moon.energy=A.get('k2m',0.25); moon.color=(0.55,0.65,1)
+    if SHOT=='L1':   # Act 4: the hunt reaches the old city at night; a taxi parked, a police jeep's lights coming
+        car=make_car(night=False, occ=[], paint=(0.06,0.06,0.06), roofsign=True); car.location=(3.3,11.5,0); car.rotation_euler=(0,0,math.radians(180))
+        jeep=make_car(night=True, occ=[(-0.34,0.05),(0.34,0.05)], paint=(0.14,0.17,0.11))
+    elif SHOT=='K2': car=make_car(night=True, occ=A.get('occ',[(-0.34,0.05),(0.34,0.05),(0.3,0.95)]))
+    elif SHOT=='K3': car=make_car(night=False, occ=[(0.34,0.05)])
+    elif SHOT=='K5': car=make_car(night=False, occ=[(0.34,0.05),(-0.34,0.05)])
+    else: car=make_car(night=False, occ=[(0.34,0.05),(-0.3,0.95)], paint=(0.06,0.06,0.06), roofsign=True)
+    if DAY:
+        sun=bpy.data.lights.new('sunD','SUN'); sun.energy=A.get('sunE',4.5); sun.angle=math.radians(1); sun.color=(1,0.9,0.75)
+        su=bpy.data.objects.new('sunD',sun); link(su); su.rotation_euler=(math.radians(35),0,math.radians(A.get('sunZ',140)))
+    moon=bpy.data.lights.new('moon','SUN'); moon.energy=0 if DAY else A.get('k2m',0.25); moon.color=(0.55,0.65,1)
     mo=bpy.data.objects.new('moon',moon); link(mo); mo.rotation_euler=(math.radians(55),0,math.radians(30))
+    if SHOT=='K3':   # bank car slows to a stop by the kerb where Nagarwala waits
+        n=FG.dress('nagarwala',[('male_casualsuit03','male_casualsuit03.mhclo',(0.55,0.07,0.05),0.8,0.2,None),('shoes03','shoes03.mhclo',None,0.4)])
+        FG.MQ.pose(n,{**FG.ARMS_DOWN}); n.location=(5.3,14.2,0.818+0.13); n.rotation_euler=(0,0,math.radians(-110))
+        white_stripes('nagarwala')   # Rajiv: his own striped shirt before the arrest
+    if SHOT=='K5': car.rotation_euler=(0,0,math.radians(180))   # bank car drives off with the two of them
+    if SHOT=='K4':   # taxi pulls away; Malhotra alone at the kerb
+        mh=FG.malhotra(); FG.MQ.pose(mh,{**FG.ARMS_DOWN,'head':('rot',(0,0,1),-15)}); mh.location=(5.2,6.0,0.818+0.13); mh.rotation_euler=(0,0,math.radians(-15))
+        car.rotation_euler=(0,0,math.radians(180))
     def anim(t):
-        car.location=(1.6,95-88*t**1.25,0)
-        a=Vector(A.get('k2a',[3.4,-6.0,1.05])); tg=Vector(A.get('k2t',[0.6,30,2.2])); return a,tg,A.get('k2lens',35),5,(car.location-a).length
+        if SHOT=='L1':
+            jeep.location=(-1.5,42-26*ease(t),0)
+            a=Vector(A.get('l1a',[-3.2,-3.0,1.3])); tg=Vector(A.get('l1t',[1.6,22,1.8])); return a,tg,A.get('l1lens',32),5,(Vector((3.3,11.5,1))-a).length
+        if SHOT=='K2':
+            car.location=(1.6,95-88*t**1.25,0)
+            a=Vector(A.get('k2a',[3.4,-6.0,1.05])); tg=Vector(A.get('k2t',[0.6,30,2.2])); return a,tg,A.get('k2lens',35),5,(car.location-a).length
+        if SHOT=='K3':
+            u=min(1,t/0.8); car.location=(3.4,13.8+30*(1-u)**2.2,0)
+            a=Vector(A.get('k3a',[7.0,-2.5,1.65])).lerp(Vector(A.get('k3b',[6.6,1.0,1.6])),ease(t)); tg=Vector(A.get('k3t',[3.8,15,1.1])); return a,tg,A.get('k3lens',35),6,(Vector((4,14,1))-a).length
+        if SHOT=='K5':
+            car.location=(3.2,15.0+40*ease(t)**1.7,0)
+            a=Vector([6.6,1.0,1.6]); tg=Vector([3.6,30,1.1]).lerp(Vector([3.0,45,1.3]),ease(t)); return a,tg,40,6,(car.location-a).length
+        if SHOT=='K4':
+            car.location=(3.4,8.0+34*ease(t)**1.6,0)
+            a=Vector(A.get('k4a',[6.8,-3.0,1.6])); tg=Vector(A.get('k4t',[4.0,14,1.2])); return a,tg,A.get('k4lens',35),6,(Vector((5,6,1))-a).length
+print('SCN',s.name,bpy.context.scene.name,'cashbox' in s.objects, [o.name for o in s.objects if 'cash' in o.name]) if 'cashbox' in bpy.data.objects else None
 FPS=24; N=int(A.get('dur',DUR[SHOT])*FPS); frames=FR if FR is not None else list(range(N))
 os.makedirs(OUT,exist_ok=True)
 for f in frames:
     t=f/max(1,N-1)
     a,tg,lens,fs,fd=anim(t); cam.location=a; aim(cam,tg); cam.data.lens=lens; cam.data.dof.aperture_fstop=fs; cam.data.dof.focus_distance=fd
-    s.render.filepath=f'{OUT}/{f:04d}.png'; bpy.ops.render.render(write_still=True); print('frame',f,flush=True)
+s.render.filepath=f'{OUT}/{f:04d}.png'; bpy.ops.render.render(write_still=True); print('frame',f,flush=True)
+if A.get('dbg'):
+    dg=bpy.context.evaluated_depsgraph_get(); o=bpy.data.objects['cashbox']; e=o.evaluated_get(dg)
+    print('DBGP',o.parent,o.parent_type,o.parent_bone,list(o.constraints),tuple(o.location),o.hide_get(),o.hide_viewport)
+    print('DBGW',[tuple(round(c,2) for c in (e.matrix_world@Vector(b))) for b in e.bound_box][:8:7], len(e.data.vertices), e.visible_get(), e.visible_camera)
+    h=bpy.data.objects['malhotra'].evaluated_get(dg); print('DBGM',tuple(round(c,2) for c in h.matrix_world.translation))
