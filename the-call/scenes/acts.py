@@ -15,7 +15,7 @@ if A.get('expo') is not None: s.view_settings.exposure=A['expo']
 cam=camera((0,-10,2),(0,0,2),lens=35,fstop=4,focus=10)
 EXPO={'PS2':-1.1,'O1':-0.4,'CO':1.3,'G3':-0.2,'TJ':0.6,'RD':0.8,'GH':0.4,'HC':0.2}
 if SHOT in EXPO and A.get('expo') is None: s.view_settings.exposure=EXPO[SHOT]
-DUR={'CM':5.0,'MG':5.0,'RP':3.5,'RP2':4.5,'TJ':5.0,'JGD':5.0,'LT':5.0,'RD':5.0,'NP':4.0,'HC':6.0,'PH':5.0,'PHD':5.0,'LS':5.0,'LS2':4.5,'CH':3.5,'CT':5.0,'CT2':4.5,'CL':3.0,'ST':3.5,'GH':4.0,'CO':4.5,'RM':5.0,'RM2':4.5,'HN':4.0,'BX':4.5,'G1':5.0,'G2':3.5,'G3':4.0,'G4':7.5,'O1':4.6,'PS1':7.0,'PS2':6.5}
+DUR={'PSF':6.0,'CM':5.0,'MG':5.0,'RP':3.5,'RP2':4.5,'TJ':5.0,'JGD':5.0,'LT':5.0,'RD':5.0,'NP':4.0,'HC':6.0,'PH':5.0,'PHD':5.0,'LS':5.0,'LS2':4.5,'CH':3.5,'CT':5.0,'CT2':4.5,'CL':3.0,'ST':3.5,'GH':4.0,'CO':4.5,'RM':5.0,'RM2':4.5,'HN':4.0,'BX':4.5,'G1':5.0,'G2':3.5,'G3':4.0,'G4':7.5,'O1':4.6,'PS1':7.0,'PS2':6.5}
 
 def objmode():
     o=bpy.context.object
@@ -170,6 +170,96 @@ if SHOT in ('PS1','PS2'):   # Parliament Street police station (dramatised room)
         if SHOT=='PS1':
             a=Vector((-1.4,-2.5,1.05)).lerp(Vector((-1.1,-2.0,1.05)),ease(t)); tg=Vector((0.1,1.2,1.2)); return a,tg,30,4,(Vector((0,1.3,1.3))-a).length
         a=Vector((0.12,0.12,1.22)).lerp(Vector((0.1,0.22,1.15)),ease(t)); tg=Vector((0.06,0.6,0.8)); return a,tg,52,2.8,(tg-a).length
+
+if SHOT=='PSF':   # Fern-style test: the police station, fuller room, sun beams through the bars, people moving
+    floor=ph.tex_mat('pf','floor_tiles_06',scale=0.9,value=0.5,tint=(0.9,0.85,0.75))
+    wl=ph.tex_mat('pw','blue_plaster_weathered',scale=2.0,tint=(0.95,0.9,0.75),value=0.5)
+    low=ph.tex_mat('pwl','damaged_plaster',scale=1.6,tint=(0.55,0.62,0.55),value=0.5)
+    sbox('pfl',(9,9,0.05),(0,0,0),floor)
+    # back wall with a real window opening so sunlight can come in
+    WX0,WX1,WZ0,WZ1=-0.75,0.95,1.0,2.9
+    sbox('pbkL',(WX0+3.5,0.2,3.4),((WX0-3.5)/2,2.35,1.7),wl); sbox('pbkR',(3.5-WX1,0.2,3.4),((WX1+3.5)/2,2.35,1.7),wl)
+    sbox('pbkB',(WX1-WX0,0.2,WZ0),((WX0+WX1)/2,2.35,WZ0/2),wl); sbox('pbkT',(WX1-WX0,0.2,3.4-WZ1),((WX0+WX1)/2,2.35,(WZ1+3.4)/2),wl)
+    for nm,x in (('plw',-3.5),('prw',3.5)): sbox(nm,(0.2,8.6,3.4),(x,-1.95,1.7),wl)
+    sbox('pdado',(7,0.02,1.0),(0,2.24,0.5),low); sbox('pdadoL',(0.02,5,1.0),(-3.39,0,0.5),low); sbox('pdadoR',(0.02,5,1.0),(3.39,0,0.5),low)
+    sbox('pce',(9,8.6,0.1),(0,-1.95,3.45),mat('pceil',(0.45,0.44,0.4),0.9))
+    for k in range(7): sbox(f'pbar{k}',(0.028,0.03,WZ1-WZ0),(WX0+0.12+k*0.24,2.3,(WZ0+WZ1)/2),mat('pbr',(0.03,0.03,0.03),0.5,metal=0.6))
+    sbox('psill',(WX1-WX0+0.1,0.32,0.05),((WX0+WX1)/2,2.2,WZ0),mat('sill',(0.3,0.28,0.24),0.7))
+    sk=sbox('psky',(14,0.1,10),(0,9,3),mat('skyp',(0,0,0),1,emit=(0.75,0.85,1.0),estr=A.get('skyE',1.6))); sk.visible_shadow=False; sk.visible_volume_scatter=False
+    sun(A.get('sunE',25.0),A.get('sunX',-50),A.get('sunZ',4),col=(1.0,0.84,0.62),ang=0.5)   # low afternoon sun through the bars, raking toward the camera
+    # furniture
+    fit_model('metal_office_desk',(0,0.85,0),width=2.0)
+    for x in (-0.45,0.45): fit_model('painted_wooden_chair_01',(x,1.5,0),height=0.96)
+    fit_model('painted_wooden_chair_01',(0.1,-0.25,0),height=0.96,rot=(0,0,180))
+    fit_model('wooden_bookshelf_worn',(-3.15,0.9,0),height=2.1,rot=(0,0,-90))
+    for j in range(3): fit_model('book_encyclopedia_set_01',(-3.18,0.4+j*0.45,1.33),width=0.42,rot=(0,0,-90))
+    fit_model('binder_notebook',(-3.1,1.3,0.93),width=0.35,rot=(0,0,-90))
+    fit_model('steel_frame_shelves_02',(2.85,1.6,0),height=2.0,rot=(0,0,90))
+    for j,z in enumerate((0.05,0.75,1.42)): fit_model('cardboard_box_01',(2.85,1.4+0.35*(j%2),z),width=0.42)
+    fit_model('vintage_cabinet_01',(2.9,-0.3,0),height=1.3,rot=(0,0,90))
+    fit_model('vintage_radio_transceiver',(2.9,-0.3,1.3),width=0.45,rot=(0,0,90))
+    fit_model('painted_wooden_bench',(-2.9,-1.0,0),width=1.6,rot=(0,0,-90))
+    fit_model('ceiling_fan',(0,0.4,2.95),height=0.45); fan=bpy.data.objects[[o.name for o in bpy.data.objects if 'ceiling_fan' in o.name.lower() and o.type=='EMPTY'][0]]
+    fit_model('caged_hanging_light',(1.0,-0.6,2.9),height=0.5); point('cbulb',A.get('bulbW',45),(1.0,0.72,0.42),(1.0,-0.6,2.55),r=0.03)
+    fit_model('wall_clock',(-1.6,2.24,2.5),width=0.35,rot=(math.radians(90),0,0))
+    fit_model('metal_trash_can',(1.2,1.7,0),height=0.38)
+    # desk dressing: diary, files, tea, phone, lamp
+    prow_r=[('24.5','2.30 pm. Complainant V.P. Malhotra',''),('','came to P.S. States he was cheated',''),('','of Rs. 60,00,000. Box put in a',''),('','taxi at Sardar Patel Marg.',''),('','Search for the taxi started.','')]
+    prow_l=[('24.5','9.10 am. Constable on beat duty',''),('','10.40 am. Lost bicycle reported',''),('','11.55 am. Petty quarrel settled',''),('','1.20 pm. Patrol returned',''),('','','')]
+    PP.bound_book('diary',(-0.35,0.75,0.79),10,PP.save(PP.ruled_register(22,prow_l,header='DAILY DIARY'),'dd_l.png'),PP.save(PP.ruled_register(21,prow_r),'dd_r.png'),w=0.24,h=0.34,cover=(0.08,0.1,0.18),seed=4)
+    for k,(x,y) in enumerate(((0.75,1.05),(-0.85,1.1))):
+        tp=PP.save(PP.typed(60+k,[('FILE',36,True),('P.S. Parliament Street',26,False)]),f'pf{k}.png')
+        PP.stack(f'pst{k}',(x,y,0.79),4+k*3,0.24,0.33,0.06+0.04*k,tp,PP.save(PP.page_edges(5+k),f'pe{k}.png'),seed=7+k)
+    fit_model('tea_set_01',(0.35,0.62,0.79),width=0.32)
+    phone((0.62,0.7,0.79),rot_z=200)
+    # notices pinned on the wall
+    for k,(x,z,r) in enumerate(((-2.4,1.7,2),(-2.05,1.55,-3),(-2.25,1.25,1),(1.6,1.6,-2))):
+        tp=PP.save(PP.typed(80+k,[('NOTICE' if k%2==0 else 'WANTED',30,True),('---',20,False),('Delhi Police',22,False),('All officers to note',20,False)]),f'nt{k}.png')
+        o=uvplane(f'notice{k}',0.3,0.4,(x,2.23,z),PP.img_mat(f'ntm{k}',tp)); o.rotation_euler=(math.radians(90),math.radians(r),0)
+    # people
+    o1=place(khaki('off1'),(-0.45,1.42,0.47),0,{**SEAT_HANDS,'neck':('rot',(1,0,0),10)})
+    o2=place(khaki('off2'),(0.45,1.42,0.47),0,{**SEAT_HANDS,'neck':('rot',(1,0,0),6)})
+    mh=place(FG.malhotra(),(0.1,-0.17,0.47),180,{**SEAT_HANDS,'neck':('rot',(1,0,0),4)})
+    o3=place(khaki('off3'),(1.55,0.35,0.818),110,{**FG.ARMS_DOWN,'head':('rot',(0,0,1),-20)})
+    c4=place(khaki('con4'),(-2.95,-1.0,0.44),90,{**SEAT_HANDS,'neck':('rot',(1,0,0),14)})
+    hz_=haze((6.9,4.8,3.4),(0,0,1.7),A.get('hz',0.045)); hz_.data.materials[0].node_tree.nodes['Principled Volume'].inputs['Anisotropy'].default_value=A.get('aniso',0.55)
+    area('psfill',A.get('fillW',60),2.5,(0.75,0.82,1.0),(-0.5,-3.2,2.2),(0.1,1.0,1.2))   # soft cool fill from the room so faces read
+    dm=mat('dust',(1,1,1),0.5,emit=(1,0.9,0.75),estr=2.0); _r=random.Random(3)
+    for k in range(260):
+        bpy.ops.mesh.primitive_ico_sphere_add(radius=0.0012,subdivisions=1,location=(_r.uniform(-1.2,1.4),_r.uniform(-0.5,2.1),_r.uniform(0.5,2.8))); bpy.context.object.data.materials.append(dm)
+    motes=[o for o in bpy.data.objects if o.name.startswith('Icosphere')]
+    mp=[o.location.copy() for o in motes]
+    if A.get('dbgsun'):
+        bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get()
+        sd=bpy.data.objects['sun'].matrix_world.to_3x3()@Vector((0,0,1))
+        print('SUNDIR',tuple(round(c,2) for c in sd))
+        for pt in ((0.1,0.6,0.8),(0.0,2.42,2.0),(0.0,3.0,2.8)):
+            hit=bpy.context.scene.ray_cast(dg,Vector(pt)+sd*0.01,sd)
+            print('RAY',pt,hit[0],hit[4].name if hit[0] else None,tuple(round(c,2) for c in hit[1]) if hit[0] else None)
+    state={}
+    def turn(arm,bone,axis,deg):
+        k=(arm.name,bone); d=deg-state.get(k,0.0)
+        if abs(d)>1e-3: FG.MQ.pose(arm,{bone:('rot',axis,d)}); state[k]=deg
+    def anim(t):
+        ts=t*A.get('dur',6.0)
+        fan.rotation_euler=(0,0,ts*2.4)
+        for o,p0 in zip(motes,mp): o.location=p0+Vector((0.03*math.sin(ts*0.7+p0.x*9),0.02*ts,0.015*math.sin(ts*0.5+p0.y*7)))
+        # off1 writes in the diary
+        FG.MQ.pose(o1,{'farm.R':('aim',(0.15+0.06*math.sin(ts*9),-1,-0.05+0.03*math.sin(ts*13)))})
+        # off2 looks up at Malhotra, then gestures
+        turn(o2,'head',(1,0,0),-10*ease(min(1,ts/1.5)))
+        g=ease(max(0,min(1,(ts-2.0)/1.0)))*(1-ease(max(0,min(1,(ts-4.5)/1.0))))
+        FG.MQ.pose(o2,{'uarm.R':('aim',(-0.15,-0.25-0.4*g,-1+0.7*g)),'farm.R':('aim',(0.05,-1,-0.05+0.5*g))})
+        # Malhotra leans in and talks with his hands
+        FG.MQ.pose(mh,{'farm.L':('aim',(-0.05+0.08*math.sin(ts*2.1),-1,0.1+0.12*max(0,math.sin(ts*1.6))))})
+        turn(mh,'spine',(1,0,0),6*ease(min(1,ts/3)))
+        # off3 turns his head toward the desk; constable on the bench looks over
+        turn(o3,'head',(0,0,1),25*ease(max(0,min(1,(ts-1.0)/1.6))))
+        turn(c4,'head',(0,0,1),-30*ease(max(0,min(1,(ts-2.5)/1.5))))
+        # camera: slow dolly past Malhotra's shoulder with a little handheld drift
+        hx=0.012*math.sin(ts*1.3)+0.006*math.sin(ts*3.1); hz=0.008*math.sin(ts*1.7+1)
+        a=Vector(A.get('ca',[1.9,-1.9,1.45])).lerp(Vector(A.get('cb',[1.35,-1.55,1.38])),ease(t))+Vector((hx,0,hz)); tg=Vector(A.get('ct',[-0.35,1.25,1.1]))+Vector((hx*0.5,0,0))
+        return a,tg,A.get('lens',32),A.get('fstop',2.2),(Vector((0,1.4,1.2))-a).length
 
 if A.get('dbgm'):
     for o in bpy.data.objects:
