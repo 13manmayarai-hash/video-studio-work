@@ -11,14 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - id: run
-        run: echo "id=$(cat the-call/collect-run.txt)" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
-        with:
-          run-id: ${{ steps.run.outputs.id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: dl
-          merge-multiple: true
+      - name: Download the frames of every render run listed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p raw dl
+          for id in $(cat the-call/collect-run.txt); do gh run download "$id" -R "${{ github.repository }}" -D "raw/$id"; done
+          for a in raw/*/*/; do cp -r "$a"* dl/; done
+          ls dl
       - name: Pack each shot's frames into a high-quality video
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg > /dev/null
@@ -35,5 +35,5 @@ jobs:
         run: |
           cd out
           git init -q -b render-output && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add . && git commit -q -m "The Call cold open frames from run ${{ steps.run.outputs.id }}"
+          git add . && git commit -q -m "The Call frames from runs $(tr '\n' ' ' < ../the-call/collect-run.txt)"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" render-output
