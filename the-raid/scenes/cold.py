@@ -263,7 +263,7 @@ if SHOT=='S05':
         x=-sp_*(Nn-1)/2+i*sp_-0.8
         # blueprint: frozen in a row holding open briefcases and badges
         # held out on both palms, clear of the chest (Rajiv: the box must not sink into the body)
-        HP={**FG.ARMS_DOWN,'uarm.L':('aim',(0.12,-0.12,-1)),'farm.L':('aim',(-0.09,-1,-0.75)),'uarm.R':('aim',(-0.12,-0.12,-1)),'farm.R':('aim',(0.09,-1,-0.75)),
+        HP={**FG.ARMS_DOWN,'uarm.L':('aim',(0.12,-0.12,-1)),'farm.L':('aim',(-0.09,-1,-1.05)),'uarm.R':('aim',(-0.12,-0.12,-1)),'farm.R':('aim',(0.09,-1,-1.05)),
             'hand.L':('aim',(-0.05,-1,-0.1)),'hand.R':('aim',(0.05,-1,-0.1))}
         a=recruit(i,grip={'L':BOX_CURL,'R':BOX_CURL}); place(a,(x,0,0),0,HP); badge(a)
         h=hand_pos(a,'R'); hl=hand_pos(a,'L'); open_case(((h.x+hl.x)/2,(h.y+hl.y)/2-0.06,(h.z+hl.z)/2+0.012),0,name='oc%d'%i,lid=100,sc=0.72)

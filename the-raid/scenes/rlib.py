@@ -288,7 +288,7 @@ def badge(arm, card_col=(0.95,0.94,0.9)):
     card=sbox(arm.name+'_badge',(0.065,0.004,0.095),(0,0,0),mat('badge',card_col,0.15))
     stripe=sbox(arm.name+'_bstripe',(0.065,0.005,0.018),(0,0,0),mat('bstripe',(0.55,0.05,0.05),0.3))
     for o,dz in ((card,0),(stripe,0.035)):
-        o.location=ch+fwd*A_BF+(R@Vector((0.07,0,0,0))).xyz+Vector((0,0,0.07+A_BDZ+dz)); o.rotation_euler=(math.radians(-8),0,rz)
+        o.location=ch+fwd*(A_BF+A_BFY)+(R@Vector((0.07+A_BSIDE,0,0,0))).xyz+Vector((0,0,0.07+A_BDZ+dz)); o.rotation_euler=(math.radians(-8),0,rz)
     bpy.ops.mesh.primitive_torus_add(major_radius=0.1,minor_radius=0.004,major_segments=32,minor_segments=6)
     ly=bpy.context.object; ly.name=arm.name+'_lanyard'; ly.scale=(0.9,0.75,1.35); ly.data.materials.append(mat('lany',(0.55,0.04,0.04),0.6))
     ly.location=ch+fwd*(A_BF-0.05)+Vector((0,0,0.02)); ly.rotation_euler=(math.radians(-70),0,rz)
@@ -297,7 +297,7 @@ def badge(arm, card_col=(0.95,0.94,0.9)):
     return card
 A_LID=115
 A_BF=0.19
-A_BDZ=0.0
+A_BDZ=-0.05; A_BSIDE=0.025; A_BFY=0.012   # Rajiv: badge a bit away, lower toward the shirt pocket line
 def open_case(loc, rz=0.0, tilt=0.0, name='ocase', lid=None, sc=1.0):
     """open brown leather case made in code: hollow base and lid with real leather walls, lined inside,
     brass latches and hinge. sc scales it (0.75 = smaller hand-held box)"""
