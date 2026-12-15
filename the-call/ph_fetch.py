@@ -18,6 +18,7 @@ def fetch(aid, res='1k'):
             r=d[m].get(res) or d[m][sorted(d[m])[0]]
             f=r.get('jpg') or r.get('png'); u=f['url']; p=os.path.join(od,os.path.basename(u)); open(p,'wb').write(get(u)); out[m]=p
     return 'tex '+','.join(out)
-for a in sys.argv[1:]:
-    try: print(a, fetch(a), flush=True)
-    except Exception as e: print(a,'FAIL',e, flush=True)
+if __name__=='__main__':
+    for a in sys.argv[1:]:
+        try: print(a, fetch(a), flush=True)
+        except Exception as e: print(a,'FAIL',e, flush=True)

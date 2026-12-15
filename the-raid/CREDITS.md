@@ -1,0 +1,4 @@
+- This work is based on "Briefcase" (https://sketchfab.com/3d-models/briefcase-2b576e4feafc42cb9064d0e8724dc54e) by Bryan (https://sketchfab.com/BryanSanchinolo) licensed under CC-BY-4.0
+- This work is based on "Indian  Bus" (https://sketchfab.com/3d-models/indian-bus-67b7998f0f3341a8a96655f96adc1a77) by Parth (https://sketchfab.com/khatriparth) licensed under CC-BY-4.0
+- This work is based on "CRT Computer Monitor" (https://sketchfab.com/3d-models/crt-computer-monitor-f2ff0013f86e4cd0a2aee183a23bdfee) by Dan (https://sketchfab.com/fizyman) licensed under CC-BY-4.0
+- This work is based on ".38 Snub Nose Revolver" (https://sketchfab.com/3d-models/38-snub-nose-revolver-ec633e69247e4ab29c8a38783027e8fb) by Brendan (https://sketchfab.com/Brendan52) licensed under CC-BY-4.0

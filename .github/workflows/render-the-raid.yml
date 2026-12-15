@@ -1,0 +1,87 @@
+name: Render The Raid shots
+on:
+  push:
+    branches: [render/the-raid]
+    paths: ['the-raid/render-jobs.json', '.github/workflows/render-the-raid.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.list.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: echo "jobs=$(jq -c . the-raid/render-jobs.json)" >> "$GITHUB_OUTPUT"
+      - run: sudo mkdir -p /home/user && sudo chown "$USER" /home/user
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /home/user/venv
+            /home/user/dl/ph
+            /home/user/mhdata
+          key: raid-render-v1-${{ hashFiles('the-raid/requirements.txt', 'the-raid/ph_assets.txt') }}
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python -m venv /home/user/venv
+          /home/user/venv/bin/pip install -q -r the-raid/requirements.txt
+          mkdir -p /home/user/mhdata && cd /home/user/mhdata
+          curl -sSL -o mhd.deb http://old-releases.ubuntu.com/ubuntu/pool/universe/m/makehuman/makehuman-data_1.1.1-1.2_all.deb
+          dpkg-deb -x mhd.deb x && rm mhd.deb
+          cd "$GITHUB_WORKSPACE" && PHRES=2k /home/user/venv/bin/python the-raid/ph_fetch.py $(cat the-raid/ph_assets.txt) | tee ph.log
+          ! grep -q FAIL ph.log
+  render:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        job: ${{ fromJson(needs.prep.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo mkdir -p /home/user && sudo chown "$USER" /home/user
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            /home/user/venv
+            /home/user/dl/ph
+            /home/user/mhdata
+          key: raid-render-v1-${{ hashFiles('the-raid/requirements.txt', 'the-raid/ph_assets.txt') }}
+          fail-on-cache-miss: true
+      - name: Lay out files where the scene code expects them
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg > /dev/null
+          mkdir -p /home/user/call /home/user/fonts /home/user/dl/amb /home/user/raid
+          cp -r the-call/scenes the-call/assets /home/user/call/
+          cp the-raid/call_overrides/*.py /home/user/call/scenes/
+          cp the-call/fonts/*.ttf /home/user/fonts/
+          cp the-call/amb/hindustan_ambassador.glb /home/user/dl/amb/
+          cp -r the-raid/scenes the-raid/assets /home/user/raid/
+          ln -sfn "$GITHUB_WORKSPACE" /home/user/video-studio-work
+      - name: Render ${{ matrix.job.id }}
+        env:
+          CALL_FULL: '1'
+          ARGS: ${{ matrix.job.args }}
+        run: |
+          cd /home/user/raid/scenes
+          sed -i 's/s.render.threads=4/s.render.threads=os.cpu_count()/' /home/user/call/scenes/common.py
+          /home/user/venv/bin/python cold.py -- "$ARGS" 2>&1 | grep -E "^frame|Error|Traceback|Saved|DONE" | tail -n 60
+      - name: Grade and pack ${{ matrix.job.id }}
+        run: |
+          mkdir -p /home/user/raid/chunks
+          /home/user/venv/bin/python the-raid/post_chunk.py /home/user/raid/frames/${{ matrix.job.id }} ${{ matrix.job.grade }} /home/user/raid/chunks/${{ matrix.job.id }}.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.job.id }}
+          path: /home/user/raid/chunks/
+          retention-days: 7
+          if-no-files-found: error
