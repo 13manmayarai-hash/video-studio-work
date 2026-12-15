@@ -1,0 +1,11 @@
+Model Information:
+* title:	Necklace gold
+* source:	https://sketchfab.com/3d-models/necklace-gold-665b3ad25cad4436b506dbfb4545121b
+* author:	shah_max (https://sketchfab.com/shah_max)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Necklace gold" (https://sketchfab.com/3d-models/necklace-gold-665b3ad25cad4436b506dbfb4545121b) by shah_max (https://sketchfab.com/shah_max) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
