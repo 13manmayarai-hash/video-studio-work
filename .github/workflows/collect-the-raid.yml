@@ -16,8 +16,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p raw out
-          for id in $(cat the-raid/collect-run.txt); do gh run download "$id" -R "${{ github.repository }}" -p 'chunk-*' -D "raw/$id"; done
-          find raw -name '*.mp4' -exec cp {} out/ \;
+          # runs are listed oldest first: a later run's chunk replaces an earlier one with the same name
+          for id in $(cat the-raid/collect-run.txt); do gh run download "$id" -R "${{ github.repository }}" -p 'chunk-*' -D "raw/$id"; find "raw/$id" -name '*.mp4' -exec cp {} out/ \;; done
           ls out | wc -l; du -sh out
       - name: Push the chunks to the render-output-raid branch
         run: |
