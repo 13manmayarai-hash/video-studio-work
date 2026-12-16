@@ -36,6 +36,14 @@ def walkers(t):
         if w.get('drop'): loc=(loc[0],loc[1],loc[2]-w['drop'](ph))
         P=w['pose'](ph); repose(w['arm'],loc,w['rz'],P)
         if w.get('pitch'): pose_extra(w['arm'],pitch=w['pitch'])
+        if w.get('case'):
+            e,hs,off,R3=w['case']; bpy.context.view_layer.update()
+            e.matrix_world=Matrix.Translation(fist_pt(w['arm'],hs)+off)@R3.to_4x4()
+def fist_pt(arm, side):
+    P_=arm.pose.bones; M_=arm.matrix_world; X=side.upper()
+    if 'fg31.'+X not in P_: return M_@P_['hand.'+X].tail
+    pts=[M_@P_['fg31.'+X].head,M_@P_['fg32.'+X].head,M_@P_['fg33.'+X].head,M_@P_['fg33.'+X].tail]
+    return sum(pts,Vector((0,0,0)))/4
 def stick(obj_names, arm):
     # props that travel with a walker: parent to the armature object, keeping where they are
     bpy.context.view_layer.update()
@@ -181,12 +189,15 @@ if SHOT=='S02':
                 cl=CL[hand][n%2]; fp,Pd=mpose(cl,R.uniform(0,0.3)); mk=fp
             a=recruit(n,grip={hand:CARRY_CURL}); place(a,(xx,y,0.18),rzr,mk(ph0)); pose_extra(a,pitch=pitch)
             e=carry(a,'briefcase_classic',hand,R.uniform(0.4,0.47))
-            if MOC: rlib_bone_child(a,e,'hand.'+hand)      # the case swings with the hand
+            if MOC:
+                # the case hangs upright from the fist every frame (follows the hand, never tilts with the wrist)
+                bpy.context.view_layer.update(); fc=fist_pt(a,hand)
+                CASE=(e,hand,e.matrix_world.translation-fc,e.matrix_world.to_3x3().copy())
             else: stick([e.name],a)
             n+=1
             if MOC:
                 LLr=MC.leg_length(a)
-                WALK.append(dict(arm=a,x=xx,y=y,z=0.18,rz=rzr,mdir=90,ph=ph0,v=V2,cyc=V2*Pd,pose=mk,pitch=pitch,mc=True,drop=(lambda c,L,Pd: lambda p: c.drop(p*Pd,L))(cl,LLr,Pd)))
+                WALK.append(dict(arm=a,x=xx,y=y,z=0.18,rz=rzr,mdir=90,ph=ph0,v=V2,cyc=V2*Pd,pose=mk,pitch=pitch,mc=True,case=CASE,drop=(lambda c,L,Pd: lambda p: c.drop(p*Pd,L))(cl,LLr,Pd)))
             else:
                 WALK.append(dict(arm=a,x=xx,y=y,z=0.18,rz=rzr,mdir=90,ph=ph0,v=V2,cyc=1.2+0.5*kk,pose=mk,pitch=pitch))
         x-=R.uniform(0.7,1.9)
@@ -376,7 +387,7 @@ SUBS={}
 if SHOT=='S01':
     SUBS={'a':dict(dur=3.5,T0=4.0,k=0.15,c0=(_V(-14.6,-3.5,1.55),_V(-10.4,-5.7,1.55),35),c1=(_V(-13.7,-3.9,1.5),_V(-10.4,-5.7,1.55),40)),
           'b':dict(dur=3.0,T0=5.0,k=0.15,c0=(_V(-7.0,-4.25,1.5),_V(-5.2,-1.2,1.35),32),c1=(_V(-5.6,-4.25,1.5),_V(-3.8,-1.2,1.35),32)),
-          'c':dict(dur=3.5,T0=6.0,k=0.15,c0=(_V(-7.0,-2.6,1.6),_V(-11.0,-5.2,1.5),32),c1=(_V(-7.8,-3.0,1.55),_V(-11.0,-5.2,1.5),40))}
+          'c':dict(dur=3.5,T0=6.0,k=0.15,c0=(_V(-4.6,-3.6,1.5),_V(-1.8,-0.6,1.5),35),c1=(_V(-4.0,-3.0,1.5),_V(-1.8,-0.6,1.5),40))}
 if SHOT=='S02':
     def _hx(tm): return head+V2*tm
     SUBS={'a':dict(dur=3.5,T0=3.0,k=0.15,rel=True,c0=(_V(-3.6,-4.4,0.35),_V(-3.6,-2.0,0.42),45),c1=(_V(-2.9,-4.4,0.35),_V(-2.9,-2.0,0.42),45)),
@@ -423,6 +434,7 @@ if A.get('sub'):
 if A.get('stills_all'):
     os.makedirs(OUT,exist_ok=True)
     for k_,S in SUBS.items():
+        if A.get('only') and k_ not in A['only']: continue
         for tt in A.get('times',[0.0,1.0]):
             sub_update(S,tt*S['dur']); bpy.context.view_layer.update()
             s.render.filepath=os.path.join(OUT,'%s%s_%s.png'%(SHOT,k_,'end' if tt>0.5 else 'start')); bpy.ops.render.render(write_still=True)

@@ -327,12 +327,16 @@ def open_case(loc, rz=0.0, tilt=0.0, name='ocase', lid=None, sc=1.0, gold=False)
         ch(sbox(name+'_latch%d'%sx,(0.03,0.008,0.022),(sx*0.12,-Dp/2-0.004,Hb-0.012),br))
         ch(sbox(name+'_hinge%d'%sx,(0.05,0.01,0.012),(sx*0.13,Dp/2+0.003,Hb),br))
     if gold:
-        # gold necklaces lying in the case (Rajiv: the montage shot needs gold in the open case)
-        for j,(gx,gy,gk,gr) in enumerate(((-0.1,0.05,'necklace_gold',15),(0.09,0.06,'necklace_bangle_01',-25),(0.02,-0.08,'necklace_gold',100))):
-            e=sf_model(gk,(0,0,0),length=0.17 if gk=='necklace_gold' else 0.14)
-            e.rotation_euler=(math.radians(90),0,math.radians(gr)); bpy.context.view_layer.update()
+        # gold necklaces and bangles heaped in the case (Rajiv: the montage shot needs gold in the open case)
+        items=((-0.12,0.06,'necklace_gold',15,0.26),(0.1,0.07,'necklace_gold',-30,0.24),(-0.02,-0.06,'necklace_gold',100,0.25),
+               (0.13,-0.07,'necklace_bangle_01',40,0.13),(-0.14,-0.08,'necklace_bangle_01',-10,0.12),(0.0,0.1,'necklace_bangle_01',70,0.12))
+        for j,(gx,gy,gk,gr,gl) in enumerate(items):
+            e=sf_model(gk,(0,0,0),length=gl)
+            e.rotation_euler=(math.radians(90+random.uniform(-12,12)),math.radians(random.uniform(-10,10)),math.radians(gr)); bpy.context.view_layer.update()
             lo_,hi_=bbox_objs([o for o in e.children_recursive if o.type=='MESH']); e.location.z-=lo_.z; bpy.context.view_layer.update()
-            e.parent=par; e.location=(gx,gy,t+0.007+0.004*j)
+            e.parent=par; e.location=(gx,gy,t+0.006+0.006*j)
+        gl_=bpy.data.lights.new(name+'_gl','AREA'); gl_.size=0.35; gl_.energy=18; gl_.color=(1.0,0.88,0.66)
+        glo=bpy.data.objects.new(name+'_gl',gl_); link(glo); glo.parent=par; glo.location=(0,-0.15,0.45); glo.rotation_euler=(math.radians(-25),0,0)
     par.scale=(sc,sc,sc)
     par.location=loc; par.rotation_euler=(math.radians(tilt),0,math.radians(rz)); bpy.context.view_layer.update()
     return par

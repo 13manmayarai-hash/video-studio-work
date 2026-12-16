@@ -56,7 +56,7 @@ class BVH:
 
 # CMU joint pairs (head, tail) for each of our bones; tail None = the joint's end site
 MAP = {'spine': ('LowerBack', 'Spine'), 'chest': ('Spine', 'Spine1'), 'chest2': ('Spine1', 'Neck'),
-       'neck': ('Neck', 'Head'), 'head': ('Head', None)}
+       'neck': ('Neck', 'Head')}   # the head itself stays level (the recorded head end points up and read as looking at the sky)
 for S, X in (('Left', 'L'), ('Right', 'R')):
     MAP.update({f'uarm.{X}': (f'{S}Arm', f'{S}ForeArm'),
                 f'farm.{X}': (f'{S}ForeArm', f'{S}Hand'), f'hand.{X}': (f'{S}Hand', f'{S}FingerBase'),
