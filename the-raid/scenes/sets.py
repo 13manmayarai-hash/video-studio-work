@@ -40,10 +40,17 @@ def facade_artdeco(x0,x1,floors=4,fh=3.6,base='old_sandstone_02',tint=(1.0,0.93,
         sbox(name+'_flute%d'%k,(0.09,0.12,1.3),(cx+k*0.42,-0.41,H+1.05),st)
     return H
 A_GLOW=[6000]
+A_SHOPGLOW=2500
 def shopfront(x0,x1,fh=3.6,name='shop',interior_glow=True):
     cx=(x0+x1)/2; W=x1-x0
     brass=mat(name+'_brass',(0.55,0.4,0.16),0.28,metal=1.0)
-    gl=glass_mat(name+'_gl',(0.85,0.9,0.88),0.03)
+    # shop window glass: clear see-through with a light reflection (full refractive glass rendered the lit
+    # interior as a black, grainy wall in the street shots)
+    gl=bpy.data.materials.new(name+'_gl'); nt=gl.node_tree; N=nt.nodes; N.remove(N['Principled BSDF'])
+    _tr=N.new('ShaderNodeBsdfTransparent'); _gs=N.new('ShaderNodeBsdfGlossy'); _gs.inputs['Roughness'].default_value=0.04
+    _fr=N.new('ShaderNodeFresnel'); _fr.inputs['IOR'].default_value=1.5; _mx=N.new('ShaderNodeMixShader')
+    nt.links.new(_fr.outputs[0],_mx.inputs[0]); nt.links.new(_tr.outputs[0],_mx.inputs[1]); nt.links.new(_gs.outputs[0],_mx.inputs[2])
+    nt.links.new(_mx.outputs[0],N['Material Output'].inputs['Surface'])
     marble=T(name+'_mb','marble_01',1.2,value=0.9)
     sbox(name+'_plinth',(W,0.5,0.45),(cx,-0.2,0.225),marble)
     # canopy over the shopfront
@@ -71,6 +78,12 @@ def shopfront(x0,x1,fh=3.6,name='shop',interior_glow=True):
     sbox(name+'_backwall',(W,0.1,fh),(cx,2.8,fh/2),T(name+'_teak','teak_veneer',1.0,value=1.0))
     for i in range(int(W/1.6)): sbox(name+'_shelf%d'%i,(1.2,0.3,1.6),(x0+0.8+i*1.6,2.6,1.9),mat(name+'_shelfm',(0.55,0.42,0.2),0.3,metal=0.6))
     sbox(name+'_floor_in',(W,3,0.02),(cx,1.4,0.46),T(name+'_mf','marble_tiles',1.0))
+    if interior_glow:
+        # warm showroom light inside, so the shop windows read as a lit jewellery shop, not a black wall (Rajiv)
+        for i,xx in enumerate((cx-W/3,cx,cx+W/3)):
+            l=bpy.data.lights.new(name+'_inL%d'%i,'AREA'); l.shape='RECTANGLE'; l.size=W/3-0.4; l.size_y=2.2; l.energy=A_SHOPGLOW; l.color=(1.0,0.82,0.6)
+            lo=bpy.data.objects.new(name+'_inL%d'%i,l); link(lo); lo.location=(xx,1.4,fh-0.15)
+        sbox(name+'_strip',(W-0.6,0.05,0.04),(cx,2.7,fh-0.4),mat(name+'_stripm',(0,0,0),1,emit=(1.0,0.85,0.6),estr=6.0))
     for i in range(int(W/2.2)):
         xc=x0+1.1+i*2.2
         sbox(name+'_cnt%d'%i,(1.6,0.6,0.95),(xc,1.6,0.47+0.47),inn)

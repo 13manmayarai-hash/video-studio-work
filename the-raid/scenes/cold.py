@@ -40,7 +40,6 @@ def walkers(t):
         P=w['pose'](ph)
         if w.get('mc'):
             P=dict(P)
-            if w.get('pitch'): P['head']=('rot',(1,0,0),-w['pitch'])
             w['arm'].location=(loc[0],loc[1],loc[2]+FOOT); w['arm'].rotation_euler=(0,0,math.radians(w['rz']))
             _MCf.fast_pose(w['arm'],P)
         else:
@@ -169,8 +168,7 @@ if SHOT=='S02':
         # real recorded walking (CMU motion capture): a man carrying a suitcase in his left hand, and a plain slow walk
         # Mixamo "Walk With Briefcase" (Rajiv's download, case in the right hand) and CMU suitcase walks (left hand)
         _wb=MC.Clip('walk_briefcase',src='mix',loop_all=True); _wbm=MC.Clip('walk_briefcase',src='mix',loop_all=True,mirror=True)
-        CL={'R':[_wb,_wb,MC.Clip('70_01',2.6,6.0,cycle=True,mirror=True)],
-            'L':[_wbm,_wbm,MC.Clip('70_01',2.6,6.0,cycle=True)]}
+        CL={'R':[_wb,_wb,_wb],'L':[_wbm,_wbm,_wbm]}   # the CMU suitcase walk leaned forward and drooped the head
         SGC=MC.Clip('07_04',0.3,3.7,cycle=True)
         def mpose(c,off): 
             Pd=c.period/c.fps_in
@@ -202,7 +200,8 @@ if SHOT=='S02':
             rzr=90+R.uniform(-7,7)
             if MOC:
                 cl=CL[hand][n%3]; fp,Pd=mpose(cl,R.uniform(0,0.3)); mk=fp
-            a=recruit(n,grip={hand:CARRY_CURL}); place(a,(xx,y,0.18),rzr,mk(ph0)); pose_extra(a,pitch=pitch)
+            a=recruit(n,grip={hand:CARRY_CURL}); place(a,(xx,y,0.18),rzr,mk(ph0))
+            if not MOC: pose_extra(a,pitch=pitch)
             e=carry(a,'briefcase_classic',hand,R.uniform(0.4,0.47))
             if MOC:
                 # the case hangs upright from the fist every frame (follows the hand, never tilts with the wrist)
@@ -365,7 +364,7 @@ if SHOT=='S05':
     if A.get('gone'):
         for o in [o for o in bpy.data.objects if o.name.startswith('singh') or o.name.startswith('shade')]: o.hide_render=True
     # Singh dissolves into smoke from the head down
-    thr=A.get('dissolve',1.15); DIS=[]
+    thr=A.get('dissolve',1.05); DIS=[]
     bpy.context.scene.cycles.transparent_max_bounces=64   # many cloth layers: too few bounces showed as black cut-outs
     _dn=set(sg['parts']+['singh_head']+[o.name for o in bpy.data.objects if o.name.startswith('shade') or o.name.startswith('singh')]+[o.name for o in sg.children_recursive])
     for nm in sorted(_dn):
@@ -378,7 +377,9 @@ if SHOT=='S05':
             nt=m.node_tree; out=nt.nodes['Material Output']; src=out.inputs['Surface'].links[0].from_socket
             g=nt.nodes.new('ShaderNodeNewGeometry'); sp=nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(g.outputs['Position'],sp.inputs[0])
             nz=nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=9; nz.inputs['Detail'].default_value=6; nt.links.new(g.outputs['Position'],nz.inputs['Vector'])
-            ad=nt.nodes.new('ShaderNodeMath'); ad.operation='MULTIPLY_ADD'; nt.links.new(nz.outputs['Fac'],ad.inputs[0]); ad.inputs[1].default_value=0.6; nt.links.new(sp.outputs[2],ad.inputs[2])
+            # the whole figure breaks up at once into specks (no headless moment, Rajiv): noise plus a slight height bias
+            zb=nt.nodes.new('ShaderNodeMath'); zb.operation='MULTIPLY'; nt.links.new(sp.outputs[2],zb.inputs[0]); zb.inputs[1].default_value=0.15
+            ad=nt.nodes.new('ShaderNodeMath'); ad.operation='MULTIPLY_ADD'; nt.links.new(nz.outputs['Fac'],ad.inputs[0]); ad.inputs[1].default_value=1.0; nt.links.new(zb.outputs[0],ad.inputs[2])
             gt=nt.nodes.new('ShaderNodeMath'); gt.operation='GREATER_THAN'; gt.inputs[1].default_value=thr; nt.links.new(ad.outputs[0],gt.inputs[0]); DIS.append(gt)
             tr=nt.nodes.new('ShaderNodeBsdfTransparent'); mx=nt.nodes.new('ShaderNodeMixShader')
             nt.links.new(gt.outputs[0],mx.inputs[0]); nt.links.new(src,mx.inputs[1]); nt.links.new(tr.outputs[0],mx.inputs[2]); nt.links.new(mx.outputs[0],out.inputs['Surface']); m['dis']=1
@@ -400,7 +401,7 @@ if SHOT=='S05':
     def upd05(t):
         # 8 s: 0-2 s wide, slow push; 2-6.8 s eight 0.6 s whip punch-ins down the line; 6.8-8 s the empty space.
         # Singh dissolves into smoke from the head down between 0.4 s and 5.5 s.
-        d=ease((t-0.4)/5.1); th=2.2-2.6*d
+        d=ease((t-0.4)/5.1); th=1.05-0.95*d
         for g in DIS: g.inputs[1].default_value=th
         for o in SG_OBJ: o.hide_render=(t>=6.8)
         SMK_D.default_value=SMK_D0*(0.25+0.75*min(1.0,(t-0.2)/2.0) if t>0.2 else 0.25)
@@ -474,6 +475,9 @@ if A.get('sub'):
         s.render.filepath=os.path.join(OUT,'%s%s_%04d.png'%(SHOT,A['sub'],f)); bpy.ops.render.render(write_still=True)
         print('frame',SHOT+A['sub'],f,'update %.1fs render %.1fs'%(_t1-_t0,_tm.time()-_t1),flush=True)
     print('DONE',OUT,flush=True); sys.exit(0) if not A.get('stills_all') else None
+if A.get('hide'):
+    for o in bpy.data.objects:
+        if any(o.name.startswith(h) for h in A['hide']): o.hide_render=True
 if A.get('stills_all'):
     os.makedirs(OUT,exist_ok=True)
     for k_,S in SUBS.items():

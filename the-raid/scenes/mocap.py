@@ -58,7 +58,7 @@ for S, X in (('Left', 'L'), ('Right', 'R')):
     for k, c, m in (('upleg', 'UpLeg', 'UpLeg'), ('leg', 'Leg', 'Leg'), ('foot', 'Foot', 'Foot'), ('toe', 'ToeBase', 'ToeBase'),
                     ('arm', 'Arm', 'Arm'), ('farm', 'ForeArm', 'ForeArm'), ('hand', 'Hand', 'Hand'), ('fb', 'FingerBase', 'HandMiddle1')):
         _CMU[k + X] = S + c; _MIX[k + X] = S + m
-MAP = {'spine': ('s0', 's1'), 'chest': ('s1', 's2'), 'chest2': ('s2', 'neck')}
+MAP = {'spine': ('s0', 's1'), 'chest': ('s1', 's2')}   # chest2 left at rest: driving it tilted heads sideways (Rajiv)
 for X in 'LR':
     MAP.update({f'uarm.{X}': ('arm' + X, 'farm' + X), f'farm.{X}': ('farm' + X, 'hand' + X), f'hand.{X}': ('hand' + X, 'fb' + X),
                 f'thigh.{X}': ('upleg' + X, 'leg' + X), f'shin.{X}': ('leg' + X, 'foot' + X), f'foot.{X}': ('foot' + X, 'toe' + X)})
