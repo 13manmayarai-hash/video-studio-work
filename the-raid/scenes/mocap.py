@@ -156,3 +156,42 @@ def reset_pose(arm):
     for pb in arm.pose.bones:
         if pb.name.startswith('fg'): continue
         pb.location = (0, 0, 0); pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0)
+
+# ---- fast posing for per-frame updates: the same ('aim'/'rot') spec as FG.MQ.pose, computed with matrices only.
+# MQ.pose refreshes the whole scene before every bone (about 25 refreshes per figure per frame), which made the
+# street shots take ~40 s a frame. Here one refresh per frame is enough. Bones not in the spec keep their pose.
+from mathutils import Matrix as _M, Quaternion as _Q
+_ORDER = None
+def _order():
+    global _ORDER
+    if _ORDER is None:
+        import figures as FG
+        _ORDER = [b[0] for b in FG.MQ.BONES]
+    return _ORDER
+
+def fast_pose(arm, spec):
+    bones = arm.data.bones; pbs = arm.pose.bones; P = {}
+    def rest_rel(b):   # bone rest relative to its parent's rest
+        return (b.parent.matrix_local.inverted() @ b.matrix_local) if b.parent else b.matrix_local.copy()
+    def pose_of(b):
+        if b.name in P: return P[b.name]
+        base = (pose_of(b.parent) if b.parent else _M.Identity(4)) @ rest_rel(b)
+        P[b.name] = base @ pbs[b.name].matrix_basis
+        return P[b.name]
+    for bn in _order():
+        if bn not in spec or bn not in bones: continue
+        b = bones[bn]; kind, *args = spec[bn]
+        base = (pose_of(b.parent) if b.parent else _M.Identity(4)) @ rest_rel(b)
+        h = base.translation.copy()
+        if kind == 'aim':
+            cur = (base.to_3x3() @ _V((0, 1, 0))).normalized(); q = cur.rotation_difference(_V(args[0]).normalized())
+        elif kind == 'rot':
+            q = _Q(_V(args[0]).normalized(), math.radians(args[1]))
+        else: continue
+        M = _M.Translation(h) @ q.to_matrix().to_4x4() @ _M.Translation(-h) @ base
+        basis = base.inverted() @ M
+        sc = pbs[bn].scale.copy(); pbs[bn].matrix_basis = basis; pbs[bn].scale = sc
+        P[bn] = M
+        # children computed later read P of this bone; drop cached descendants
+        for c in b.children_recursive: P.pop(c.name, None)
+from mathutils import Vector as _V

@@ -28,20 +28,30 @@ def repose(arm, loc, rz, P):
     for pb in arm.pose.bones: pb.matrix_basis=Matrix.Identity(4)
     place(arm, loc, rz, P)
 def walkers(t):
-    # everyone who walks: moves along his heading and his legs keep pace with the distance
+    # everyone who walks: moves along his heading and his legs keep pace with the distance.
+    # Motion-capture walkers take the fast matrix-only pose (one scene refresh per frame for everyone)
+    import mocap as _MCf
+    cases=[]
     for w in WALK:
         d=w['v']*t; rz=math.radians(w['mdir'])
         loc=(w['x']+math.sin(rz)*d, w['y']-math.cos(rz)*d, w['z'])
         ph=w['ph']+d/w['cyc']
         if w.get('drop'): loc=(loc[0],loc[1],loc[2]-w['drop'](ph))
-        P=w['pose'](ph); repose(w['arm'],loc,w['rz'],P)
-        if w.get('pitch'): pose_extra(w['arm'],pitch=w['pitch'])
-        if w.get('case'):
-            e,hs,off,R3=w['case']; bpy.context.view_layer.update()
+        P=w['pose'](ph)
+        if w.get('mc'):
+            P=dict(P)
+            if w.get('pitch'): P['head']=('rot',(1,0,0),-w['pitch'])
+            w['arm'].location=(loc[0],loc[1],loc[2]+FOOT); w['arm'].rotation_euler=(0,0,math.radians(w['rz']))
+            _MCf.fast_pose(w['arm'],P)
+        else:
+            repose(w['arm'],loc,w['rz'],P)
+            if w.get('pitch'): pose_extra(w['arm'],pitch=w['pitch'])
+        if w.get('case'): cases.append(w)
+    if cases:
+        bpy.context.view_layer.update()
+        for w in cases:
+            e,hs,off,R3=w['case']
             e.matrix_world=Matrix.Translation(fist_pt(w['arm'],hs)+off)@R3.to_4x4()
-            if os.environ.get('CASEDBG'):
-                bpy.context.view_layer.update(); lo,hi=bbox_objs([o for o in e.children_recursive if o.type=='MESH'] or [e])
-                print('CASEDBG',w['arm'].name,round(t,2),'fist',tuple(round(x,2) for x in fist_pt(w['arm'],hs)),'top',tuple(round(x,2) for x in ((lo+hi)/2).xy)+(round(hi.z,2),),flush=True)
 def fist_pt(arm, side):
     P_=arm.pose.bones; M_=arm.matrix_world; X=side.upper()
     if 'fg31.'+X not in P_: return M_@P_['hand.'+X].tail
@@ -127,7 +137,7 @@ if SHOT=='S01':
         for i,w in enumerate(WALK):
             c=_cl[i%4]; Pd=c.period/c.fps_in; off=random.uniform(0,Pd); L=MC.leg_length(w['arm'])
             w['pose']=(lambda c,Pd,off: lambda p: c.at(p*Pd+off))(c,Pd,off); w['cyc']=max(0.8,c.stride(L))
-            w['drop']=(lambda c,L,Pd,off: lambda p: c.drop(p*Pd+off,L))(c,L,Pd,off)
+            w['drop']=(lambda c,L,Pd,off: lambda p: c.drop(p*Pd+off,L))(c,L,Pd,off); w['mc']=True
             repose(w['arm'],(w['x'],w['y'],w['z']),w['rz'],w['pose'](w['ph']))
     # FPV dive: frame f of 240 (10 s). Still = the frame asked
     p0=Vector((-48,-12,3.7)); p1=Vector(A.get('p1',(-30,-8.5,2.2))); p2=Vector(A.get('p2',(-17.5,-3.5,1.35)))
@@ -454,10 +464,15 @@ def sub_update(S, t):
 if A.get('sub'):
     S=SUBS[A['sub']]; os.makedirs(OUT,exist_ok=True)
     fr=A.get('frames',[0])
+    import time as _tm
+    # the scene refresh between frames evaluates viewport subdivision; the render uses its own levels, so skip it here
+    for _o in bpy.data.objects:
+        for _md in getattr(_o,'modifiers',[]):
+            if _md.type=='SUBSURF': _md.levels=0
     for f in fr:
-        sub_update(S,f/FPS); bpy.context.view_layer.update()
+        _t0=_tm.time(); sub_update(S,f/FPS); bpy.context.view_layer.update(); _t1=_tm.time()
         s.render.filepath=os.path.join(OUT,'%s%s_%04d.png'%(SHOT,A['sub'],f)); bpy.ops.render.render(write_still=True)
-        print('frame',SHOT+A['sub'],f,flush=True)
+        print('frame',SHOT+A['sub'],f,'update %.1fs render %.1fs'%(_t1-_t0,_tm.time()-_t1),flush=True)
     print('DONE',OUT,flush=True); sys.exit(0) if not A.get('stills_all') else None
 if A.get('stills_all'):
     os.makedirs(OUT,exist_ok=True)

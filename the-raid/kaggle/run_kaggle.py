@@ -23,7 +23,7 @@ jobs = json.load(open(f'{V}/the-raid/kaggle-jobs.json'))
 os.makedirs(f'{W}/chunks', exist_ok=True); env = dict(os.environ, CALL_FULL='1', RAID_GPU='1'); env.pop('PYTHONPATH', None)
 for j in jobs:
     try:
-        sh(f"cd /home/user/raid/scenes && /home/user/venv/bin/python cold.py -- '{j['args']}' 2>&1 | grep -E '^frame|GPU devices|Error|Traceback|DONE' | tail -n 40", env=env)
+        sh(f"cd /home/user/raid/scenes && /home/user/venv/bin/python cold.py -- '{j['args']}' 2>&1 | grep -E 'GPU devices|Error|Traceback|DONE|^frame S[0-9a-z]* [0-9]*[05] update'", env=env)
         sh(f"/home/user/venv/bin/python {V}/the-raid/post_chunk.py /home/user/raid/frames/{j['id']} {j['grade']} {W}/chunks/{j['id']}.mp4")
     except subprocess.CalledProcessError as e:
         print('FAILED', j['id'], e, flush=True)
