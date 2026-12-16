@@ -8,7 +8,8 @@ sh(f'git clone -q --depth 1 -b render/the-raid {REPO} {T}/vsw')
 V = f'{T}/vsw'
 sh('pip install -q uv')
 sh(f'uv venv -q -p 3.13 /home/user/venv')
-sh(f'VIRTUAL_ENV=/home/user/venv uv pip install -q -r {V}/the-raid/requirements.txt')
+sh(f'uv pip install -q --python /home/user/venv/bin/python -r {V}/the-raid/requirements.txt')
+sh('/home/user/venv/bin/python -c "import bpy, numpy; print(bpy.app.version_string)"')
 sh('which ffmpeg || (apt-get -qq update && apt-get -qq install -y ffmpeg > /dev/null)')
 os.makedirs('/home/user/mhdata', exist_ok=True)
 sh('cd /home/user/mhdata && curl -sSL -o mhd.deb http://old-releases.ubuntu.com/ubuntu/pool/universe/m/makehuman/makehuman-data_1.1.1-1.2_all.deb && dpkg-deb -x mhd.deb x && rm mhd.deb')
@@ -19,7 +20,7 @@ sh(f'cp {V}/the-call/fonts/*.ttf /home/user/fonts/ && cp {V}/the-call/amb/hindus
 sh(f'cp -r {V}/the-raid/scenes {V}/the-raid/assets {V}/the-raid/mocap /home/user/raid/ && ln -sfn {V} /home/user/video-studio-work')
 sh("sed -i 's/s.render.threads=4/s.render.threads=os.cpu_count()/' /home/user/call/scenes/common.py")
 jobs = json.load(open(f'{V}/the-raid/kaggle-jobs.json'))
-os.makedirs(f'{W}/chunks', exist_ok=True); env = dict(os.environ, CALL_FULL='1', RAID_GPU='1')
+os.makedirs(f'{W}/chunks', exist_ok=True); env = dict(os.environ, CALL_FULL='1', RAID_GPU='1'); env.pop('PYTHONPATH', None)
 for j in jobs:
     try:
         sh(f"cd /home/user/raid/scenes && /home/user/venv/bin/python cold.py -- '{j['args']}' 2>&1 | grep -E '^frame|GPU devices|Error|Traceback|DONE' | tail -n 40", env=env)
