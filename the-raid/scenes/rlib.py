@@ -350,16 +350,32 @@ def holster(gun):
     mid=(lo[ax]+hi[ax])/2
     lowA=min(p.z for p in pts if p[ax]<mid); lowB=min(p.z for p in pts if p[ax]>=mid)
     barrel_hi = lowA < lowB   # grip on the low side -> barrel toward hi
-    L=sz[ax]*0.62; c=Vector(((lo.x+hi.x)/2,(lo.y+hi.y)/2,(lo.z+hi.z)/2+sz.z*0.12))
+    L=sz[ax]*0.88; c=Vector(((lo.x+hi.x)/2,(lo.y+hi.y)/2,(lo.z+hi.z)/2+sz.z*0.08))
     off=(sz[ax]/2-L/2)*(1 if barrel_hi else -1)
     c[ax]+=off
     size=[0,0,sz.z*0.6]; size[ax]=L; size[1-ax]=max(sz[1-ax]*1.15,0.035)
-    h=sbox('holster',tuple(size),tuple(c),mat('holster',(0.11,0.05,0.022),0.5),bevel=0.008)
-    # taper toward the muzzle end so it reads as a leather holster, not a block
+    # rounded leather pouch: a tapered, flattened tube with closed ends over barrel and cylinder (not a box)
     sgn=1 if barrel_hi else -1
-    for v in h.data.vertices:
-        if v.co[ax]*sgn>0: v.co.z=v.co.z*0.55-0.2; v.co[1-ax]*=0.75
-    h.modifiers['b'].segments=3
+    me=bpy.data.meshes.new('holster_m'); bm=bmesh.new()
+    bmesh.ops.create_cone(bm,cap_ends=True,segments=20,radius1=0.5,radius2=0.32,depth=1.0)
+    for v in bm.verts:
+        r=v.co.z+0.5                     # 0 at the grip end, 1 at the muzzle end
+        v.co.z-= 0.12*r*r                # the muzzle end droops a little
+    bm.to_mesh(me); bm.free()
+    for pg in me.polygons: pg.use_smooth=True
+    h=bpy.data.objects.new('holster',me); link(h)
+    m=bpy.data.materials.get('holster_lea2') or mat('holster_lea2',(0.09,0.04,0.018),0.45)
+    me.materials.append(m)
+    sm=h.modifiers.new('s','SUBSURF'); sm.levels=1; sm.render_levels=2
+    # tube axis (local z) along the gun's barrel axis, flattened across the gun's thickness
+    from mathutils import Matrix as _Mh
+    axv=Vector((1,0,0)) if ax==0 else Vector((0,1,0)); axv*=sgn
+    side=Vector((0,1,0)) if ax==0 else Vector((1,0,0))
+    up=axv.cross(side).normalized()
+    if up.z<0: up=-up; side=-side
+    R=_Mh((side,up,axv)).transposed().to_4x4()
+    S=_Mh.Diagonal((size[1-ax]*1.5,sz.z*0.78,L,1.0))
+    h.matrix_world=_Mh.Translation(c)@R@S
     return h
 # ---- 15 Dec v3: faces (Rajiv: mannequins get jaw, ears, forehead, no eyes or nose; main characters get a real face and skin)
 MHD=os.environ.get('MHDATA','/home/user/mhdata/x/usr/share/makehuman/data')
