@@ -7,3 +7,4 @@
 
 ## Motion capture
 - Walks and the suitcase walk come from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), BVH conversion by Bruce Hahne (cgspeed). Free for any use; credit line for the description: "Motion data from the CMU Graphics Lab Motion Capture Database, funded by NSF EIA-0196217."
+- Briefcase walk and button push: Mixamo animations (Adobe), downloaded by the channel owner; free for commercial use under Mixamo's terms.

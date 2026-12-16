@@ -1,8 +1,10 @@
-"""Motion capture for The Raid: CMU recordings (BVH, free for any use) put onto our MakeHuman rigs.
-Each frame of a recording becomes a pose spec of ('aim', dir) per bone in armature space, so it works
-with FG.MQ.pose and with place()/repose() like the hand-made poses do."""
+"""Motion capture for The Raid, put onto our MakeHuman rigs.
+Sources: CMU recordings (BVH, free for any use) and Mixamo moves Rajiv downloaded (FBX turned into npz by
+mixamo/tools/fbx2npz.py).  Each frame becomes a pose spec of ('aim', dir) per bone in armature space, so it works
+with FG.MQ.pose and with place()/repose() like the hand-made poses do.  Neck and head are not driven (the recorded
+ones tilt back and read as looking at the sky)."""
 import numpy as np, math, os
-from mathutils import Vector, Quaternion, Matrix
+from mathutils import Vector
 
 MOCAP_DIR = os.environ.get('MOCAP_DIR', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'mocap'))
 
@@ -23,25 +25,21 @@ class BVH:
                 self.names.append(tok[i + 1]); self.parent.append(stack[-1] if stack else -1)
                 cur = len(self.names) - 1; self.offset.append(None); self.chan.append([]); i += 2
             elif t == 'End':
-                # End Site { OFFSET x y z }
                 self.end[cur] = np.array([float(x) for x in tok[i + 4:i + 7]]); i += 8; continue
-            elif t == '{':
-                stack.append(cur); i += 1
-            elif t == '}':
-                stack.pop(); cur = stack[-1] if stack else None; i += 1
-            elif t == 'OFFSET':
-                self.offset[cur] = np.array([float(x) for x in tok[i + 1:i + 4]]); i += 4
+            elif t == '{': stack.append(cur); i += 1
+            elif t == '}': stack.pop(); cur = stack[-1] if stack else None; i += 1
+            elif t == 'OFFSET': self.offset[cur] = np.array([float(x) for x in tok[i + 1:i + 4]]); i += 4
             elif t == 'CHANNELS':
                 n = int(tok[i + 1]); self.chan[cur] = tok[i + 2:i + 2 + n]; i += 2 + n
             else: i += 1
-        i += 1  # MOTION
+        i += 1
         nf = int(tok[i + 1]); self.dt = float(tok[i + 4]); i += 5
         nc = sum(len(c) for c in self.chan)
         self.data = np.array(tok[i:i + nf * nc], dtype=float).reshape(nf, nc)
         self.idx = {n: k for k, n in enumerate(self.names)}
 
     def fk(self, f):
-        row = self.data[f]; p = 0; R = [None] * len(self.names); P = [None] * len(self.names); E = {}
+        row = self.data[f]; p = 0; R = [None] * len(self.names); P = [None] * len(self.names)
         for j, ch in enumerate(self.chan):
             pos = np.zeros(3); rot = np.eye(3)
             for c in ch:
@@ -51,45 +49,64 @@ class BVH:
             pa = self.parent[j]
             if pa < 0: R[j] = rot; P[j] = self.offset[j] + pos
             else: R[j] = R[pa] @ rot; P[j] = P[pa] + R[pa] @ self.offset[j]
-            if j in self.end: E[j] = P[j] + R[j] @ self.end[j]
-        return P, E
+        return P
 
-# CMU joint pairs (head, tail) for each of our bones; tail None = the joint's end site
-MAP = {'spine': ('LowerBack', 'Spine'), 'chest': ('Spine', 'Spine1'), 'chest2': ('Spine1', 'Neck'),
-       }   # neck and head stay as built: the recorded neck/head tilt back and read as looking at the sky
+# standard joint names used below, per source
+_CMU = {'hips': 'Hips', 's0': 'LowerBack', 's1': 'Spine', 's2': 'Spine1', 'neck': 'Neck'}
+_MIX = {'hips': 'Hips', 's0': 'Spine', 's1': 'Spine1', 's2': 'Spine2', 'neck': 'Neck'}
 for S, X in (('Left', 'L'), ('Right', 'R')):
-    MAP.update({f'uarm.{X}': (f'{S}Arm', f'{S}ForeArm'),
-                f'farm.{X}': (f'{S}ForeArm', f'{S}Hand'), f'hand.{X}': (f'{S}Hand', f'{S}FingerBase'),
-                f'thigh.{X}': (f'{S}UpLeg', f'{S}Leg'), f'shin.{X}': (f'{S}Leg', f'{S}Foot'),
-                f'foot.{X}': (f'{S}Foot', f'{S}ToeBase')})
-# CMU: Y up, character faces +Z.  Ours: Z up, faces -Y, its left is +X.  (x,y,z) -> (x,-z,y)
+    for k, c, m in (('upleg', 'UpLeg', 'UpLeg'), ('leg', 'Leg', 'Leg'), ('foot', 'Foot', 'Foot'), ('toe', 'ToeBase', 'ToeBase'),
+                    ('arm', 'Arm', 'Arm'), ('farm', 'ForeArm', 'ForeArm'), ('hand', 'Hand', 'Hand'), ('fb', 'FingerBase', 'HandMiddle1')):
+        _CMU[k + X] = S + c; _MIX[k + X] = S + m
+MAP = {'spine': ('s0', 's1'), 'chest': ('s1', 's2'), 'chest2': ('s2', 'neck')}
+for X in 'LR':
+    MAP.update({f'uarm.{X}': ('arm' + X, 'farm' + X), f'farm.{X}': ('farm' + X, 'hand' + X), f'hand.{X}': ('hand' + X, 'fb' + X),
+                f'thigh.{X}': ('upleg' + X, 'leg' + X), f'shin.{X}': ('leg' + X, 'foot' + X), f'foot.{X}': ('foot' + X, 'toe' + X)})
+# CMU: Y up, faces +Z -> ours: Z up, faces -Y, left at +X.  Mixamo in Blender already matches ours.
+NECK_FWD = 12
 _C = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]])
 
+def _cmu_frames(name, a, b):
+    B = BVH(os.path.join(MOCAP_DIR, name + '.bvh')); ix = B.idx
+    n = len(B.data); fa = int(a / B.dt); fb = n - 1 if b is None else min(n - 1, int(b / B.dt))
+    out = []
+    for f in range(fa, fb + 1):
+        P = B.fk(f); out.append({k: _C @ P[ix[v]] for k, v in _CMU.items()})
+    return out, 1.0 / B.dt
+
+def _mix_frames(name, a, b):
+    d = np.load(os.path.join(MOCAP_DIR, name + '.npz'))
+    nm = [str(x).split(':')[-1] for x in d['names']]; ix = {k: i for i, k in enumerate(nm)}; H = d['head']; fps = float(d['fps'])
+    n = len(H); fa = int(a * fps); fb = n - 1 if b is None else min(n - 1, int(b * fps))
+    return [{k: H[f, ix[v]].astype(float) for k, v in _MIX.items()} for f in range(fa, fb + 1)], fps
+
 class Clip:
-    """frames of pose specs from one recording. a, b: seconds into the recording.
-    mirror: swap left and right (a case in the other hand). cycle: find one gait cycle inside a..b and loop it."""
-    def __init__(self, name, a=0.0, b=None, mirror=False, cycle=False):
-        self.bvh = B = BVH(os.path.join(MOCAP_DIR, name + '.bvh'))
-        n = len(B.data); fa = int(a / B.dt); fb = n - 1 if b is None else min(n - 1, int(b / B.dt))
-        self.fps_in = 1.0 / B.dt; self.frames = []; self.hip = []
-        ix = B.idx; sw = (lambda nm: nm.replace('Left', '#').replace('Right', 'Left').replace('#', 'Right')) if mirror else (lambda nm: nm)
+    """frames of pose specs from one recording. a, b: seconds into it. src 'cmu' (BVH) or 'mix' (Mixamo npz).
+    mirror: swap left and right (a case in the other hand). cycle: find one gait cycle and loop it
+    (loop=True instead loops the whole clip, for a recording that already is one cycle)."""
+    def __init__(self, name, a=0.0, b=None, mirror=False, cycle=False, src='cmu', loop_all=False, face=True, neck=None):
+        self.neck = (12 if src == 'cmu' else 0) if neck is None else neck
+        J, self.fps_in = (_mix_frames if src == 'mix' else _cmu_frames)(name, a, b)
+        sw = {}
+        for k in J[0]:
+            if mirror and k[-1] in 'LR' and k[:-1] in ('upleg', 'leg', 'foot', 'toe', 'arm', 'farm', 'hand', 'fb'):
+                sw[k] = k[:-1] + ('R' if k[-1] == 'L' else 'L')
+            else: sw[k] = k
         Mx = np.diag([-1.0, 1, 1]) if mirror else np.eye(3)
-        for f in range(fa, fb + 1):
-            P, E = B.fk(f); P = [_C @ p for p in P]; E = {k: _C @ v for k, v in E.items()}
-            lr = P[ix['LeftUpLeg']] - P[ix['RightUpLeg']]; lr[2] = 0
-            Rz = _rotm('Z', -math.degrees(math.atan2(lr[1], lr[0])))     # face -y, left hip at +x
-            P = [Mx @ Rz @ p for p in P]; E = {k: Mx @ Rz @ v for k, v in E.items()}
+        self.frames = []; self.hip = []; hx = []
+        for P in J:
+            lr = P['uplegL'] - P['uplegR']; lr[2] = 0
+            Rz = _rotm('Z', -math.degrees(math.atan2(lr[1], lr[0]))) if face else np.eye(3)
+            Q = {sw[k]: Mx @ Rz @ v for k, v in P.items()}
             spec = {}
             for bn, (h0, t0) in MAP.items():
-                h1 = sw(h0); a0 = P[ix[h1]]
-                a1 = E[ix[h1]] if t0 is None else P[ix[sw(t0)]]
-                d = a1 - a0
+                d = Q[t0] - Q[h0]
                 if np.linalg.norm(d) < 1e-6: continue
                 spec[bn] = ('aim', tuple(float(x) for x in d))
             self.frames.append(spec)
-            feet = min(P[ix['LeftToeBase']][2], P[ix['RightToeBase']][2], P[ix['LeftFoot']][2], P[ix['RightFoot']][2])
-            leg = np.linalg.norm(P[ix['LeftUpLeg']] - P[ix['LeftLeg']]) + np.linalg.norm(P[ix['LeftLeg']] - P[ix['LeftFoot']])
-            self.hip.append((P[ix['Hips']][2] - feet) / leg)
+            feet = min(Q['toeL'][2], Q['toeR'][2], Q['footL'][2], Q['footR'][2])
+            leg = np.linalg.norm(Q['uplegL'] - Q['legL']) + np.linalg.norm(Q['legL'] - Q['footL'])
+            self.hip.append((Q['hips'][2] - feet) / leg); hx.append(P['hips'] / leg)
         self.hip = np.array(self.hip); self.hip_stand = float(np.percentile(self.hip, 95))
         self.n = len(self.frames); self.period = None
         if cycle:
@@ -99,48 +116,43 @@ class Clip:
                 e = np.mean([np.linalg.norm(vec(i) - vec(i + pf)) for i in range(0, self.n - pf, 4)])
                 if best is None or e < best[0]: best = (e, pf)
             self.period = best[1]
+        elif loop_all: self.period = self.n - 1
+        # ground speed in leg lengths per second (0 for moves done on the spot)
+        hx = np.array(hx); span = (self.period or (self.n - 1))
+        self.speed = float(np.linalg.norm((hx[min(span, self.n - 1)] - hx[0])[:2])) / (span / self.fps_in) if self.n > 1 else 0.0
         self.dur = (self.n - 1) / self.fps_in
 
+    def period_s(self): return (self.period or (self.n - 1)) / self.fps_in
+    def stride(self, leg_len): return self.speed * leg_len * self.period_s()
+
+    def _x(self, t, loop):
+        x = t * self.fps_in; n = self.n
+        if self.period: return x % self.period
+        if loop: return x % (n - 1)
+        return max(0, min(n - 1.001, x))
+
     def at(self, t, loop=True):
-        """pose spec at t seconds (linear blend of the two nearest recorded frames)"""
-        x = t * self.fps_in; n = len(self.frames)
-        if self.period: x = x % self.period
-        elif loop: x = x % (n - 1)
-        else: x = max(0, min(n - 1.001, x))
-        i = int(x); w = x - i
-        A, Bq = self.frames[i], self.frames[min(i + 1, n - 1)]
+        """pose spec at t seconds (blend of the two nearest recorded frames)"""
+        x = self._x(t, loop); i = int(x); w = x - i
+        A, Bq = self.frames[i], self.frames[min(i + 1, self.n - 1)]
         out = {}
         for k, v in A.items():
-            if k in Bq:
-                d = Vector(v[1]).normalized().lerp(Vector(Bq[k][1]).normalized(), w)
-                out[k] = ('aim', tuple(d))
+            if k in Bq: out[k] = ('aim', tuple(Vector(v[1]).normalized().lerp(Vector(Bq[k][1]).normalized(), w)))
             else: out[k] = v
+        if self.neck: out['neck'] = ('rot', (1, 0, 0), self.neck)   # head level: CMU's driven chest leans back a little
         return out
 
     def drop(self, t, leg_len, loop=True):
         """how far the hips sink below standing at time t, in metres for a leg of leg_len"""
-        x = t * self.fps_in; n = len(self.hip)
-        if self.period: x = x % self.period
-        elif loop: x = x % (n - 1)
-        else: x = max(0, min(n - 1.001, x))
-        i = int(x); w = x - i; h = self.hip[i] * (1 - w) + self.hip[min(i + 1, n - 1)] * w
+        x = self._x(t, loop); i = int(x); w = x - i
+        h = self.hip[i] * (1 - w) + self.hip[min(i + 1, self.n - 1)] * w
         return max(0.0, (self.hip_stand - h) * leg_len)
-
-def reset_pose(arm):
-    """clear rotations/locations of the body bones but keep scales (the head scale is set at build)"""
-    for pb in arm.pose.bones:
-        if pb.name.startswith('fg'): continue
-        pb.location = (0, 0, 0); pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0)
 
 def leg_length(arm):
     b = arm.data.bones
     return (b['thigh.L'].length + b['shin.L'].length) * arm.scale[0]
 
-def blend(spec, base, w):
-    """mix a mocap spec with a hand-made pose (w=1 keeps all of base for bones base names)"""
-    out = dict(spec)
-    for k, v in base.items():
-        if v[0] == 'aim' and k in spec and w < 1:
-            d = Vector(spec[k][1]).normalized().lerp(Vector(v[1]).normalized(), w); out[k] = ('aim', tuple(d))
-        else: out[k] = v
-    return out
+def reset_pose(arm):
+    for pb in arm.pose.bones:
+        if pb.name.startswith('fg'): continue
+        pb.location = (0, 0, 0); pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0)

@@ -39,6 +39,9 @@ def walkers(t):
         if w.get('case'):
             e,hs,off,R3=w['case']; bpy.context.view_layer.update()
             e.matrix_world=Matrix.Translation(fist_pt(w['arm'],hs)+off)@R3.to_4x4()
+            if os.environ.get('CASEDBG'):
+                bpy.context.view_layer.update(); lo,hi=bbox_objs([o for o in e.children_recursive if o.type=='MESH'] or [e])
+                print('CASEDBG',w['arm'].name,round(t,2),'fist',tuple(round(x,2) for x in fist_pt(w['arm'],hs)),'top',tuple(round(x,2) for x in ((lo+hi)/2).xy)+(round(hi.z,2),),flush=True)
 def fist_pt(arm, side):
     P_=arm.pose.bones; M_=arm.matrix_world; X=side.upper()
     if 'fg31.'+X not in P_: return M_@P_['hand.'+X].tail
@@ -123,7 +126,7 @@ if SHOT=='S01':
         _cl=[MC.Clip('07_04',0.3,3.7,cycle=True),MC.Clip('02_01',0.2,2.9,cycle=True),MC.Clip('07_04',0.3,3.7,cycle=True,mirror=True),MC.Clip('02_01',0.2,2.9,cycle=True,mirror=True)]
         for i,w in enumerate(WALK):
             c=_cl[i%4]; Pd=c.period/c.fps_in; off=random.uniform(0,Pd); L=MC.leg_length(w['arm'])
-            w['pose']=(lambda c,Pd,off: lambda p: c.at(p*Pd+off))(c,Pd,off); w['cyc']=w['v']*Pd
+            w['pose']=(lambda c,Pd,off: lambda p: c.at(p*Pd+off))(c,Pd,off); w['cyc']=max(0.8,c.stride(L))
             w['drop']=(lambda c,L,Pd,off: lambda p: c.drop(p*Pd+off,L))(c,L,Pd,off)
             repose(w['arm'],(w['x'],w['y'],w['z']),w['rz'],w['pose'](w['ph']))
     # FPV dive: frame f of 240 (10 s). Still = the frame asked
@@ -154,8 +157,10 @@ if SHOT=='S02':
     if MOC:
         import mocap as MC
         # real recorded walking (CMU motion capture): a man carrying a suitcase in his left hand, and a plain slow walk
-        CL={'L':[MC.Clip('70_01',2.6,6.0,cycle=True),MC.Clip('70_02',2.8,6.3,cycle=True)],
-            'R':[MC.Clip('70_01',2.6,6.0,cycle=True,mirror=True),MC.Clip('70_02',2.8,6.3,cycle=True,mirror=True)]}
+        # Mixamo "Walk With Briefcase" (Rajiv's download, case in the right hand) and CMU suitcase walks (left hand)
+        _wb=MC.Clip('walk_briefcase',src='mix',loop_all=True); _wbm=MC.Clip('walk_briefcase',src='mix',loop_all=True,mirror=True)
+        CL={'R':[_wb,_wb,MC.Clip('70_01',2.6,6.0,cycle=True,mirror=True)],
+            'L':[_wbm,_wbm,MC.Clip('70_01',2.6,6.0,cycle=True)]}
         SGC=MC.Clip('07_04',0.3,3.7,cycle=True)
         def mpose(c,off): 
             Pd=c.period/c.fps_in
@@ -164,7 +169,7 @@ if SHOT=='S02':
     for o in [o for o in bpy.data.objects if o.name.startswith('shade')]: rlib_bone_child(sg,o,'head')   # glasses travel with his head
     if MOC:
         fp,Pd=mpose(SGC,0.0); LLs=MC.leg_length(sg)
-        WALK.append(dict(arm=sg,x=head,y=-1.9,z=0.18,rz=90,mdir=90,ph=ph_,v=V2,cyc=V2*Pd,pose=fp,mc=True,drop=(lambda c,L,Pd: lambda p: c.drop(p*Pd,L))(SGC,LLs,Pd)))
+        WALK.append(dict(arm=sg,x=head,y=-1.9,z=0.18,rz=90,mdir=90,ph=ph_,v=V2,cyc=max(0.8,SGC.stride(LLs)),pose=fp,mc=True,drop=(lambda c,L,Pd: lambda p: c.drop(p*Pd,L))(SGC,LLs,Pd)))
         repose(sg,(head,-1.9,0.18),90,fp(ph_))
     else:
         WALK.append(dict(arm=sg,x=head,y=-1.9,z=0.18,rz=90,mdir=90,ph=ph_,v=V2,cyc=1.5,pose=lambda p: walk_pose(p)))
@@ -186,7 +191,7 @@ if SHOT=='S02':
             mk=(lambda kk,ak,hand,yaw,le,tw: lambda p: loose_pose(p,k=kk,arm_k=ak,case_hand=hand,yaw=yaw,lean=le,twist=tw))(kk,ak,hand,yaw,le,tw)
             rzr=90+R.uniform(-7,7)
             if MOC:
-                cl=CL[hand][n%2]; fp,Pd=mpose(cl,R.uniform(0,0.3)); mk=fp
+                cl=CL[hand][n%3]; fp,Pd=mpose(cl,R.uniform(0,0.3)); mk=fp
             a=recruit(n,grip={hand:CARRY_CURL}); place(a,(xx,y,0.18),rzr,mk(ph0)); pose_extra(a,pitch=pitch)
             e=carry(a,'briefcase_classic',hand,R.uniform(0.4,0.47))
             if MOC:
@@ -197,7 +202,7 @@ if SHOT=='S02':
             n+=1
             if MOC:
                 LLr=MC.leg_length(a)
-                WALK.append(dict(arm=a,x=xx,y=y,z=0.18,rz=rzr,mdir=90,ph=ph0,v=V2,cyc=V2*Pd,pose=mk,pitch=pitch,mc=True,case=CASE,drop=(lambda c,L,Pd: lambda p: c.drop(p*Pd,L))(cl,LLr,Pd)))
+                WALK.append(dict(arm=a,x=xx,y=y,z=0.18,rz=rzr,mdir=90,ph=ph0,v=V2,cyc=max(0.8,cl.stride(LLr)),pose=mk,pitch=pitch,mc=True,case=CASE,drop=(lambda c,L,Pd: lambda p: c.drop(p*Pd,L))(cl,LLr,Pd)))
             else:
                 WALK.append(dict(arm=a,x=xx,y=y,z=0.18,rz=rzr,mdir=90,ph=ph0,v=V2,cyc=1.2+0.5*kk,pose=mk,pitch=pitch))
         x-=R.uniform(0.7,1.9)
@@ -240,22 +245,45 @@ if SHOT=='S03':
     rB=recruit(3); place(rB,(1.6,5.05,0),0,{**FG.ARMS_DOWN,**reach_fwd('R',0.05)})
     g2=gun_in_fist(gB,'R')
     sbox('pillar',(0.6,0.6,3.6),(3.95,6.6,1.8),T('pillar','marble_01',1.0))
-    sbox('bracket',(0.5,0.35,0.04),(3.5,6.6,1.98),mat('brk',(0.05,0.05,0.05),0.4,metal=0.7))
-    crt=sf_model('crt_monitor',(3.4,6.6,2.0),rz=A.get('crtrz',-90),height=0.36)
-    glow=sbox('crtglow',(0.01,0.26,0.2),(3.21,6.6,2.18),mat('crtg',(0,0,0),1,emit=(0.55,0.75,0.65),estr=A.get('crtE',2.0)))
+    sbox('bracket',(0.5,0.35,0.04),(3.5,6.6,1.40),mat('brk',(0.05,0.05,0.05),0.4,metal=0.7))
+    crt=sf_model('crt_monitor',(3.4,6.6,1.42),rz=A.get('crtrz',-90),height=0.36)
+    glow=sbox('crtglow',(0.01,0.26,0.2),(3.21,6.6,1.60),mat('crtg',(0,0,0),1,emit=(0.55,0.75,0.65),estr=A.get('crtE',2.0)))
     def rC_pose(u):   # u 0: arm down, 1: hand on the monitor's switch
         up=Vector(A.get('rCu',(-0.25,-0.5,0.6))); fu=Vector(A.get('rCf',(-0.1,-0.7,0.7)))
         d0=Vector((-0.16,0.02,-1)); f0=Vector((-0.07,-0.05,-1)); e=ease(u)
         return {**FG.ARMS_DOWN,'uarm.R':('aim',tuple(d0.lerp(up,e))),'farm.R':('aim',tuple(f0.lerp(fu,e))),'neck':('rot',(1,0,0),-12*e)}
     rCx=A.get('rCx',2.9); rCrz=A.get('rCrz',90)
-    rC=recruit(1); rC['grip_r']=(0.2,0.25); place(rC,(rCx,6.55,0),rCrz,rC_pose(1.0))
+    import mocap as MC
+    BTN=MC.Clip('button_pushing',src='mix')     # Rajiv's Mixamo download: right hand pushes the switch, arm out at about 1.6 s
+    def rC_pose(u):   # u: scene seconds; the push starts at 5.5 s so the hand is on the switch as the screen dies at 7.5 s
+        return BTN.at(max(0.0,min(3.2,u-5.5)),loop=False)
+    SW=Vector((3.22,6.5,1.47))   # the monitor's power switch, low on its front
+    def push_w(u):
+        # how far into the recorded push he is (0 rest .. 1 arm out), read from his recorded forearm
+        y=-BTN.at(max(0.0,min(3.2,u-5.5)),loop=False)['farm.R'][1][1]
+        return max(0.0,min(1.0,(y-0.42)/0.28))
+    def reach_switch(arm,w):
+        # two-bone reach of the right arm to the switch, mixed in by w over the recorded push
+        if w<=0: return
+        bpy.context.view_layer.update(); M=arm.matrix_world; P_=arm.pose.bones
+        S=M@P_['uarm.R'].head; Lu=(M@P_['uarm.R'].tail-S).length; Lf=(M@P_['farm.R'].tail-M@P_['farm.R'].head).length
+        T=SW.copy(); d=(T-S).length; mx=0.97*(Lu+Lf)
+        if d>mx: T=S+(T-S).normalized()*mx; d=mx
+        a=(Lu*Lu+d*d-Lf*Lf)/(2*d); hh=math.sqrt(max(Lu*Lu-a*a,0.0)); dr=(T-S).normalized()
+        pole=Vector((0,0,-1)); pp=(pole-dr*pole.dot(dr)).normalized(); E=S+dr*a+pp*hh
+        Ri=M.to_3x3().normalized().inverted()
+        cur={k:(P_[k].tail-P_[k].head).normalized() for k in ('uarm.R','farm.R','hand.R')}
+        tgt={'uarm.R':(Ri@(E-S)).normalized(),'farm.R':(Ri@(T-E)).normalized(),'hand.R':(Ri@(T-E)).normalized()}
+        FG.MQ.pose(arm,{k:('aim',tuple(cur[k].lerp(tgt[k],w))) for k in ('uarm.R','farm.R','hand.R')})
+        if 'fg11.L' in arm.pose.bones: pose_fingers(arm,'r',0.2,0.25)
+    rC=recruit(1); rC['grip_r']=(0.2,0.25); place(rC,(rCx,6.55,0),rCrz,rC_pose(7.2)); reach_switch(rC,push_w(7.2))
     c=Vector(A.get('cam',(1.1,0.4,1.75))); tg=Vector(A.get('look',(1.34,4.39,1.46)))
     CAM=camera(tuple(c),tuple(tg),lens=A.get('lens',50),fstop=A.get('fstop',2.8),focus=A.get('focus',3.0))
-    gun_pt=bpy.data.objects['gunE'].matrix_world.translation.copy(); sw_pt=Vector((3.2,6.6,2.05))
+    gun_pt=bpy.data.objects['gunE'].matrix_world.translation.copy(); sw_pt=Vector((3.2,6.6,1.47))
     def upd03(t):
         # 12 s: slow push over the guard's shoulder; focus racks from the revolver to the switch;
         # the recruit reaches up (2-6.5 s) and the monitor goes dark at 7.5 s
-        repose(rC,(rCx,6.55,0),rCrz,rC_pose((t-2.0)/4.5))
+        repose(rC,(rCx,6.55,0),rCrz,rC_pose(t)); reach_switch(rC,push_w(t))
         k=ease(t/12.0); cc=c+(tg-c).normalized()*0.45*k
         r=ease((t-3.5)/3.0); fd=(1-r)*(gun_pt-cc).length+r*(sw_pt-cc).length
         cam_set(CAM,cc,tg+Vector((0.25*r,0.3*r,0.1*r)),focus=fd)
@@ -398,8 +426,8 @@ if SHOT=='S03':
     gp=gun_pt
     SUBS={'a':dict(dur=3.0,T0=0.5,k=0.1,c0=(_V(1.3,2.3,1.72),gp,50),c1=(_V(1.2,2.55,1.66),gp,55)),
           'b':dict(dur=3.0,T0=1.0,k=0.1,c0=(_V(1.45,3.0,1.15),gp,60),c1=(_V(1.4,3.45,1.12),gp,60)),
-          'c':dict(dur=3.0,T0=3.0,k=0.8,c0=(_V(3.9,5.2,1.72),_V(3.1,6.55,1.95),33),c1=(_V(3.8,5.4,1.74),_V(3.1,6.55,1.97),36)),
-          'd':dict(dur=3.0,T0=6.9,k=0.4,c0=(_V(2.2,5.85,2.1),_V(3.22,6.6,2.17),55),c1=(_V(2.45,6.05,2.1),_V(3.22,6.6,2.17),60))}
+          'c':dict(dur=3.0,T0=5.3,k=0.6,c0=(_V(2.75,4.85,1.62),_V(3.15,6.5,1.45),33),c1=(_V(2.85,5.15,1.6),_V(3.15,6.5,1.45),38)),
+          'd':dict(dur=3.0,T0=6.9,k=0.4,c0=(_V(2.2,5.85,1.55),_V(3.22,6.6,1.59),55),c1=(_V(2.45,6.05,1.55),_V(3.22,6.6,1.59),60))}
 if SHOT=='S04':
     SUBS={'a':dict(dur=3.5,T0=0,k=0.1,c0=(_V(-6.8,6.3,1.75),_V(-8.35,7.9,1.25),45),c1=(_V(-7.2,6.8,1.65),_V(-8.35,7.9,1.25),50)),
           'b':dict(dur=3.0,T0=0,k=0.1,c0=(_V(-6.5,3.9,1.55),_V(-8.2,4.9,1.2),35),c1=(_V(-6.5,5.6,1.55),_V(-8.2,6.6,1.2),35)),
