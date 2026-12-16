@@ -153,7 +153,10 @@ def counter(name,loc,L,rz=0,trays=True,cut=False):
             t=ch(sbox(name+'_tr%d'%i,(0.42,0.32,0.03),(xx,-0.05,0.955),vel,bevel=0.01))
             k='necklace_gold' if i%2==0 else 'necklace_bangle_01'
             e=sf_model(k,(0,0,0),length=0.3 if k=='necklace_gold' else 0.26)
-            e.parent=par; e.location=(xx,-0.05,0.972); e.rotation_euler=(0,0,math.radians(random.uniform(-10,10)))
+            # the models stand upright: lay each necklace flat on its velvet tray
+            e.rotation_euler=(math.radians(90),0,math.radians(random.uniform(-10,10))); bpy.context.view_layer.update()
+            lo_,hi_=bbox_objs([o for o in e.children_recursive if o.type=='MESH']); e.location.z-=lo_.z; bpy.context.view_layer.update()
+            e.parent=par; e.location=(xx,-0.05,0.972)
     # a strip light inside the case makes the gold glow
     l=bpy.data.lights.new(name+'_cl','AREA'); l.shape='RECTANGLE'; l.size=L-0.1; l.size_y=0.1; l.energy=40*L; l.color=(1.0,0.86,0.62)
     lo=bpy.data.objects.new(name+'_cl',l); link(lo); lo.parent=par; lo.location=(0,0.25,1.2); lo.rotation_euler=(math.radians(-20),0,0)

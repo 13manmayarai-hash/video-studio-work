@@ -2,7 +2,18 @@ import sys; sys.path.insert(0,'/home/user/raid/scenes')
 from sets import *
 A=args(); SHOT=A.get('shot','S01'); OUT=A.get('out','/home/user/raid/test/'+SHOT)
 os.environ['CALL_FULL']='1'
-s=reset(); s.cycles.samples=A.get('spp',16); s.render.resolution_percentage=int(A.get('res',0.5)*100)
+s=reset()
+if os.environ.get('RAID_GPU'):
+    # render on the GPU (Kaggle): OptiX where the card has it, CUDA otherwise
+    _pr=bpy.context.preferences.addons['cycles'].preferences
+    for _dt in ('OPTIX','CUDA'):
+        try:
+            _pr.compute_device_type=_dt; _pr.get_devices()
+            if any(d.type==_dt for d in _pr.devices): break
+        except Exception: pass
+    for d in _pr.devices: d.use=(d.type!='CPU')
+    s.cycles.device='GPU'; print('GPU devices:',[(d.name,d.type,d.use) for d in _pr.devices])
+s.cycles.samples=A.get('spp',16); s.render.resolution_percentage=int(A.get('res',0.5)*100)
 s.view_settings.look='AgX - Medium High Contrast'
 if A.get('expo') is not None: s.view_settings.exposure=A['expo']
 random.seed(7)
@@ -22,6 +33,7 @@ def walkers(t):
         d=w['v']*t; rz=math.radians(w['mdir'])
         loc=(w['x']+math.sin(rz)*d, w['y']-math.cos(rz)*d, w['z'])
         ph=w['ph']+d/w['cyc']
+        if w.get('drop'): loc=(loc[0],loc[1],loc[2]-w['drop'](ph))
         P=w['pose'](ph); repose(w['arm'],loc,w['rz'],P)
         if w.get('pitch'): pose_extra(w['arm'],pitch=w['pitch'])
 def stick(obj_names, arm):
@@ -97,6 +109,15 @@ if SHOT=='S01':
         elif k==1: c=[(0.42,0.03,0.05),(0.1,0.3,0.26),(0.55,0.35,0.05)][i%3]; a=person(nm,'dress',top=c,bottom=c); place(a,(x,y,0.18),rzw,walk_pose(ph0,k=0.5)); saree(a,c); kk=0.5
         else: a=person(nm,'safari',top=(0.5,0.46,0.38),bottom=(0.5,0.46,0.38)); place(a,(x,y,0.18),rzw,walk_pose(ph0)); kk=1.0
         WALK.append(dict(arm=a,x=x,y=y,z=0.18,rz=rzw,mdir=rzw,ph=ph0,v=0.8 if kk<1 else random.uniform(1.0,1.3),cyc=1.0 if kk<1 else 1.45,pose=(lambda kk: lambda p: walk_pose(p,k=kk))(kk)))
+    if A.get('mocap',1):
+        # recorded walks (CMU motion capture) for the people on the pavement
+        import mocap as MC
+        _cl=[MC.Clip('07_04',0.3,3.7,cycle=True),MC.Clip('02_01',0.2,2.9,cycle=True),MC.Clip('07_04',0.3,3.7,cycle=True,mirror=True),MC.Clip('02_01',0.2,2.9,cycle=True,mirror=True)]
+        for i,w in enumerate(WALK):
+            c=_cl[i%4]; Pd=c.period/c.fps_in; off=random.uniform(0,Pd); L=MC.leg_length(w['arm'])
+            w['pose']=(lambda c,Pd,off: lambda p: c.at(p*Pd+off))(c,Pd,off); w['cyc']=w['v']*Pd
+            w['drop']=(lambda c,L,Pd,off: lambda p: c.drop(p*Pd+off,L))(c,L,Pd,off)
+            repose(w['arm'],(w['x'],w['y'],w['z']),w['rz'],w['pose'](w['ph']))
     # FPV dive: frame f of 240 (10 s). Still = the frame asked
     p0=Vector((-48,-12,3.7)); p1=Vector(A.get('p1',(-30,-8.5,2.2))); p2=Vector(A.get('p2',(-17.5,-3.5,1.35)))
     door=Vector(A.get('door',(-12.8,-4.8,1.15)))
@@ -121,9 +142,24 @@ if SHOT=='S02':
     # Not a march: each has his own stride, swing, spacing, heading, case hand and head turn (Rajiv's note)
     # the group walks +x at V2 m/s for the 10 s shot; the still (t=0) shows where they start
     R=random.Random(A.get('seed',27)); head=A.get('headx',-9.5); ph_=A.get('phase',0.25); V2=A.get('v2',1.0)
+    MOC=A.get('mocap',1)
+    if MOC:
+        import mocap as MC
+        # real recorded walking (CMU motion capture): a man carrying a suitcase in his left hand, and a plain slow walk
+        CL={'L':[MC.Clip('70_01',2.6,6.0,cycle=True),MC.Clip('70_02',2.8,6.3,cycle=True)],
+            'R':[MC.Clip('70_01',2.6,6.0,cycle=True,mirror=True),MC.Clip('70_02',2.8,6.3,cycle=True,mirror=True)]}
+        SGC=MC.Clip('07_04',0.3,3.7,cycle=True)
+        def mpose(c,off): 
+            Pd=c.period/c.fps_in
+            return (lambda p: c.at(p*Pd+off)), Pd
     sg=singh(); place(sg,(head,-1.9,0.18),90,walk_pose(ph_)); shades_real(sg)
     for o in [o for o in bpy.data.objects if o.name.startswith('shade')]: rlib_bone_child(sg,o,'head')   # glasses travel with his head
-    WALK.append(dict(arm=sg,x=head,y=-1.9,z=0.18,rz=90,mdir=90,ph=ph_,v=V2,cyc=1.5,pose=lambda p: walk_pose(p)))
+    if MOC:
+        fp,Pd=mpose(SGC,0.0); LLs=MC.leg_length(sg)
+        WALK.append(dict(arm=sg,x=head,y=-1.9,z=0.18,rz=90,mdir=90,ph=ph_,v=V2,cyc=V2*Pd,pose=fp,mc=True,drop=(lambda c,L,Pd: lambda p: c.drop(p*Pd,L))(SGC,LLs,Pd)))
+        repose(sg,(head,-1.9,0.18),90,fp(ph_))
+    else:
+        WALK.append(dict(arm=sg,x=head,y=-1.9,z=0.18,rz=90,mdir=90,ph=ph_,v=V2,cyc=1.5,pose=lambda p: walk_pose(p)))
     x=head-1.35; n=0; prev_y=None
     while n<27:
         grp=R.choice((1,2,2,2,3)) if n<25 else 27-n          # walking alone, in twos or in threes
@@ -141,9 +177,18 @@ if SHOT=='S02':
             ph0=R.random(); kk=R.uniform(0.6,1.05); ak=R.uniform(0.5,1.1); le=R.uniform(-2,5); tw=R.uniform(-6,6)
             mk=(lambda kk,ak,hand,yaw,le,tw: lambda p: loose_pose(p,k=kk,arm_k=ak,case_hand=hand,yaw=yaw,lean=le,twist=tw))(kk,ak,hand,yaw,le,tw)
             rzr=90+R.uniform(-7,7)
+            if MOC:
+                cl=CL[hand][n%2]; fp,Pd=mpose(cl,R.uniform(0,0.3)); mk=fp
             a=recruit(n,grip={hand:CARRY_CURL}); place(a,(xx,y,0.18),rzr,mk(ph0)); pose_extra(a,pitch=pitch)
-            e=carry(a,'briefcase_classic',hand,R.uniform(0.4,0.47)); stick([e.name],a); n+=1
-            WALK.append(dict(arm=a,x=xx,y=y,z=0.18,rz=rzr,mdir=90,ph=ph0,v=V2,cyc=1.2+0.5*kk,pose=mk,pitch=pitch))
+            e=carry(a,'briefcase_classic',hand,R.uniform(0.4,0.47))
+            if MOC: rlib_bone_child(a,e,'hand.'+hand)      # the case swings with the hand
+            else: stick([e.name],a)
+            n+=1
+            if MOC:
+                LLr=MC.leg_length(a)
+                WALK.append(dict(arm=a,x=xx,y=y,z=0.18,rz=rzr,mdir=90,ph=ph0,v=V2,cyc=V2*Pd,pose=mk,pitch=pitch,mc=True,drop=(lambda c,L,Pd: lambda p: c.drop(p*Pd,L))(cl,LLr,Pd)))
+            else:
+                WALK.append(dict(arm=a,x=xx,y=y,z=0.18,rz=rzr,mdir=90,ph=ph0,v=V2,cyc=1.2+0.5*kk,pose=mk,pitch=pitch))
         x-=R.uniform(0.7,1.9)
     # memory: figures far down the column need no subdivision
     for o in bpy.data.objects:
@@ -177,12 +222,12 @@ if SHOT=='S03':
     # OTS behind guard A's khaki shoulder, 50mm, cool fluorescent light
     world((0.55,0.6,0.65),0.35); A_INT[0]=A.get('chandW',0); A_INT[1]=A.get('fluoW',900)
     showroom(cut=False)
-    gA=guard('gA'); place(gA,(0.55,3.0,0),180,{**FG.ARMS_DOWN,**reach_fwd('R'),'neck':('rot',(1,0,0),8)}); turban2(gA)
+    gA=guard('gA'); gA['grip_r']=(1.25,0.85); place(gA,(0.55,3.0,0),180,{**FG.ARMS_DOWN,**reach_fwd('R'),'neck':('rot',(1,0,0),8)}); turban2(gA)
     rA=recruit(0); place(rA,(0.45,3.85,0),0,{**FG.ARMS_DOWN,**reach_fwd('R',0.05),'neck':('rot',(1,0,0),10)})
-    g1=gun_in_hand(gA,'R'); holster(g1)
-    gB=guard('gB'); place(gB,(1.7,4.2,0),180,{**FG.ARMS_DOWN,**reach_fwd('R')}); turban2(gB)
+    g1=gun_in_fist(gA,'R')
+    gB=guard('gB'); gB['grip_r']=(1.25,0.85); place(gB,(1.7,4.2,0),180,{**FG.ARMS_DOWN,**reach_fwd('R')}); turban2(gB)
     rB=recruit(3); place(rB,(1.6,5.05,0),0,{**FG.ARMS_DOWN,**reach_fwd('R',0.05)})
-    g2=gun_in_hand(gB,'R'); holster(g2)
+    g2=gun_in_fist(gB,'R')
     sbox('pillar',(0.6,0.6,3.6),(3.95,6.6,1.8),T('pillar','marble_01',1.0))
     sbox('bracket',(0.5,0.35,0.04),(3.5,6.6,1.98),mat('brk',(0.05,0.05,0.05),0.4,metal=0.7))
     crt=sf_model('crt_monitor',(3.4,6.6,2.0),rz=A.get('crtrz',-90),height=0.36)
@@ -192,10 +237,10 @@ if SHOT=='S03':
         d0=Vector((-0.16,0.02,-1)); f0=Vector((-0.07,-0.05,-1)); e=ease(u)
         return {**FG.ARMS_DOWN,'uarm.R':('aim',tuple(d0.lerp(up,e))),'farm.R':('aim',tuple(f0.lerp(fu,e))),'neck':('rot',(1,0,0),-12*e)}
     rCx=A.get('rCx',2.9); rCrz=A.get('rCrz',90)
-    rC=recruit(1); place(rC,(rCx,6.55,0),rCrz,rC_pose(1.0))
+    rC=recruit(1); rC['grip_r']=(0.2,0.25); place(rC,(rCx,6.55,0),rCrz,rC_pose(1.0))
     c=Vector(A.get('cam',(1.1,0.4,1.75))); tg=Vector(A.get('look',(1.34,4.39,1.46)))
     CAM=camera(tuple(c),tuple(tg),lens=A.get('lens',50),fstop=A.get('fstop',2.8),focus=A.get('focus',3.0))
-    gun_pt=hand_pos(gA,'R'); sw_pt=Vector((3.2,6.6,2.05))
+    gun_pt=bpy.data.objects['gunE'].matrix_world.translation.copy(); sw_pt=Vector((3.2,6.6,2.05))
     def upd03(t):
         # 12 s: slow push over the guard's shoulder; focus racks from the revolver to the switch;
         # the recruit reaches up (2-6.5 s) and the monitor goes dark at 7.5 s
@@ -227,7 +272,7 @@ if SHOT=='S04':
     for (x,y) in ((-8.6,2.0),(8.6,2.0),(-8.6,14.2),(8.6,14.2),(-4.9,7.7),(4.9,7.7),(-0.3,7.7),(0.3,7.7)):
         ph_fit('brass_vase_01' if x<0 else 'brass_vase_02',(x,y,0),height=0.55)
     for sx in (-1,1): ph_fit('carved_wooden_elephant',(sx*2.0,1.0,0),height=0.75,rz=180)
-    ph_fit('Chandelier_03',(0,8.0,1.35),height=1.0)
+    CH3=ph_fit('Chandelier_03',(0,8.0,1.35),height=1.0)
     point('grand',A.get('grandW',180),(1.0,0.82,0.58),(0,8.0,1.6),r=0.3)
     P=[]
     for i in range(5): P.append(((-7.75,3.5+i*2.2),-90,'lean'))
@@ -242,7 +287,7 @@ if SHOT=='S04':
             place(a,(x,y,0),rz,lean())
             fwd=Vector((math.sin(math.radians(rz)),-math.cos(math.radians(rz)),0))
             # an open briefcase on the glass top in front of him, being packed with gold
-            open_case(Vector((x,y,1.235))+fwd*0.62,rz=math.degrees(math.atan2(fwd.y,fwd.x))+90+180,name='oc%d'%k)
+            open_case(Vector((x,y,1.235))+fwd*0.62,rz=math.degrees(math.atan2(fwd.y,fwd.x))+90+180,name='oc%d'%k,gold=True)
         elif kind=='guard': place(a,(x,y,0),rz,{**FG.ARMS_DOWN,'uarm.L':('aim',(0.3,0.25,-0.9)),'farm.L':('aim',(-0.4,0.3,-0.3)),'uarm.R':('aim',(-0.3,0.25,-0.9)),'farm.R':('aim',(0.4,0.3,-0.3))})
         else: place(a,(x,y,0),rz,walk_pose(0.25,case_hand='R')); carry(a,'briefcase_classic','R',0.44)
     sg=singh(); place(sg,(0,7.7,0),180,{**FG.ARMS_DOWN,'uarm.L':('aim',(0.3,0.3,-0.9)),'farm.L':('aim',(-0.45,0.35,-0.2)),'uarm.R':('aim',(-0.3,0.3,-0.9)),'farm.R':('aim',(0.45,0.35,-0.2))}); shades_real(sg)
@@ -272,7 +317,9 @@ if SHOT=='S05':
         for o in [o for o in bpy.data.objects if o.name.startswith('singh') or o.name.startswith('shade')]: o.hide_render=True
     # Singh dissolves into smoke from the head down
     thr=A.get('dissolve',1.15); DIS=[]
-    for nm in sg['parts']+['singh_head']+[o.name for o in bpy.data.objects if o.name.startswith('shade')]:
+    bpy.context.scene.cycles.transparent_max_bounces=64   # many cloth layers: too few bounces showed as black cut-outs
+    _dn=set(sg['parts']+['singh_head']+[o.name for o in bpy.data.objects if o.name.startswith('shade') or o.name.startswith('singh')]+[o.name for o in sg.children_recursive])
+    for nm in sorted(_dn):
         o=bpy.data.objects.get(nm)
         if not o or o.type!='MESH': continue
         for si,m0 in enumerate(o.data.materials):
@@ -321,6 +368,66 @@ if SHOT=='S05':
             lk=Vector((x,0,1.32 if not endshot else 1.0))
             cam_set(CAM,cc,lk,lens=85,fstop=2.8,focus=(cc-Vector((x,0,1.32))).length)
     UPD.append(upd05)
+# ---- 16 Dec: Rajiv's shot rules: no far-away shots; close/medium frames with slow camera moves (push-in, side slide);
+# long scenes cut into short angles; the action plays in slow motion. Each sub-shot: duration, scene time at its start (T0),
+# slow-motion rate (k: scene seconds per real second), camera start/end (position, look-at, lens).
+def _V(*a): return Vector(a)
+SUBS={}
+if SHOT=='S01':
+    SUBS={'a':dict(dur=3.5,T0=4.0,k=0.15,c0=(_V(-14.6,-3.5,1.55),_V(-10.4,-5.7,1.55),35),c1=(_V(-13.7,-3.9,1.5),_V(-10.4,-5.7,1.55),40)),
+          'b':dict(dur=3.0,T0=5.0,k=0.15,c0=(_V(-7.0,-4.25,1.5),_V(-5.2,-1.2,1.35),32),c1=(_V(-5.6,-4.25,1.5),_V(-3.8,-1.2,1.35),32)),
+          'c':dict(dur=3.5,T0=6.0,k=0.15,c0=(_V(-7.0,-2.6,1.6),_V(-11.0,-5.2,1.5),32),c1=(_V(-7.8,-3.0,1.55),_V(-11.0,-5.2,1.5),40))}
+if SHOT=='S02':
+    def _hx(tm): return head+V2*tm
+    SUBS={'a':dict(dur=3.5,T0=3.0,k=0.15,rel=True,c0=(_V(-3.6,-4.4,0.35),_V(-3.6,-2.0,0.42),45),c1=(_V(-2.9,-4.4,0.35),_V(-2.9,-2.0,0.42),45)),
+          'b':dict(dur=3.0,T0=3.5,k=0.15,rel=True,c0=(_V(1.7,-3.3,1.66),_V(0.0,-1.9,1.62),50),c1=(_V(1.35,-3.0,1.66),_V(0.0,-1.9,1.63),55)),
+          'm2':dict(dur=1.6,T0=6.0,k=0.15,rel=True,c0=(_V(0.9,-3.4,1.65),_V(0.0,-1.9,1.68),62),c1=(_V(0.75,-3.2,1.66),_V(0.0,-1.9,1.7),68)),
+          'c':dict(dur=3.5,T0=4.0,k=0.15,rel=True,c0=(_V(-3.6,-4.7,1.45),_V(-3.6,-1.9,1.3),45),c1=(_V(-2.6,-4.7,1.45),_V(-2.6,-1.9,1.3),45))}
+if SHOT=='S03':
+    gp=gun_pt
+    SUBS={'a':dict(dur=3.0,T0=0.5,k=0.1,c0=(_V(1.3,2.3,1.72),gp,50),c1=(_V(1.2,2.55,1.66),gp,55)),
+          'b':dict(dur=3.0,T0=1.0,k=0.1,c0=(_V(1.45,3.0,1.15),gp,60),c1=(_V(1.4,3.45,1.12),gp,60)),
+          'c':dict(dur=3.0,T0=3.0,k=0.8,c0=(_V(3.85,5.25,1.65),_V(3.05,6.5,1.7),35),c1=(_V(3.75,5.45,1.68),_V(3.05,6.5,1.72),38)),
+          'd':dict(dur=3.0,T0=6.9,k=0.4,c0=(_V(2.2,5.85,2.1),_V(3.22,6.6,2.17),55),c1=(_V(2.45,6.05,2.1),_V(3.22,6.6,2.17),60))}
+if SHOT=='S04':
+    SUBS={'a':dict(dur=3.5,T0=0,k=0.1,c0=(_V(-6.8,6.3,1.75),_V(-8.35,7.9,1.25),45),c1=(_V(-7.2,6.8,1.65),_V(-8.35,7.9,1.25),50)),
+          'b':dict(dur=3.0,T0=0,k=0.1,c0=(_V(-6.5,3.9,1.55),_V(-8.2,4.9,1.2),35),c1=(_V(-6.5,5.6,1.55),_V(-8.2,6.6,1.2),35)),
+          'm1':dict(dur=1.6,T0=0,k=0.1,c0=(_V(-7.55,7.35,1.62),_V(-8.37,7.9,1.25),60),c1=(_V(-7.7,7.5,1.55),_V(-8.37,7.9,1.25),70)),
+          'c':dict(dur=3.5,T0=0,k=0.1,hideobj=True,c0=(_V(1.0,9.7,1.6),_V(0.0,7.7,1.5),50),c1=(_V(0.7,9.2,1.58),_V(0.0,7.7,1.5),55))}
+if SHOT=='S05':
+    SUBS={'a':dict(dur=2.0,T0=0.2,k=0.2,c0=(_V(XS[14]-0.3,-2.7,1.45),_V(XS[14]-0.3,0,1.3),40),c1=(_V(XS[14]+0.9,-2.7,1.45),_V(XS[14]+0.9,0,1.3),40)),
+          'b':dict(dur=2.0,T0=0.6,k=0.2,c0=(_V(XS[18]+0.45,-2.5,1.6),_V(XS[18],0,1.55),60),c1=(_V(XS[18]+0.3,-2.1,1.6),_V(XS[18],0,1.55),65)),
+          'c':dict(dur=2.5,T0=1.2,k=0.9,c0=(_V(xs+0.9,-3.3,1.6),_V(xs,0,1.4),50),c1=(_V(xs+0.6,-2.9,1.6),_V(xs,0,1.4),55)),
+          'm3':dict(dur=1.6,T0=1.4,k=1.0,c0=(_V(xs+0.7,-3.0,1.6),_V(xs,0,1.45),55),c1=(_V(xs+0.55,-2.75,1.6),_V(xs,0,1.45),60)),
+          'm4':dict(dur=1.6,T0=0.4,k=0.1,c0=(_V(XS[16]+0.35,-1.25,1.38),_V(XS[16]+0.08,0,1.3),70),c1=(_V(XS[16]+0.3,-1.05,1.36),_V(XS[16]+0.08,0,1.3),80)),
+          'm5':dict(dur=1.6,T0=7.0,k=0.2,c0=(_V(xs-0.9,-3.6,1.5),_V(xs-0.6,0,1.2),35),c1=(_V(xs-0.8,-3.2,1.48),_V(xs-0.6,0,1.2),40)),
+          'd':dict(dur=1.5,T0=7.0,k=0.2,c0=(_V(xs+1.2,-3.4,1.5),_V(xs-0.4,0,1.25),35),c1=(_V(xs+1.0,-3.0,1.48),_V(xs-0.4,0,1.25),40))}
+def sub_update(S, t):
+    tm=S['T0']+S['k']*t
+    if S.get('hideobj'):
+        for o in [CH3]+list(CH3.children_recursive): o.visible_camera=False   # keep its light, hide it from the lens
+    for u in UPD: u(tm)
+    e=ease(t/S['dur']); off=Vector((0,0,0))
+    if S.get('rel'): off=Vector((_hx(tm),0,0))
+    (p0,l0,f0),(p1,l1,f1)=S['c0'],S['c1']
+    cc=p0.lerp(p1,e)+off; lk=l0.lerp(l1,e)+off
+    cam_set(CAM,cc,lk,lens=f0+(f1-f0)*e,fstop=A.get('fstop',2.8),focus=(lk-cc).length)
+if A.get('sub'):
+    S=SUBS[A['sub']]; os.makedirs(OUT,exist_ok=True)
+    fr=A.get('frames',[0])
+    for f in fr:
+        sub_update(S,f/FPS); bpy.context.view_layer.update()
+        s.render.filepath=os.path.join(OUT,'%s%s_%04d.png'%(SHOT,A['sub'],f)); bpy.ops.render.render(write_still=True)
+        print('frame',SHOT+A['sub'],f,flush=True)
+    print('DONE',OUT,flush=True); sys.exit(0) if not A.get('stills_all') else None
+if A.get('stills_all'):
+    os.makedirs(OUT,exist_ok=True)
+    for k_,S in SUBS.items():
+        for tt in A.get('times',[0.0,1.0]):
+            sub_update(S,tt*S['dur']); bpy.context.view_layer.update()
+            s.render.filepath=os.path.join(OUT,'%s%s_%s.png'%(SHOT,k_,'end' if tt>0.5 else 'start')); bpy.ops.render.render(write_still=True)
+            print('still',SHOT+k_,tt,flush=True)
+    print('DONE',OUT,flush=True); sys.exit(0)
 if A.get('frames') is not None:
     os.makedirs(OUT,exist_ok=True)
     for f in A['frames']:

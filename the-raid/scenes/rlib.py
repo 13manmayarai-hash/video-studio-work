@@ -298,7 +298,7 @@ def badge(arm, card_col=(0.95,0.94,0.9)):
 A_LID=115
 A_BF=0.19
 A_BDZ=-0.05; A_BSIDE=0.025; A_BFY=0.012   # Rajiv: badge a bit away, lower toward the shirt pocket line
-def open_case(loc, rz=0.0, tilt=0.0, name='ocase', lid=None, sc=1.0):
+def open_case(loc, rz=0.0, tilt=0.0, name='ocase', lid=None, sc=1.0, gold=False):
     """open brown leather case made in code: hollow base and lid with real leather walls, lined inside,
     brass latches and hinge. sc scales it (0.75 = smaller hand-held box)"""
     lea=bpy.data.materials.get('case_lea') or mat('case_lea',(0.16,0.07,0.025),0.45)
@@ -326,6 +326,13 @@ def open_case(loc, rz=0.0, tilt=0.0, name='ocase', lid=None, sc=1.0):
     for sx in (-1,1):
         ch(sbox(name+'_latch%d'%sx,(0.03,0.008,0.022),(sx*0.12,-Dp/2-0.004,Hb-0.012),br))
         ch(sbox(name+'_hinge%d'%sx,(0.05,0.01,0.012),(sx*0.13,Dp/2+0.003,Hb),br))
+    if gold:
+        # gold necklaces lying in the case (Rajiv: the montage shot needs gold in the open case)
+        for j,(gx,gy,gk,gr) in enumerate(((-0.1,0.05,'necklace_gold',15),(0.09,0.06,'necklace_bangle_01',-25),(0.02,-0.08,'necklace_gold',100))):
+            e=sf_model(gk,(0,0,0),length=0.17 if gk=='necklace_gold' else 0.14)
+            e.rotation_euler=(math.radians(90),0,math.radians(gr)); bpy.context.view_layer.update()
+            lo_,hi_=bbox_objs([o for o in e.children_recursive if o.type=='MESH']); e.location.z-=lo_.z; bpy.context.view_layer.update()
+            e.parent=par; e.location=(gx,gy,t+0.007+0.004*j)
     par.scale=(sc,sc,sc)
     par.location=loc; par.rotation_euler=(math.radians(tilt),0,math.radians(rz)); bpy.context.view_layer.update()
     return par
@@ -343,7 +350,12 @@ def holster(gun):
     off=(sz[ax]/2-L/2)*(1 if barrel_hi else -1)
     c[ax]+=off
     size=[0,0,sz.z*0.6]; size[ax]=L; size[1-ax]=max(sz[1-ax]*1.15,0.035)
-    h=sbox('holster',tuple(size),tuple(c),mat('holster',(0.24,0.12,0.05),0.55),bevel=0.006)
+    h=sbox('holster',tuple(size),tuple(c),mat('holster',(0.11,0.05,0.022),0.5),bevel=0.008)
+    # taper toward the muzzle end so it reads as a leather holster, not a block
+    sgn=1 if barrel_hi else -1
+    for v in h.data.vertices:
+        if v.co[ax]*sgn>0: v.co.z=v.co.z*0.55-0.2; v.co[1-ax]*=0.75
+    h.modifiers['b'].segments=3
     return h
 # ---- 15 Dec v3: faces (Rajiv: mannequins get jaw, ears, forehead, no eyes or nose; main characters get a real face and skin)
 MHD=os.environ.get('MHDATA','/home/user/mhdata/x/usr/share/makehuman/data')
@@ -724,3 +736,30 @@ def carry(arm, model='briefcase_classic', side='R', size=0.44):
         e.location.x+=g.x-cx; e.location.y+=g.y-cy; e.location.z+=(g.z+0.012)-hi.z
         bpy.context.view_layer.update()
     return e
+
+# ---- 16 Dec: a guard's revolver held in his closed hand by the leather holster, grip sticking out (close shots show the hand)
+def gun_in_fist(arm, side='R'):
+    from mathutils import Matrix as _M
+    e=sf_model('revolver_38',(0,0,0),length=0.2); h=holster(e)
+    bpy.context.view_layer.update()
+    ms=[o for o in e.children_recursive if o.type=='MESH']
+    lo,hi=bbox_objs(ms); sz=hi-lo; gc=(lo+hi)/2
+    u=Vector((1,0,0)) if sz.x>sz.y else Vector((0,1,0))
+    hc=h.matrix_world.translation.copy()
+    if (hc-gc).dot(u)<0: u=-u                      # u points from the grip toward the barrel
+    u=-u   # grip end toward the index finger: the grip sticks up out of the fist
+    P_=arm.pose.bones; M_=arm.matrix_world; X=side.upper()
+    pts=[M_@P_['fg31.'+X].head,M_@P_['fg32.'+X].head,M_@P_['fg33.'+X].head,M_@P_['fg33.'+X].tail]
+    g=sum(pts,Vector((0,0,0)))/4
+    fwd=((M_@P_['hand.'+X].tail)-(M_@P_['hand.'+X].head)).normalized()
+    pb=P_['hand.'+X]; Rh=(pb.matrix.to_3x3()@arm.data.bones['hand.'+X].matrix_local.to_3x3().inverted())
+    ax=(M_.to_3x3()@Rh@_finger_axes()[(side.lower(),3)]).normalized()
+    z=Vector((0,0,1)); d=(-fwd-ax*(-fwd).dot(ax)).normalized()
+    Bs=_M((u,z,u.cross(z))).transposed(); Bd=_M((ax,d,ax.cross(d))).transposed()
+    R=(Bd@Bs.inverted()).to_4x4()
+    E=bpy.data.objects.new('gunE',None); link(E)
+    for o in (e,h):
+        mw=o.matrix_world.copy(); o.parent=E; o.matrix_parent_inverse=_M.Identity(4); o.matrix_world=mw
+    E.matrix_world=_M.Translation(g)@R@_M.Translation(-hc)
+    bpy.context.view_layer.update()
+    return E

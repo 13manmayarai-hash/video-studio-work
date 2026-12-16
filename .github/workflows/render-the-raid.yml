@@ -65,7 +65,7 @@ jobs:
           cp the-raid/call_overrides/*.py /home/user/call/scenes/
           cp the-call/fonts/*.ttf /home/user/fonts/
           cp the-call/amb/hindustan_ambassador.glb /home/user/dl/amb/
-          cp -r the-raid/scenes the-raid/assets /home/user/raid/
+          cp -r the-raid/scenes the-raid/assets the-raid/mocap /home/user/raid/
           ln -sfn "$GITHUB_WORKSPACE" /home/user/video-studio-work
       - name: Render ${{ matrix.job.id }}
         env:
