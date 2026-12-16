@@ -169,11 +169,11 @@ if SHOT=='S02':
         # Mixamo "Walk With Briefcase" (Rajiv's download, case in the right hand) and CMU suitcase walks (left hand)
         _wb=MC.Clip('walk_briefcase',src='mix',loop_all=True); _wbm=MC.Clip('walk_briefcase',src='mix',loop_all=True,mirror=True)
         CL={'R':[_wb,_wb,_wb],'L':[_wbm,_wbm,_wbm]}   # the CMU suitcase walk leaned forward and drooped the head
-        SGC=MC.Clip('07_04',0.3,3.7,cycle=True)
+        SGC=MC.Clip('07_04',0.3,3.7,cycle=True,neck=4)
         def mpose(c,off): 
             Pd=c.period/c.fps_in
             return (lambda p: c.at(p*Pd+off)), Pd
-    sg=singh(); place(sg,(head,-1.9,0.18),90,walk_pose(ph_)); shades_real(sg)
+    sg=singh(); place(sg,(head,-1.9,0.18),90,walk_pose(ph_)); shades_real(sg); add_moustache(sg)
     for o in [o for o in bpy.data.objects if o.name.startswith('shade')]: rlib_bone_child(sg,o,'head')   # glasses travel with his head
     if MOC:
         fp,Pd=mpose(SGC,0.0); LLs=MC.leg_length(sg)
@@ -261,12 +261,12 @@ if SHOT=='S03':
         up=Vector(A.get('rCu',(-0.25,-0.5,0.6))); fu=Vector(A.get('rCf',(-0.1,-0.7,0.7)))
         d0=Vector((-0.16,0.02,-1)); f0=Vector((-0.07,-0.05,-1)); e=ease(u)
         return {**FG.ARMS_DOWN,'uarm.R':('aim',tuple(d0.lerp(up,e))),'farm.R':('aim',tuple(f0.lerp(fu,e))),'neck':('rot',(1,0,0),-12*e)}
-    rCx=A.get('rCx',2.9); rCrz=A.get('rCrz',90)
+    rCx=A.get('rCx',2.5); rCrz=A.get('rCrz',90)
     import mocap as MC
     BTN=MC.Clip('button_pushing',src='mix')     # Rajiv's Mixamo download: right hand pushes the switch, arm out at about 1.6 s
     def rC_pose(u):   # u: scene seconds; the push starts at 5.5 s so the hand is on the switch as the screen dies at 7.5 s
         return BTN.at(max(0.0,min(3.2,u-5.5)),loop=False)
-    SW=Vector((3.22,6.5,1.47))   # the monitor's power switch, low on its front
+    SW=Vector((3.13,6.5,1.45))   # wrist target: fingertips land on the switch at the monitor's front (x 3.21), not inside it
     def push_w(u):
         # how far into the recorded push he is (0 rest .. 1 arm out), read from his recorded forearm
         y=-BTN.at(max(0.0,min(3.2,u-5.5)),loop=False)['farm.R'][1][1]
@@ -338,7 +338,7 @@ if SHOT=='S04':
             open_case(Vector((x,y,1.235))+fwd*0.62,rz=math.degrees(math.atan2(fwd.y,fwd.x))+90+180,name='oc%d'%k,gold=True)
         elif kind=='guard': place(a,(x,y,0),rz,{**FG.ARMS_DOWN,'uarm.L':('aim',(0.3,0.25,-0.9)),'farm.L':('aim',(-0.4,0.3,-0.3)),'uarm.R':('aim',(-0.3,0.25,-0.9)),'farm.R':('aim',(0.4,0.3,-0.3))})
         else: place(a,(x,y,0),rz,walk_pose(0.25,case_hand='R')); carry(a,'briefcase_classic','R',0.44)
-    sg=singh(); place(sg,(0,7.7,0),180,{**FG.ARMS_DOWN,'uarm.L':('aim',(0.3,0.3,-0.9)),'farm.L':('aim',(-0.45,0.35,-0.2)),'uarm.R':('aim',(-0.3,0.3,-0.9)),'farm.R':('aim',(0.45,0.35,-0.2))}); shades_real(sg)
+    sg=singh(); place(sg,(0,7.7,0),180,{**FG.ARMS_DOWN,'uarm.L':('aim',(0.3,0.3,-0.9)),'farm.L':('aim',(-0.45,0.35,-0.2)),'uarm.R':('aim',(-0.3,0.3,-0.9)),'farm.R':('aim',(0.45,0.35,-0.2))}); shades_real(sg); add_moustache(sg)
     ang=math.radians(A.get('orbit',-38)); R=A.get('R',21); el=A.get('el',17)
     c=Vector((R*math.sin(ang),8-R*math.cos(ang),el)); CAM=camera(tuple(c),(0,7.6,0),lens=35,fstop=8,focus=(c-Vector((0,8,0))).length)
     def upd04(t):
@@ -360,7 +360,7 @@ if SHOT=='S05':
             'hand.L':('aim',(-0.05,-1,-0.1)),'hand.R':('aim',(0.05,-1,-0.1))}
         a=recruit(i,grip={'L':BOX_CURL,'R':BOX_CURL}); place(a,(x,0,0),0,HP); badge(a)
         h=hand_pos(a,'R'); hl=hand_pos(a,'L'); open_case(((h.x+hl.x)/2,(h.y+hl.y)/2-0.06,(h.z+hl.z)/2+0.012),0,name='oc%d'%i,lid=100,sc=0.72)
-    sg=singh(); xs=sp_*(Nn-1)/2-0.8+sp_*1.6; place(sg,(xs,0,0),0,FG.ARMS_DOWN); shades_real(sg)
+    sg=singh(); xs=sp_*(Nn-1)/2-0.8+sp_*1.6; place(sg,(xs,0,0),0,FG.ARMS_DOWN); shades_real(sg); add_moustache(sg)
     if A.get('gone'):
         for o in [o for o in bpy.data.objects if o.name.startswith('singh') or o.name.startswith('shade')]: o.hide_render=True
     # Singh dissolves into smoke from the head down
@@ -437,7 +437,7 @@ if SHOT=='S03':
     gp=gun_pt
     SUBS={'a':dict(dur=3.0,T0=0.5,k=0.1,c0=(_V(1.3,2.3,1.72),gp,50),c1=(_V(1.2,2.55,1.66),gp,55)),
           'b':dict(dur=3.0,T0=1.0,k=0.1,c0=(_V(1.45,3.0,1.15),gp,60),c1=(_V(1.4,3.45,1.12),gp,60)),
-          'c':dict(dur=3.0,T0=5.3,k=0.6,c0=(_V(2.75,4.85,1.62),_V(3.15,6.5,1.45),33),c1=(_V(2.85,5.15,1.6),_V(3.15,6.5,1.45),38)),
+          'c':dict(dur=3.0,T0=5.3,k=0.6,c0=(_V(2.55,4.7,1.62),_V(2.95,6.5,1.5),32),c1=(_V(2.65,5.0,1.6),_V(2.98,6.5,1.5),36)),
           'd':dict(dur=3.0,T0=6.9,k=0.4,c0=(_V(2.2,5.85,1.55),_V(3.22,6.6,1.59),55),c1=(_V(2.45,6.05,1.55),_V(3.22,6.6,1.59),60))}
 if SHOT=='S04':
     SUBS={'a':dict(dur=3.5,T0=0,k=0.1,c0=(_V(-6.8,6.3,1.75),_V(-8.35,7.9,1.25),45),c1=(_V(-7.2,6.8,1.65),_V(-8.35,7.9,1.25),50)),

@@ -505,6 +505,7 @@ def two_tone(obj, top, bottom, z_split=None):
     L.new(ml.outputs[2],b.inputs['Base Color'])
     return m
 
+SHADE_OUT=0.028
 def shades_real(arm):
     """dark 1980s sunglasses sitting on the real face: lenses centred on the eyes"""
     g=bpy.data.materials.get('shades') or mat('shades',(0.008,0.008,0.01),0.06,metal=0.4)
@@ -512,14 +513,14 @@ def shades_real(arm):
     for c0 in ec:
         bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=24,ring_count=12)
         o=bpy.context.object; o.name='shade'; o.scale=(0.022,0.008,0.017); o.data.materials.append(g)
-        bpy.context.view_layer.update(); _on_head(arm,o,(c0.x-hc.x,c0.y-hc.y-0.016,c0.z-hc.z))
+        bpy.context.view_layer.update(); _on_head(arm,o,(c0.x-hc.x,c0.y-hc.y-SHADE_OUT,c0.z-hc.z))
     m=(ec[0]+ec[1])/2
     bpy.ops.mesh.primitive_cylinder_add(radius=0.0025,depth=abs(ec[0].x-ec[1].x)-0.035); o=bpy.context.object; o.name='shade_br'; o.rotation_euler=(0,math.radians(90),0); o.data.materials.append(g)
-    bpy.context.view_layer.update(); _on_head(arm,o,(0,m.y-hc.y-0.02,m.z-hc.z+0.006))
+    bpy.context.view_layer.update(); _on_head(arm,o,(0,m.y-hc.y-SHADE_OUT-0.004,m.z-hc.z+0.006))
     for c0 in ec:
         sgn=1 if c0.x>0 else -1
         bpy.ops.mesh.primitive_cylinder_add(radius=0.0025,depth=0.1); o=bpy.context.object; o.name='shade_arm'; o.rotation_euler=(math.radians(90),0,0); o.data.materials.append(g)
-        bpy.context.view_layer.update(); _on_head(arm,o,(c0.x-hc.x+sgn*0.03,c0.y-hc.y+0.035,c0.z-hc.z+0.004))
+        o.scale=(1,1,1.2); bpy.context.view_layer.update(); _on_head(arm,o,(c0.x-hc.x+sgn*0.032,c0.y-hc.y+0.035-(SHADE_OUT-0.016)/2,c0.z-hc.z+0.004))
 
 # ---- 15 Dec v4: Rajiv's reference mannequin - smooth oval faceless head with ears, a clean chin and jaw, satin warm-grey finish
 MANNEQUIN_RGB=(0.38,0.36,0.33)
@@ -783,3 +784,38 @@ def gun_in_fist(arm, side='R'):
     E.matrix_world=_M.Translation(g)@R@_M.Translation(-hc)
     bpy.context.view_layer.update()
     return E
+
+# ---- 16 Dec: Rajiv: "Singh's character should have a moustache". A thick dark moustache along the upper lip,
+# fitted to his real face by casting rays at it, then fixed to the head bone so it moves with him.
+def add_moustache(arm, prefix='singh'):
+    bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); sc=bpy.context.scene
+    M,c=head_frame(arm); R=M.to_3x3().normalized(); hc=FG.MQ.J['head']+Vector((0,-0.012,0.045)); ec=eye_centres()
+    ez=(ec[0].z+ec[1].z)/2-hc.z; ey=(ec[0].y+ec[1].y)/2-hc.y
+    fwd=R@Vector((0,-1,0))
+    def hit(lx,lz):
+        o0=c+R@Vector((lx,ey-0.25,lz)); d=-fwd
+        for _ in range(6):
+            ok,loc,nrm,idx,ob,mx=sc.ray_cast(dg,o0,d)
+            if not ok: return None
+            if ob.name.startswith(prefix) and 'hair' not in ob.name: return loc+nrm*0.0025
+            o0=loc+d*0.0005
+        return None
+    pts=[]
+    for i in range(11):
+        u=-1+2*i/10; lx=u*0.032; lz=ez-0.049-0.010*abs(u)**1.6      # ends droop a little
+        p=hit(lx,lz)
+        if p is not None: pts.append((p,u))
+    if len(pts)<5: print('moustache: face not found'); return None
+    cu=bpy.data.curves.new(prefix+'_moustache','CURVE'); cu.dimensions='3D'; cu.bevel_depth=0.0055; cu.bevel_resolution=4; cu.use_fill_caps=True
+    sp=cu.splines.new('POLY'); sp.points.add(len(pts)-1)
+    for k,(p,u) in enumerate(pts):
+        sp.points[k].co=(p.x,p.y,p.z,1); sp.points[k].radius=max(0.25,1.0-0.75*abs(u)**1.5)
+    o=bpy.data.objects.new(prefix+'_moustache',cu); link(o)
+    hm=bpy.data.materials.get('moustache') or mat('moustache',(0.018,0.013,0.01),0.55)
+    cu.materials.append(hm)
+    # make it a mesh (the dissolve in scene 05 works on meshes)
+    bpy.context.view_layer.update(); me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    mo=bpy.data.objects.new(prefix+'_moustache',me); link(mo); mo.matrix_world=o.matrix_world.copy()
+    bpy.data.objects.remove(o); bpy.data.curves.remove(cu)
+    for pg in me.polygons: pg.use_smooth=True
+    _bone_child(arm,mo,'head'); return mo
