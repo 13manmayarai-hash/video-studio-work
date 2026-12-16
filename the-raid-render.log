@@ -1,0 +1,51 @@
+[{"stream_name":"stdout","time":1.261971517,"data":"+ git clone -q --depth 1 -b render/the-raid https://github.com/13manmayarai-hash/video-studio-work.git /kaggle/tmp/vsw\n"}
+,{"stream_name":"stdout","time":11.822279847,"data":"+ pip install -q uv\n"}
+,{"stream_name":"stdout","time":18.496250515,"data":"+ uv venv -q -p 3.13 /home/user/venv\n"}
+,{"stream_name":"stdout","time":18.646934086,"data":"+ uv pip install -q --python /home/user/venv/bin/python -r /kaggle/tmp/vsw/the-raid/requirements.txt\n"}
+,{"stream_name":"stdout","time":27.40070377,"data":"+ /home/user/venv/bin/python -c \"import bpy, numpy; print(bpy.app.version_string)\"\n"}
+,{"stream_name":"stderr","time":27.451995259,"data":"Error in sitecustomize; set PYTHONVERBOSE for traceback:\n"}
+,{"stream_name":"stderr","time":27.45201537,"data":"ModuleNotFoundError: No module named 'wrapt'\n"}
+,{"stream_name":"stdout","time":31.585715589,"data":"5.3.1\n"}
+,{"stream_name":"stdout","time":31.954000872,"data":"+ which ffmpeg || (apt-get -qq update \u0026\u0026 apt-get -qq install -y ffmpeg \u003e /dev/null)\n"}
+,{"stream_name":"stdout","time":31.957263445,"data":"/usr/bin/ffmpeg\n"}
+,{"stream_name":"stdout","time":31.957738377,"data":"+ cd /home/user/mhdata \u0026\u0026 curl -sSL -o mhd.deb http://old-releases.ubuntu.com/ubuntu/pool/universe/m/makehuman/makehuman-data_1.1.1-1.2_all.deb \u0026\u0026 dpkg-deb -x mhd.deb x \u0026\u0026 rm mhd.deb\n"}
+,{"stream_name":"stdout","time":40.282330102,"data":"+ cd /kaggle/tmp/vsw \u0026\u0026 PHRES=2k /home/user/venv/bin/python the-raid/ph_fetch.py $(cat the-raid/ph_assets.txt) | tail -3\n"}
+,{"stream_name":"stderr","time":40.334360764,"data":"Error in sitecustomize; set PYTHONVERBOSE for traceback:\n"}
+,{"stream_name":"stderr","time":40.334412364,"data":"ModuleNotFoundError: No module named 'wrapt'\n"}
+,{"stream_name":"stdout","time":119.351994336,"data":"wooden_bookshelf_worn model\n"}
+,{"stream_name":"stdout","time":119.352032145,"data":"wooden_display_shelves_01 model\n"}
+,{"stream_name":"stdout","time":119.352045506,"data":"worn_metal_rack model\n"}
+,{"stream_name":"stdout","time":119.352854395,"data":"+ cp -r /kaggle/tmp/vsw/the-call/scenes /kaggle/tmp/vsw/the-call/assets /home/user/call/ \u0026\u0026 cp /kaggle/tmp/vsw/the-raid/call_overrides/*.py /home/user/call/scenes/\n"}
+,{"stream_name":"stdout","time":119.363485706,"data":"+ cp /kaggle/tmp/vsw/the-call/fonts/*.ttf /home/user/fonts/ \u0026\u0026 cp /kaggle/tmp/vsw/the-call/amb/hindustan_ambassador.glb /home/user/dl/amb/\n"}
+,{"stream_name":"stdout","time":119.371043983,"data":"+ cp -r /kaggle/tmp/vsw/the-raid/scenes /kaggle/tmp/vsw/the-raid/assets /kaggle/tmp/vsw/the-raid/mocap /home/user/raid/ \u0026\u0026 ln -sfn /kaggle/tmp/vsw /home/user/video-studio-work\n"}
+,{"stream_name":"stdout","time":119.416312737,"data":"+ sed -i 's/s.render.threads=4/s.render.threads=os.cpu_count()/' /home/user/call/scenes/common.py\n"}
+,{"stream_name":"stdout","time":119.421246925,"data":"+ cd /home/user/raid/scenes \u0026\u0026 /home/user/venv/bin/python cold.py -- '{\"shot\": \"S03\", \"sub\": \"b\", \"res\": 1.0, \"spp\": 64, \"frames\": [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66], \"out\": \"/home/user/raid/frames/K_S03b\"}' 2\u003e\u00261 | grep -E '^frame|GPU devices|Error|Traceback|DONE' | tail -n 40\n"}
+,{"stream_name":"stdout","time":492.268014857,"data":"Error in sitecustomize; set PYTHONVERBOSE for traceback:\n"}
+,{"stream_name":"stdout","time":492.268088827,"data":"ModuleNotFoundError: No module named 'wrapt'\n"}
+,{"stream_name":"stdout","time":492.268094614,"data":"00:01.060  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library\n"}
+,{"stream_name":"stdout","time":492.268099347,"data":"GPU devices: [('Tesla T4', 'OPTIX', True), ('Tesla T4', 'OPTIX', True), ('Intel Xeon CPU @ 2.00GHz', 'CPU', False), ('Tesla T4', 'CUDA', True), ('Tesla T4', 'CUDA', True)]\n"}
+,{"stream_name":"stdout","time":492.268115719,"data":"frame S03b 0\n"}
+,{"stream_name":"stdout","time":492.268125657,"data":"frame S03b 6\n"}
+,{"stream_name":"stdout","time":492.268128038,"data":"frame S03b 12\n"}
+,{"stream_name":"stdout","time":492.268130132,"data":"frame S03b 18\n"}
+,{"stream_name":"stdout","time":492.268132189,"data":"frame S03b 24\n"}
+,{"stream_name":"stdout","time":492.268134347,"data":"frame S03b 30\n"}
+,{"stream_name":"stdout","time":492.268136583,"data":"frame S03b 36\n"}
+,{"stream_name":"stdout","time":492.268150234,"data":"frame S03b 42\n"}
+,{"stream_name":"stdout","time":492.268154018,"data":"frame S03b 48\n"}
+,{"stream_name":"stdout","time":492.26815791,"data":"frame S03b 54\n"}
+,{"stream_name":"stdout","time":492.268161492,"data":"frame S03b 60\n"}
+,{"stream_name":"stdout","time":492.268164985,"data":"frame S03b 66\n"}
+,{"stream_name":"stdout","time":492.268169015,"data":"DONE /home/user/raid/frames/K_S03b\n"}
+,{"stream_name":"stdout","time":492.326360691,"data":"+ /home/user/venv/bin/python /kaggle/tmp/vsw/the-raid/post_chunk.py /home/user/raid/frames/K_S03b none /kaggle/working/chunks/K_S03b.mp4\n"}
+,{"stream_name":"stderr","time":492.375175018,"data":"Error in sitecustomize; set PYTHONVERBOSE for traceback:\n"}
+,{"stream_name":"stderr","time":492.375200476,"data":"ModuleNotFoundError: No module named 'wrapt'\n"}
+,{"stream_name":"stdout","time":495.740478744,"data":"chunk /kaggle/working/chunks/K_S03b.mp4 first frame 0 frames 12\n"}
+,{"stream_name":"stdout","time":495.762087007,"data":"ALL DONE ['K_S03b.mp4']\n"}
+,{"stream_name":"stderr","time":497.965882712,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":497.965916138,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":498.254127166,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":498.254157233,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":499.214515506,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":500.279509101,"data":"[NbConvertApp] Writing 283724 bytes to __results__.html\n"}
+]
