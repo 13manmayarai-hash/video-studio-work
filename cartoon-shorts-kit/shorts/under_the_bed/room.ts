@@ -90,15 +90,20 @@ export const buildRoom = () => {
 
   const S = new Builder();
   const sheetT = sheetTex(), sheetM = (rx: number, ry: number) => new THREE.MeshStandardMaterial({ map: tiled(sheetT, rx, ry), roughness: 0.95 }), mattressM = flat("#f2ebdc", 0.95);
-  const sheet = sheetM(bw / 0.42, bd / 0.42), sheetSide = sheetM(bd / 0.42, (mattress + rail + 0.08) / 0.42);
+  const sheet = sheetM(bw / 0.42, bd / 0.42), sheetSide = sheetM(bd / 0.42, (top - 0.4) / 0.42), sheetFoot = sheetM(bw / 0.42, (top - 0.56) / 0.42);
   S.box(bw - 0.1, mattress, bd - 0.14, mattressM, (bx0 + bx1) / 2, clear + rail + mattress / 2 - 0.02, (bz0 + bz1) / 2, 0.06);
   // the sheet: over the top and hanging down the two sides and the foot as a valance, down to 0.08 m below the rail
   S.box(bw - 0.04, 0.03, bd - 0.1, sheet, (bx0 + bx1) / 2, top, (bz0 + bz1) / 2 + 0.01, 0.015);
-  const drop = mattress + rail + 0.08;
+  // the sheet hangs low on the two sides and at the foot (to 0.4 m and 0.55 m), so the space under the bed reads as a dark hollow
+  const drop = top - 0.4, footDrop = top - 0.56;
   S.box(0.02, drop, bd - 0.16, sheetSide, bx0 - 0.005, top - drop / 2, (bz0 + bz1) / 2 + 0.03, 0); S.box(0.02, drop, bd - 0.16, sheetSide, bx1 + 0.005, top - drop / 2, (bz0 + bz1) / 2 + 0.03, 0);
+  S.box(bw + 0.03, footDrop, 0.02, sheetFoot, (bx0 + bx1) / 2, top - footDrop / 2, bz1 + 0.012, 0);
+  // the dark underside: slats under the mattress and a plank closing the gap under the headboard
+  S.box(bw - 0.08, 0.025, bd - 0.12, flat("#3a2416", 0.9), (bx0 + bx1) / 2, clear + 0.012, (bz0 + bz1) / 2, 0);
+  S.box(bw - 0.1, clear, 0.03, flat("#3a2416", 0.9), (bx0 + bx1) / 2, clear / 2, bz0 + 0.05, 0);
   // a thick folded quilt at the foot (indigo with a red edge)
   S.box(bw - 0.12, 0.09, 0.42, flat("#2f4f9c", 0.95), (bx0 + bx1) / 2, top + 0.06, bz1 - 0.38, 0.04); S.box(bw - 0.11, 0.025, 0.43, flat("#c8343c", 0.9), (bx0 + bx1) / 2, top + 0.025, bz1 - 0.38, 0.01);
-  const pill = flat("#fdf8ee", 0.95), pillHis = flat("#cfe0f4", 0.95);
+  const pill = flat("#fdf8ee", 0.95), pillHis = flat("#9dbfe9", 0.95);
   S.box(0.6, 0.14, 0.38, pill, PILLOW_HERS.x, top + 0.07, PILLOW_HERS.z, 0.06); S.box(0.6, 0.14, 0.38, pillHis, PILLOW_HIS.x, top + 0.07, PILLOW_HIS.z, 0.06);
   // ---------- under the bed: a steel trunk on the far side, a shoe box, dust balls ----------
   S.box(0.75, 0.32, 0.5, paintedMetal("#4c6a96", { rough: 0.4, metal: 0.3 }), bx1 - 0.48, 0.16, bz0 + 0.55, 0.02);
@@ -136,6 +141,9 @@ export const buildRoom = () => {
     for (const y of [0.55, 1.45]) S.box(0.06, 0.6, DOOR.w - 0.25, teakDark, 0, y, DOOR.w / 2, 0.01); S.ball(0.025, brass, -0.05, 1.0, DOOR.w - 0.1); });
   S.box(0.08, 0.12, 0.02, flat("#f4f1ea", 0.5), x1 - 0.012, 1.25, DOOR.z - DOOR.w / 2 - 0.25, 0.004, [0, Math.PI / 2, 0]);   // switchboard
   root.add(S.done());
+  // the hollow under the bed is dim: a dark see-through volume (the bed blocks the room's light; the fill light alone would leave it bright)
+  const hollow = msh(new THREE.BoxGeometry(bw - 0.04, clear - 0.005, bd - 0.22), new THREE.MeshBasicMaterial({ color: "#120a08", transparent: true, opacity: 0.55, depthWrite: false }),
+    [(bx0 + bx1) / 2, clear / 2, (bz0 + bz1) / 2 - 0.05]); hollow.userData.noInk = true; hollow.renderOrder = 1; root.add(hollow);
 
   // ---------- flat painted things on walls and floor ----------
   const pic = (tex: THREE.Texture, w: number, h: number, p: [number, number, number], r: [number, number, number], frame?: string) => {
