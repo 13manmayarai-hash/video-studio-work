@@ -142,7 +142,7 @@ export const buildRoom = () => {
   S.box(0.08, 0.12, 0.02, flat("#f4f1ea", 0.5), x1 - 0.012, 1.25, DOOR.z - DOOR.w / 2 - 0.25, 0.004, [0, Math.PI / 2, 0]);   // switchboard
   root.add(S.done());
   // the hollow under the bed is dim: a dark see-through volume (the bed blocks the room's light; the fill light alone would leave it bright)
-  const hollow = msh(new THREE.BoxGeometry(bw - 0.04, clear - 0.005, bd - 0.22), new THREE.MeshBasicMaterial({ color: "#120a08", transparent: true, opacity: 0.55, depthWrite: false }),
+  const hollow = msh(new THREE.BoxGeometry(bw - 0.04, clear - 0.005, bd - 0.22), new THREE.MeshBasicMaterial({ color: "#24160f", transparent: true, opacity: 0.42, depthWrite: false }),
     [(bx0 + bx1) / 2, clear / 2, (bz0 + bz1) / 2 - 0.05]); hollow.userData.noInk = true; hollow.renderOrder = 1; root.add(hollow);
 
   // ---------- flat painted things on walls and floor ----------
