@@ -1,7 +1,7 @@
 // Under the bed · THE ACTING: each character's pose as a pure function of the frame (here: of the still being shot). Units D.
 import { local, DIM, type Pose3, type V3, type Face } from "../../kit/character/skeleton";
 import { WIFE, WIFE_PEEK, HUSBAND, HUSBAND_SMILE, HUSBAND_GRIN } from "./cast";
-import { HUSBAND_AT, WIFE_HIPS, STILLS, m2D } from "./layout";
+import { HUSBAND_AT, WIFE_FACE, WIFE_HEAD_Y, STILLS, m2D } from "./layout";
 
 const D2 = (p: [number, number]): [number, number] => [m2D(p[0]), m2D(p[1])];
 const towards = (p: [number, number], q: [number, number]) => Math.atan2(q[0] - p[0], q[1] - p[1]);
@@ -24,8 +24,8 @@ const camOf = (i: number): [number, number] => { const p = STILLS[i].cam.pos; re
 /** the husband: still 2 reads the note (both hands hold it at the chest), still 3 phone at his ear with a grin */
 export function husbandPose(i: number): Pose3 | null {
   if (i !== 2 && i !== 3) return null;
-  const at = D2(HUSBAND_AT), turn = towards(at, camOf(i)) + (i === 2 ? 0.35 : -0.2);
-  if (i === 2) return stance({ at, turn, weight: 1, open: 0.05, lean: [0, 0.03], head: { turn: -0.15, tilt: 0.12 },
+  const at = D2(HUSBAND_AT), turn = towards(at, camOf(i)) + (i === 2 ? 0.1 : -0.15);
+  if (i === 2) return stance({ at, turn, weight: 1, open: 0.05, lean: [0, 0.03], head: { turn: -0.05, tilt: 0.1 },
     handR: [0.24, 0.98, 0.5], handL: [-0.24, 0.98, 0.5], elbowR: dl(turn, 1, -0.6, -0.2), elbowL: dl(turn, -1, -0.6, -0.2), face: { ...HUSBAND_SMILE } });
   return stance({ at, turn, weight: -1, open: 0.12, lean: [0, -0.04], head: { turn: 0.2, tilt: -0.1 },
     handR: [0.52, 1.58, 0.12], handL: [-0.55, 0.42, 0.15], elbowR: dl(turn, 1, -0.4, -0.2), elbowL: dl(turn, -1, -0.2, -0.3), face: { ...HUSBAND_GRIN } });
@@ -33,18 +33,16 @@ export function husbandPose(i: number): Pose3 | null {
 /** where his hands hold the note (still 2) and the phone (still 3), in D, for the props */
 export const husbandHands = (i: number) => { const p = husbandPose(i); return p ? { R: p.handR, L: p.handL, turn: p.turn } : null; };
 
-/** the wife (still 1): lying on her belly under the bed, chin on her hands, face out at the foot of the bed */
+/** the wife (still 1): lying on her belly under the bed. The card stands upright (face to camera) with its hips sunk below
+ *  the floor, so only her head, shoulders and hands show at floor level, chin just above the tiles, hands flat beside her face. */
 export function wifePose(i: number): Pose3 | null {
   if (i !== 1) return null;
-  const hips = D2(WIFE_HIPS), turn = 0, h: V3 = [hips[0], 0.36, hips[1]], lean = 1.38;
-  // head comes forward along the spine: ~1.5 D from the hips. Hands flat on the floor in front of her face
-  const fz = h[2] + 1.5 * Math.sin(lean) + 0.18;
-  return { hips: h, turn, lean: [0, lean], bend: [0, -0.05],
-    head: { turn: 0, tilt: -0.08 },
-    footR: { p: [h[0] + 0.25, 0.08, h[2] - 1.6], heading: Math.PI, toe: 0.2 }, footL: { p: [h[0] - 0.25, 0.08, h[2] - 1.5], heading: Math.PI, toe: 0.2 },
-    kneePoleR: [0, 1, 0], kneePoleL: [0, 1, 0],
-    handR: [h[0] + 0.42, 0.08, fz], handL: [h[0] - 0.42, 0.08, fz], elbowPoleR: [1, 0.6, 0], elbowPoleL: [-1, 0.6, 0],
-    face: { ...WIFE_PEEK } };
+  const f = D2(WIFE_FACE), headC = m2D(WIFE_HEAD_Y), hipsY = headC - (DIM.chin + DIM.headH / 2), turn = towards(f, camOf(1));
+  const h: V3 = [f[0], hipsY, f[1] - 0.05];
+  return { hips: h, turn, lean: [0, 0], head: { turn: 0, tilt: -0.04 },
+    footR: { p: [h[0] + 0.25, hipsY - 1.15, h[2]], heading: turn }, footL: { p: [h[0] - 0.25, hipsY - 1.15, h[2]], heading: turn },
+    handR: local([f[0], 0.08, f[1]], turn, 0.62, 0, 0.3), handL: local([f[0], 0.08, f[1]], turn, -0.62, 0, 0.3),
+    elbowPoleR: dl(turn, 1, 0, -1), elbowPoleL: dl(turn, -1, 0, -1), face: { ...WIFE_PEEK } };
 }
 
 export const POSES = [

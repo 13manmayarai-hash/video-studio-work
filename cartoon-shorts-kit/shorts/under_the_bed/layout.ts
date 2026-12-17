@@ -25,20 +25,23 @@ export type Shot = { pos: [number, number, number]; target: [number, number, num
 /** the five set stills (one frame each) for the look check, before anything moves */
 export const STILLS = [
   // 0 · shot 1 (hook): the folded goodbye note on her pillow, from above the bed
-  { id: "note_on_pillow", cam: { pos: [0.42, 1.55, -0.62], target: [-0.17, 0.98, -1.48], fov: 52, roll: 0 } as Shot },
+  { id: "note_on_pillow", cam: { pos: [0.78, 1.36, -0.98], target: [0.55, 1.0, -1.46], fov: 46, roll: 0 } as Shot },
   // 1 · shot 1b: her face peeking out of the dark gap under the foot of the bed, camera on the floor
-  { id: "her_peek", cam: { pos: [0.12, 0.36, 1.22], target: [0.18, 0.36, 0.0], fov: 56, roll: -1.5 } as Shot },
+  { id: "her_peek", cam: { pos: [0.02, 0.4, 1.05], target: [0.12, 0.3, 0.0], fov: 56, roll: -1.5 } as Shot },
   // 2 · shot 4: he reads the note, seen from low (the height of her eyes under the bed)
-  { id: "he_reads", cam: { pos: [0.55, 0.62, 0.95], target: [1.45, 1.38, -0.75], fov: 54, roll: 1 } as Shot },
+  { id: "he_reads", cam: { pos: [0.95, 1.05, 0.62], target: [1.45, 1.38, -0.72], fov: 52, roll: 1 } as Shot },
   // 3 · shot 6: he grins into the phone; lamp and keys beside him
-  { id: "phone_call", cam: { pos: [0.35, 1.48, -0.05], target: [1.5, 1.42, -1.2], fov: 50, roll: -1 } as Shot },
+  { id: "phone_call", cam: { pos: [0.55, 1.25, 0.2], target: [1.45, 1.35, -0.85], fov: 52, roll: -1 } as Shot },
   // 4 · shot 11: next morning, a new note on the pillow and two big feet out from under the bed
-  { id: "his_feet", cam: { pos: [0.3, 1.2, 1.55], target: [0.2, 0.42, -0.15], fov: 58, roll: 0 } as Shot },
+  { id: "his_feet", cam: { pos: [0.3, 0.78, 1.3], target: [0.18, 0.3, 0.0], fov: 54, roll: 0 } as Shot },
 ];
 export const FRAMES = STILLS.length;
 export const shotCam = (F: number): Shot => STILLS[Math.max(0, Math.min(STILLS.length - 1, Math.round(F)))].cam;
 
 /** where the husband stands for stills 2 and 3 (m), beside the bed on its right */
 export const HUSBAND_AT: [number, number] = [1.45, -0.72];
-/** where the wife lies under the bed (her hips, m) and where her face comes out (the foot of the bed) */
-export const WIFE_HIPS: [number, number] = [0.2, -0.62];
+/** where her face comes out from under the foot of the bed (m, x/z). Her body lies under the bed: only the head, the
+ *  shoulders and the hands are above the floor (the rest of the card sits below the floor plane, out of sight). */
+export const WIFE_FACE: [number, number] = [0.12, 0.08];
+/** height of her head's centre above the floor (m): chin almost on the floor, under the foot rail */
+export const WIFE_HEAD_Y = 0.3;

@@ -7,7 +7,7 @@ import { inkOutline, INK } from "../../kit/ink";
 import { applySiteLight, type Lamp } from "../../kit/character/paint";
 import { Builder } from "../../kit/builder";
 import { buildRoom, noteProp, heldNote, NOTE_1, NOTE_2, NOTE_1_BACK } from "./room";
-import { D_SCALE, SUN, PILLOW_HERS, bedTop, BED } from "./layout";
+import { D_SCALE, SUN, PILLOW_HIS, bedTop, BED } from "./layout";
 
 const flat = (c: string, rough = 0.85) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0 });
 
@@ -43,11 +43,11 @@ export const mountWorld = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
 
   // shot props
   const top = bedTop();
-  const note1 = noteProp(NOTE_1, 11); note1.position.set(PILLOW_HERS.x + 0.02, top + 0.145, PILLOW_HERS.z + 0.04); note1.rotation.set(-1.2, 0, 0.18); scene.add(note1);
+  const note1 = noteProp(NOTE_1, 11); note1.scale.setScalar(1.35); note1.position.set(PILLOW_HIS.x + 0.0, top + 0.17, PILLOW_HIS.z + 0.05); note1.rotation.set(-1.05, 0, 0.12); scene.add(note1);
   const note2 = noteProp(NOTE_2, 31, "#2a2a2a"); note2.position.copy(note1.position); note2.rotation.set(-1.2, 0, -0.12); scene.add(note2);
   const held = heldNote(NOTE_1, [], 11); scene.add(held);
   const ph = phone(); scene.add(ph);
-  const feet = bigFeet(); feet.position.set((BED.x0 + BED.x1) / 2 - 0.05, 0, BED.z1 - 0.02); scene.add(feet);
+  const feet = bigFeet(); feet.scale.setScalar(1.3); feet.position.set((BED.x0 + BED.x1) / 2 - 0.08, 0, BED.z1 - 0.12); scene.add(feet);
   const chars = new THREE.Group(); chars.scale.setScalar(D_SCALE); scene.add(chars);
   const all = { note1, note2, held, ph, feet };
   const show = (on: (keyof typeof all)[]) => (Object.keys(all) as (keyof typeof all)[]).forEach((k) => { all[k].visible = on.includes(k); });

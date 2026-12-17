@@ -89,12 +89,13 @@ export const buildRoom = () => {
   root.add(A.done());
 
   const S = new Builder();
-  const sheet = new THREE.MeshStandardMaterial({ map: tiled(sheetTex(), 1, 1), roughness: 0.95 }), mattressM = flat("#f2ebdc", 0.95);
+  const sheetT = sheetTex(), sheetM = (rx: number, ry: number) => new THREE.MeshStandardMaterial({ map: tiled(sheetT, rx, ry), roughness: 0.95 }), mattressM = flat("#f2ebdc", 0.95);
+  const sheet = sheetM(bw / 0.42, bd / 0.42), sheetSide = sheetM(bd / 0.42, (mattress + rail + 0.08) / 0.42);
   S.box(bw - 0.1, mattress, bd - 0.14, mattressM, (bx0 + bx1) / 2, clear + rail + mattress / 2 - 0.02, (bz0 + bz1) / 2, 0.06);
   // the sheet: over the top and hanging down the two sides and the foot as a valance, down to 0.08 m below the rail
   S.box(bw - 0.04, 0.03, bd - 0.1, sheet, (bx0 + bx1) / 2, top, (bz0 + bz1) / 2 + 0.01, 0.015);
   const drop = mattress + rail + 0.08;
-  S.box(0.02, drop, bd - 0.16, sheet, bx0 - 0.005, top - drop / 2, (bz0 + bz1) / 2 + 0.03, 0.008); S.box(0.02, drop, bd - 0.16, sheet, bx1 + 0.005, top - drop / 2, (bz0 + bz1) / 2 + 0.03, 0.008);
+  S.box(0.02, drop, bd - 0.16, sheetSide, bx0 - 0.005, top - drop / 2, (bz0 + bz1) / 2 + 0.03, 0); S.box(0.02, drop, bd - 0.16, sheetSide, bx1 + 0.005, top - drop / 2, (bz0 + bz1) / 2 + 0.03, 0);
   // a thick folded quilt at the foot (indigo with a red edge)
   S.box(bw - 0.12, 0.09, 0.42, flat("#2f4f9c", 0.95), (bx0 + bx1) / 2, top + 0.06, bz1 - 0.38, 0.04); S.box(bw - 0.11, 0.025, 0.43, flat("#c8343c", 0.9), (bx0 + bx1) / 2, top + 0.025, bz1 - 0.38, 0.01);
   const pill = flat("#fdf8ee", 0.95), pillHis = flat("#cfe0f4", 0.95);
