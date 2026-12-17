@@ -301,7 +301,7 @@ A_BDZ=-0.05; A_BSIDE=0.025; A_BFY=0.012   # Rajiv: badge a bit away, lower towar
 def open_case(loc, rz=0.0, tilt=0.0, name='ocase', lid=None, sc=1.0, gold=False):
     """open brown leather case made in code: hollow base and lid with real leather walls, lined inside,
     brass latches and hinge. sc scales it (0.75 = smaller hand-held box)"""
-    lea=bpy.data.materials.get('case_lea') or mat('case_lea',(0.16,0.07,0.025),0.45)
+    lea=_leather('case_lea2',(0.42,0.22,0.1),0.18)   # grained brown leather (was a flat brown)
     lin=bpy.data.materials.get('case_lin2') or mat('case_lin2',(0.22,0.025,0.03),0.95)
     br=bpy.data.materials.get('cnt_brass') or mat('cnt_brass',(0.6,0.43,0.17),0.25,metal=1.0)
     par=bpy.data.objects.new(name,None); link(par)
@@ -350,23 +350,37 @@ def holster(gun):
     mid=(lo[ax]+hi[ax])/2
     lowA=min(p.z for p in pts if p[ax]<mid); lowB=min(p.z for p in pts if p[ax]>=mid)
     barrel_hi = lowA < lowB   # grip on the low side -> barrel toward hi
-    L=sz[ax]*0.88; c=Vector(((lo.x+hi.x)/2,(lo.y+hi.y)/2,(lo.z+hi.z)/2+sz.z*0.08))
+    L=sz[ax]*0.80; c=Vector(((lo.x+hi.x)/2,(lo.y+hi.y)/2,(lo.z+hi.z)/2+sz.z*0.08))
     off=(sz[ax]/2-L/2)*(1 if barrel_hi else -1)
     c[ax]+=off
     size=[0,0,sz.z*0.6]; size[ax]=L; size[1-ax]=max(sz[1-ax]*1.15,0.035)
     # rounded leather pouch: a tapered, flattened tube with closed ends over barrel and cylinder (not a box)
     sgn=1 if barrel_hi else -1
     me=bpy.data.meshes.new('holster_m'); bm=bmesh.new()
-    bmesh.ops.create_cone(bm,cap_ends=True,segments=20,radius1=0.5,radius2=0.32,depth=1.0)
-    for v in bm.verts:
-        r=v.co.z+0.5                     # 0 at the grip end, 1 at the muzzle end
-        v.co.z-= 0.12*r*r                # the muzzle end droops a little
+    # a real pouch: many rings along its length (long thin faces drew ribs), tapering to a rounded, closed muzzle end
+    NR,NS=28,40; rings=[]
+    for i in range(NR+1):
+        s=i/NR; z=s-0.5
+        rad=0.5*(1.0-0.32*s)
+        if s>0.82: rad*=math.sqrt(max(0.0,1.0-((s-0.82)/0.18)**2))
+        rad=max(rad,0.004)
+        ring=[]
+        for j in range(NS):
+            ang=2*math.pi*j/NS
+            ring.append(bm.verts.new((rad*math.cos(ang), rad*math.sin(ang)-0.10*s*s, z)))
+        rings.append(ring)
+    for i in range(NR):
+        for j in range(NS):
+            bm.faces.new((rings[i][j],rings[i][(j+1)%NS],rings[i+1][(j+1)%NS],rings[i+1][j]))
+    bm.faces.new(list(reversed(rings[0])))          # closed at the grip end, under the hand
+    bmesh.ops.remove_doubles(bm,verts=rings[-1],dist=0.006)
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
     bm.to_mesh(me); bm.free()
     for pg in me.polygons: pg.use_smooth=True
     h=bpy.data.objects.new('holster',me); link(h)
-    m=bpy.data.materials.get('holster_lea2') or mat('holster_lea2',(0.09,0.04,0.018),0.45)
+    m=_leather('holster_lea4',(0.62,0.34,0.15),0.12)
     me.materials.append(m)
-    sm=h.modifiers.new('s','SUBSURF'); sm.levels=1; sm.render_levels=2
+    sm=h.modifiers.new('s','SUBSURF'); sm.levels=1; sm.render_levels=1
     # tube axis (local z) along the gun's barrel axis, flattened across the gun's thickness
     from mathutils import Matrix as _Mh
     axv=Vector((1,0,0)) if ax==0 else Vector((0,1,0)); axv*=sgn
@@ -374,8 +388,24 @@ def holster(gun):
     up=axv.cross(side).normalized()
     if up.z<0: up=-up; side=-side
     R=_Mh((side,up,axv)).transposed().to_4x4()
-    S=_Mh.Diagonal((size[1-ax]*1.5,sz.z*0.78,L,1.0))
-    h.matrix_world=_Mh.Translation(c)@R@S
+    S=_Mh.Diagonal((size[1-ax]*1.15,sz.z*0.62,L,1.0))
+    me.transform(S); me.update()        # bake the size into the mesh so the leather grain is not stretched into stripes
+    # wrap the leather round the pouch (cylinder UVs in metres) instead of projecting it from the sides, which drew stripes
+    uvl=me.uv_layers.new(name='UVMap')
+    for pg in me.polygons:
+        for li in pg.loop_indices:
+            co=me.vertices[me.loops[li].vertex_index].co
+            ang=math.atan2(co.y,co.x); rr=math.hypot(co.x,co.y)
+            uvl.data[li].uv=(ang*max(rr,0.01), co.z)
+    nt=m.node_tree
+    if not m.get('uvwrap'):
+        for n in list(nt.nodes):
+            if n.type=='TEX_COORD':
+                uv=nt.nodes.new('ShaderNodeUVMap')
+                for lk in list(n.outputs['Object'].links): nt.links.new(uv.outputs[0],lk.to_socket)
+            if n.type=='TEX_IMAGE': n.projection='FLAT'
+        m['uvwrap']=1
+    h.matrix_world=_Mh.Translation(c)@R
     return h
 # ---- 15 Dec v3: faces (Rajiv: mannequins get jaw, ears, forehead, no eyes or nose; main characters get a real face and skin)
 MHD=os.environ.get('MHDATA','/home/user/mhdata/x/usr/share/makehuman/data')
@@ -819,3 +849,228 @@ def add_moustache(arm, prefix='singh'):
     bpy.data.objects.remove(o); bpy.data.curves.remove(cu)
     for pg in me.polygons: pg.use_smooth=True
     _bone_child(arm,mo,'head'); return mo
+
+# ---- 16 Dec night: Rajiv: "the whole looks plain, no textures, briefcase looks like plain paper, lit evenly".
+# Real scanned (Poly Haven, CC0) leather and fabric on everything close to the camera.
+def _leather(name='leather_case', tint=(0.55,0.32,0.17), scale=0.22):
+    m=bpy.data.materials.get(name)
+    if m: return m
+    m=ph.tex_mat(name,'brown_leather',scale,tint=tint,vary=False)
+    b=m.node_tree.nodes['Principled BSDF']; b.inputs['Coat Weight'].default_value=0.25; b.inputs['Coat Roughness'].default_value=0.35
+    return m
+def leatherize(e, tint=(0.55,0.32,0.17), name='leather_case'):
+    """put grained leather on a model's non-metal parts (a briefcase's flat tan body)"""
+    lm=_leather(name,tint)
+    for o in [e]+list(e.children_recursive):
+        if o.type!='MESH': continue
+        for i,m in enumerate(o.data.materials):
+            if m is None: continue
+            nm=m.name.lower()
+            if 'lock' in nm or 'metal' in nm or 'brass' in nm or 'gold' in nm: continue
+            o.data.materials[i]=lm
+def fabric_detail(obj, asset, reps=12.0, bump=0.35, mix=0.55, sheen=0.35):
+    """woven fabric on a MakeHuman garment (UV mapped): weave in the colour, bump on top of the fold normals, cloth sheen"""
+    d=os.path.join(ph.PH,asset,'textures'); g=sorted(glob.glob(os.path.join(d,'*_diff_2k*')) or glob.glob(os.path.join(d,'*diff*')))
+    if not g: return
+    for m in obj.data.materials:
+        if m is None or m.get('fabric'): continue
+        nt=m.node_tree; N=nt.nodes; L=nt.links; b=[n for n in N if n.type=='BSDF_PRINCIPLED'][0]
+        uv=N.new('ShaderNodeUVMap'); mp=N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(reps,reps,reps); L.new(uv.outputs[0],mp.inputs['Vector'])
+        ti=N.new('ShaderNodeTexImage'); ti.image=bpy.data.images.load(g[0],check_existing=True); L.new(mp.outputs[0],ti.inputs['Vector'])
+        bw=N.new('ShaderNodeRGBToBW'); L.new(ti.outputs['Color'],bw.inputs[0])
+        rg=N.new('ShaderNodeMapRange'); rg.inputs['From Min'].default_value=0.15; rg.inputs['From Max'].default_value=0.75; rg.inputs['To Min'].default_value=0.78; rg.inputs['To Max'].default_value=1.12; L.new(bw.outputs[0],rg.inputs['Value'])
+        lk=b.inputs['Base Color'].links
+        if lk:
+            src=lk[0].from_socket; mx=N.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs[0].default_value=mix
+            L.new(src,mx.inputs[6]); L.new(rg.outputs[0],mx.inputs[7]); L.new(mx.outputs[2],b.inputs['Base Color'])
+        bp=N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=bump; bp.inputs['Distance'].default_value=0.002; L.new(bw.outputs[0],bp.inputs['Height'])
+        nl=b.inputs['Normal'].links
+        if nl: L.new(nl[0].from_socket,bp.inputs['Normal'])
+        L.new(bp.outputs[0],b.inputs['Normal'])
+        try: b.inputs['Sheen Weight'].default_value=sheen; b.inputs['Sheen Roughness'].default_value=0.45
+        except Exception: pass
+        m['fabric']=1
+_person_v10=person
+def person(name, kind='shirt', top=(0.85,0.85,0.83), bottom=(0.16,0.15,0.14), shoes='shoes01', face='mannequin', tone=(0.13,0.065,0.035), hair='short02', grip=None):
+    a=_person_v10(name,kind,top,bottom,shoes,face=face,tone=tone,hair=hair,grip=grip)
+    asset={'shirt':('rough_linen',11.0),'safari':('poly_wool_herringbone',9.0)}.get(kind)
+    if asset:
+        for o in bpy.data.objects:
+            if o.type=='MESH' and o.name.startswith(name+'_male_casualsuit'): fabric_detail(o,asset[0],asset[1])
+    return a
+_carry_v10=carry
+def carry(arm, model='briefcase_classic', side='R', size=0.44):
+    e=_carry_v10(arm,model,side,size); leatherize(e); return e
+def hero_light(arm, key=70, rim=110, col_key=(1.0,0.86,0.7), col_rim=(0.85,0.9,1.0)):
+    """Singh's own light so he stands out: a soft key from the front-left and a rim from behind, both travel with him"""
+    bpy.context.view_layer.update(); M=arm.matrix_world; h=M@Vector((0,0,1.55))
+    out=[]
+    for nm,W,col,loc,sz in (('hero_key',key,col_key,(-0.9,-1.3,1.9),0.7),('hero_rim',rim,col_rim,(0.7,1.1,2.1),0.4)):
+        o=area(nm,W,sz,col,tuple(M@Vector(loc)),tuple(h))
+        mw=o.matrix_world.copy(); o.parent=arm; o.matrix_parent_inverse=M.inverted(); o.matrix_world=mw; out.append(o)
+    return out
+# ---- 17 Dec: Singh's face from Rajiv's reference head sheet (8 views). Each view was warped (by face landmarks)
+# onto this code-built head as seen from the same direction; here each skin/hair vertex gets that view's
+# projection as a UV map and a weight for how squarely it faces that view, and the shader blends the photos.
+PFACE='/home/user/raid/assets/singh_face'
+PF_W={'f':1.0,'l45':0.85,'r45':0.85,'l90':0.0,'r90':0.0,'b':0.7}
+def _pf_shader(m, views, img_dir, tag, base_col=None, hair=False):
+    import json as _j
+    m=m.copy(); m.name=tag; nt=m.node_tree; N=nt.nodes; L=nt.links; b=[n for n in N if n.type=='BSDF_PRINCIPLED'][0]
+    bi=b.inputs['Base Color']
+    if base_col is not None:
+        rgb=N.new('ShaderNodeRGB'); rgb.outputs[0].default_value=(*base_col,1); base=rgb.outputs[0]
+    elif bi.links: base=bi.links[0].from_socket
+    else:
+        rgb=N.new('ShaderNodeRGB'); rgb.outputs[0].default_value=bi.default_value; base=rgb.outputs[0]
+    num=None; den=None
+    for v in views:
+        uv=N.new('ShaderNodeUVMap'); uv.uv_map='pf_'+v
+        ti=N.new('ShaderNodeTexImage'); ti.image=bpy.data.images.load(os.path.join(img_dir,'w_%s.png'%v),check_existing=True); ti.extension='CLIP'
+        ti.image.colorspace_settings.name='sRGB'; L.new(uv.outputs[0],ti.inputs['Vector'])
+        at=N.new('ShaderNodeAttribute'); at.attribute_name='pfw_'+v
+        w=N.new('ShaderNodeMath'); w.operation='MULTIPLY'; L.new(at.outputs['Fac'],w.inputs[0]); L.new(ti.outputs['Alpha'],w.inputs[1])
+        if hair:   # on the hair, only take the photo where it shows dark hair (not his forehead or the backdrop)
+            bw=N.new('ShaderNodeRGBToBW'); L.new(ti.outputs['Color'],bw.inputs[0])
+            hm=N.new('ShaderNodeMapRange'); hm.inputs['From Min'].default_value=0.16; hm.inputs['From Max'].default_value=0.05; L.new(bw.outputs[0],hm.inputs['Value'])
+            w2=N.new('ShaderNodeMath'); w2.operation='MULTIPLY'; L.new(w.outputs[0],w2.inputs[0]); L.new(hm.outputs[0],w2.inputs[1]); w=w2
+        sc=N.new('ShaderNodeVectorMath'); sc.operation='SCALE'; L.new(ti.outputs['Color'],sc.inputs[0]); L.new(w.outputs[0],sc.inputs['Scale'])
+        if num is None: num=sc.outputs[0]; den=w.outputs[0]
+        else:
+            a1=N.new('ShaderNodeVectorMath'); a1.operation='ADD'; L.new(num,a1.inputs[0]); L.new(sc.outputs[0],a1.inputs[1]); num=a1.outputs[0]
+            a2=N.new('ShaderNodeMath'); a2.operation='ADD'; L.new(den,a2.inputs[0]); L.new(w.outputs[0],a2.inputs[1]); den=a2.outputs[0]
+    mx_=N.new('ShaderNodeMath'); mx_.operation='MAXIMUM'; mx_.inputs[1].default_value=1e-4; L.new(den,mx_.inputs[0])
+    inv=N.new('ShaderNodeMath'); inv.operation='DIVIDE'; inv.inputs[0].default_value=1.0; L.new(mx_.outputs[0],inv.inputs[1])
+    col=N.new('ShaderNodeVectorMath'); col.operation='SCALE'; L.new(num,col.inputs[0]); L.new(inv.outputs[0],col.inputs['Scale'])
+    fac=N.new('ShaderNodeMath'); fac.operation='MULTIPLY'; fac.use_clamp=True; fac.inputs[1].default_value=4.0; L.new(den,fac.inputs[0])
+    mix=N.new('ShaderNodeMix'); mix.data_type='RGBA'; L.new(fac.outputs[0],mix.inputs[0]); L.new(base,mix.inputs[6]); L.new(col.outputs[0],mix.inputs[7])
+    L.new(mix.outputs[2],bi)
+    if hair:
+        b.inputs['Roughness'].default_value=0.75
+        if 'Specular IOR Level' in b.inputs:
+            for lk in list(b.inputs['Specular IOR Level'].links): L.remove(lk)
+            b.inputs['Specular IOR Level'].default_value=0.25
+        for nm_ in ('Sheen Weight','Anisotropic'):
+            if nm_ in b.inputs: b.inputs[nm_].default_value=0.0
+        for lk in list(b.inputs['Roughness'].links): L.remove(lk)
+        if 'Coat Weight' in b.inputs: b.inputs['Coat Weight'].default_value=0.0
+    return m
+def photo_face(name, arm, img_dir=PFACE, power=5.0, neck_z=1.40, skin=(0.52,0.27,0.18), hair_col=(0.008,0.0065,0.006)):
+    import json as _j, numpy as _np
+    cams=_j.load(open(os.path.join(img_dir,'cams.json')))
+    sv=(arm.location.copy(),arm.rotation_euler.copy())
+    arm.location=(0,0,FOOT); arm.rotation_euler=(0,0,0)
+    subs=[]
+    for o in bpy.data.objects:
+        for m_ in getattr(o,'modifiers',[]):
+            if m_.type=='SUBSURF' and m_.show_viewport: m_.show_viewport=False; subs.append(m_)
+    bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get()
+    hair=[o for o in bpy.data.objects if o.name.startswith(name+'_') and o.type=='MESH' and ('short' in o.name or 'hair' in o.name)]
+    eyes=[o for o in bpy.data.objects if o.name.startswith(name+'_high-poly')]
+    targets=[bpy.data.objects[name]]+eyes
+    # the hair cap stays plain dark and matte under real strands (painted photo hair looked bad - Rajiv),
+    # and is trimmed back to his own hairline: cap vertices that the front photos show as skin are removed
+    hm=bpy.data.materials.get(name+'_haircap') or mat(name+'_haircap',hair_col,0.9)
+    import numpy as _np, bmesh as _bm
+    imgs={}
+    for v in ('f','l45','r45'):
+        im=bpy.data.images.load(os.path.join(img_dir,'w_%s.png'%v),check_existing=True); W_,H_=im.size
+        imgs[v]=(_np.array(im.pixels[:]).reshape(H_,W_,4),W_,H_)
+    for o in hair:
+        e=o.evaluated_get(dg); me=e.to_mesh(); M=o.matrix_world; N3=M.to_3x3().inverted().transposed()
+        kill=set()
+        for i,vv in enumerate(me.vertices):
+            p=M@vv.co; n=(N3@vv.normal).normalized(); best=None
+            for v,(px,W_,H_) in imgs.items():
+                c=cams[v]; R3=Matrix(c['mat']); right=R3.col[0]; up=R3.col[1]; back=R3.col[2]; loc=Vector(c['loc']); OS=c['os']
+                f_=n.dot(back)
+                if f_<0.35: continue
+                d=p-loc; u=d.dot(right)/OS+0.5; w_=d.dot(up)/OS+0.5
+                x=int(u*W_); y=int(w_*H_)
+                if 0<=x<W_ and 0<=y<H_ and (best is None or f_>best[0]): best=(f_,px[y,x])
+            if best is not None:
+                rgba_=best[1]; lum=0.2126*rgba_[0]+0.7152*rgba_[1]+0.0722*rgba_[2]
+                warm=rgba_[0]-rgba_[1]>0.07 and rgba_[0]>0.35        # skin, not a grey highlight on the hair
+                if rgba_[3]>0.5 and warm and p.z<1.725: kill.add(i)
+        e.to_mesh_clear()
+        if kill:
+            bm=_bm.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()
+            _bm.ops.delete(bm,geom=[bm.verts[i] for i in kill if i<len(bm.verts)],context='VERTS'); bm.to_mesh(o.data); bm.free()
+        print('haircap trimmed',o.name,len(kill))
+        o.data.materials.clear(); o.data.materials.append(hm)
+    for o in targets:
+        e=o.evaluated_get(dg); me=e.to_mesh(); M=o.matrix_world; N3=M.to_3x3().inverted().transposed()
+        P=[M@v.co for v in me.vertices]; Nn=[(N3@v.normal).normalized() for v in me.vertices]
+        e.to_mesh_clear()
+        md=o.data
+        for v,c in cams.items():
+            R3=Matrix(c['mat']); right=R3.col[0]; up=R3.col[1]; back=R3.col[2]; loc=Vector(c['loc']); OS=c['os']
+            uvl=md.uv_layers.get('pf_'+v) or md.uv_layers.new(name='pf_'+v)
+            at=md.attributes.get('pfw_'+v) or md.attributes.new('pfw_'+v,'FLOAT','POINT')
+            us=[];ws=[]
+            for p,n in zip(P,Nn):
+                d=p-loc; us.append((d.dot(right)/OS+0.5, d.dot(up)/OS+0.5))
+                w=max(0.0,n.dot(back))**power*PF_W.get(v,0.5)
+                w*=max(0.0,min(1.0,(p.z-neck_z)/0.07))      # fade out down the neck
+                ws.append(w)
+            for i,w in enumerate(ws): at.data[i].value=w
+            for lp in md.loops: uvl.data[lp.index].uv=us[lp.vertex_index]
+        ish=o in hair; isb=(o.name==name)
+        for i,m in enumerate(md.materials):
+            if m is not None: md.materials[i]=_pf_shader(m,list(cams.keys()),img_dir,m.name+'_pf_'+name,base_col=hair_col if ish else (skin if isb else None),hair=ish)
+    for m_ in subs: m_.show_viewport=True
+    for o in bpy.data.objects:
+        if o.name.startswith(name+'_eyebrow'): o.hide_render=True     # his own brows are in the photos
+    arm.location,arm.rotation_euler=sv; bpy.context.view_layer.update()
+    arm['photo_face']=1
+_add_moustache_v1=add_moustache
+def add_moustache(arm):
+    if arm.get('photo_face'): return None      # the reference photos already carry his moustache
+    return _add_moustache_v1(arm)
+def hair_strands(name, count=8000, length=0.018, children=24, col_melanin=0.97):
+    """real strands on top of the hair cap (Rajiv: painted hair "looks bad"): short hair combed back, black-brown"""
+    em=[o for o in bpy.data.objects if o.name.startswith(name+'_') and o.type=='MESH' and ('short' in o.name or 'hair' in o.name)]
+    if not em: return None
+    o=em[0]
+    ps=o.modifiers.new('strands','PARTICLE_SYSTEM'); P=ps.particle_system.settings
+    P.type='HAIR'; P.count=count; P.hair_length=length; P.hair_step=6; P.render_step=6; P.display_step=3
+    P.use_advanced_hair=True; P.emit_from='FACE'; P.use_emit_random=True
+    # advanced hair takes its length from these speeds (metres): a little out from the scalp, mostly back
+    k=length/2.7; P.normal_factor=0.4*k; P.object_align_factor=(0.0,0.55*k,-0.08*k)   # (measured: strands come out ~4.5x the speed sum)
+    P.factor_random=0.06*k
+    P.child_type='INTERPOLATED'; P.child_percent=4; P.rendered_child_count=children
+    P.clump_factor=0.35; P.clump_shape=0.1; P.child_length=1.0; P.child_length_threshold=0.15
+    P.roughness_1=0.0015; P.roughness_1_size=1.0; P.roughness_endpoint=0.002; P.roughness_2=0.001; P.child_radius=0.006
+    if hasattr(P,'radius_scale'): P.radius_scale=0.00035
+    if hasattr(P,'root_radius'): P.root_radius=1.0; P.tip_radius=0.25
+    m=bpy.data.materials.new(name+'_strands'); nt=m.node_tree; N=nt.nodes
+    N.remove(N['Principled BSDF'])
+    hb=N.new('ShaderNodeBsdfHairPrincipled')
+    try: hb.parametrization='MELANIN'
+    except Exception: pass
+    for k,v in (('Melanin',col_melanin),('Melanin Redness',0.08),('Roughness',0.55),('Radial Roughness',0.7),('Coat',0.0)):
+        if k in hb.inputs: hb.inputs[k].default_value=v
+    nt.links.new(hb.outputs[0],N['Material Output'].inputs['Surface'])
+    o.data.materials.append(m); P.material=len(o.data.materials)
+    return ps
+
+def matte_cloth(obj, crease=0.5, weave_bump=0.9):
+    """cotton drill, not plastic (Rajiv): fully rough, low shine, soft cloth sheen, big soft creases and a visible weave"""
+    for m in obj.data.materials:
+        if m is None: continue
+        nt=m.node_tree; N=nt.nodes; L=nt.links; b=[n for n in N if n.type=='BSDF_PRINCIPLED'][0]
+        for k,v in (('Roughness',0.92),('Specular IOR Level',0.18),('Sheen Weight',0.55),('Sheen Roughness',0.6),('Coat Weight',0.0)):
+            if k in b.inputs:
+                for lk in list(b.inputs[k].links): L.remove(lk)
+                b.inputs[k].default_value=v
+        for n in N:
+            if n.type=='BUMP': n.inputs['Strength'].default_value=weave_bump
+        # big soft creases on top of whatever normal is there
+        tc=N.new('ShaderNodeTexCoord'); nz=N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=9.0; nz.inputs['Detail'].default_value=3.0
+        if 'Distortion' in nz.inputs: nz.inputs['Distortion'].default_value=0.6
+        L.new(tc.outputs['Object'],nz.inputs['Vector'])
+        bp=N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=crease; bp.inputs['Distance'].default_value=0.01
+        L.new(nz.outputs['Fac'],bp.inputs['Height'])
+        nl=b.inputs['Normal'].links
+        if nl: L.new(nl[0].from_socket,bp.inputs['Normal'])
+        L.new(bp.outputs['Normal'],b.inputs['Normal'])

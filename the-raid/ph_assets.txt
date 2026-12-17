@@ -45,9 +45,11 @@ concrete
 concrete_block_wall
 concrete_floor_02
 concrete_pavement
+concrete_pavement_02
 concrete_road_barrier
 concrete_tile_facade
 coral_stone_wall
+cotton_jersey
 crepe_satin
 damaged_plaster
 dark_paneled_wood
@@ -80,6 +82,7 @@ kloofendal_43d_clear_puresky
 lantern_chandelier_01
 large_sandstone_blocks_01
 leather_red_02
+leather_red_03
 lightbulb_01
 magnifying_glass_01
 mantel_clock_01
@@ -108,6 +111,7 @@ painted_wooden_cabinet
 plaster_stone_wall_01
 plastered_stone_wall
 pliers
+poly_wool_herringbone
 potted_plant_01
 potted_plant_02
 potted_plant_04
@@ -120,6 +124,7 @@ rollershutter_window_01
 rollershutter_window_02
 rollershutter_window_03
 roof_tiles
+rough_linen
 round_spectacles
 satara_night
 security_camera_01
@@ -152,6 +157,7 @@ vintage_stapler
 vintage_suitcase
 vintage_telephone_wall_clock
 vintage_wooden_drawer_01
+waffle_pique_cotton
 wall_clock
 warm_restaurant_night
 water_manhole_cover

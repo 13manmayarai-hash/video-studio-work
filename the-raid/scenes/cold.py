@@ -70,7 +70,11 @@ def recruit(i,phase=0.0,case=True,grip=None):
 def singh(name='singh'):
     # main character: real face and skin; light beige safari jacket over dark brown trousers (Rajiv: dark and light combo)
     a=person(name,'safari',top=(0.62,0.52,0.36),bottom=(0.62,0.52,0.36),face='real',tone=(0.13,0.065,0.035),hair='short02')
-    two_tone(bpy.data.objects[name+'_male_casualsuit05'],top=(0.72,0.62,0.45),bottom=(0.05,0.035,0.025),z_split=A.get('zsplit',FG.MQ.J['pelvis'].z-0.03))
+    # richer khaki wool jacket over near-black trousers so he stands apart from the white-shirted recruits (Rajiv)
+    two_tone(bpy.data.objects[name+'_male_casualsuit05'],top=tuple(A.get('sgTop',(0.42,0.33,0.19))),bottom=(0.04,0.03,0.022),z_split=A.get('zsplit',FG.MQ.J['pelvis'].z-0.03))
+    # Dec 17: his face and hair come from Rajiv's reference head sheet (8 views) projected onto the head
+    if not A.get('noPhotoFace'): _RL.photo_face(name,a); _RL.hair_strands(name)
+    _RL.matte_cloth(bpy.data.objects[name+'_male_casualsuit05'])
     return a
 def street_people(n=16,xr=(-40,30),avoid=(-20,4)):
     kinds=[('kurta',(0.9,0.88,0.8),(0.88,0.86,0.8)),('safari',(0.45,0.42,0.36),(0.45,0.42,0.36)),('saree',(0.42,0.03,0.05),None),('kurta',(0.75,0.7,0.55),(0.2,0.18,0.15)),('saree',(0.1,0.3,0.26),None),('safari',(0.62,0.58,0.48),(0.62,0.58,0.48)),('saree',(0.55,0.35,0.05),None),('kurta',(0.92,0.92,0.9),(0.92,0.92,0.9))]
@@ -113,8 +117,8 @@ def bus(loc,rz):
     print('bus glass',seen,flush=True)
     return e
 if SHOT in ('S01','S02'):
-    street(); ph.hdri_world('kloofendal_43d_clear_puresky',A.get('sky',0.8),rot_z=40)
-    sun(A.get('sunE',4.5),A.get('sunrx',50),A.get('sunrz',25),col=(1.0,0.86,0.66),ang=0.6)
+    street(); ph.hdri_world('kloofendal_43d_clear_puresky',A.get('sky',0.32),rot_z=40)
+    sun(A.get('sunE',6.0),A.get('sunrx',64),A.get('sunrz',72),col=(1.0,0.82,0.6),ang=0.5)   # low sun raking along the street from the east
     haze((200,60,25),(0,-10,12.5),dens=A.get('haze',0.0025),col=(1,0.92,0.8))
     b=bus((A.get('busx',-5.0),-5.9,0.0),A.get('busrz',90))
     for i,(x,y,rz) in enumerate([(-36,-6.0,90),(-29,-6.0,90),(8,-6.0,90),(15.5,-6.0,90),(-8,-12,-90),(4,-8.5,90),(26,-13,-90)]):
@@ -173,7 +177,7 @@ if SHOT=='S02':
         def mpose(c,off): 
             Pd=c.period/c.fps_in
             return (lambda p: c.at(p*Pd+off)), Pd
-    sg=singh(); place(sg,(head,-1.9,0.18),90,walk_pose(ph_)); shades_real(sg); add_moustache(sg)
+    sg=singh(); place(sg,(head,-1.9,0.18),90,walk_pose(ph_)); shades_real(sg); add_moustache(sg); hero_light(sg)
     for o in [o for o in bpy.data.objects if o.name.startswith('shade')]: rlib_bone_child(sg,o,'head')   # glasses travel with his head
     if MOC:
         fp,Pd=mpose(SGC,0.0); LLs=MC.leg_length(sg)
@@ -245,7 +249,9 @@ def gun_in_hand(arm,side='R'):
 if SHOT=='S03':
     # blueprint: 2 khaki guards with turbans hand holstered revolvers to 2 recruits; a background recruit switches off the CRT CCTV.
     # OTS behind guard A's khaki shoulder, 50mm, cool fluorescent light
-    world((0.55,0.6,0.65),0.35); A_INT[0]=A.get('chandW',0); A_INT[1]=A.get('fluoW',900)
+    world((0.55,0.6,0.65),A.get('world3',0.06)); A_INT[0]=A.get('chandW',0); A_INT[1]=A.get('fluoW',260)
+    area('pool03',A.get('poolW',420),1.4,(0.8,0.92,1.0),(1.1,3.6,3.1),(1.1,3.6,0),size_y=0.5)   # one tube right over the hand-over
+    area('rim03',A.get('rim3',160),0.8,(0.75,0.85,1.0),(1.9,5.6,2.4),(0.6,3.2,1.4))             # cool edge light behind the guards
     showroom(cut=False)
     gA=guard('gA'); gA['grip_r']=(1.25,0.85); place(gA,(0.55,3.0,0),180,{**FG.ARMS_DOWN,**reach_fwd('R'),'neck':('rot',(1,0,0),8)}); turban2(gA)
     rA=recruit(0); place(rA,(0.45,3.85,0),0,{**FG.ARMS_DOWN,**reach_fwd('R',0.05),'neck':('rot',(1,0,0),10)})
@@ -256,7 +262,16 @@ if SHOT=='S03':
     sbox('pillar',(0.6,0.6,3.6),(3.95,6.6,1.8),T('pillar','marble_01',1.0))
     sbox('bracket',(0.5,0.35,0.04),(3.5,6.6,1.40),mat('brk',(0.05,0.05,0.05),0.4,metal=0.7))
     crt=sf_model('crt_monitor',(3.4,6.6,1.42),rz=A.get('crtrz',-90),height=0.36)
-    glow=sbox('crtglow',(0.01,0.26,0.2),(3.21,6.6,1.60),mat('crtg',(0,0,0),1,emit=(0.55,0.75,0.65),estr=A.get('crtE',2.0)))
+    # the screen glows on the monitor's own glass (a separate panel floated in front of it, off centre)
+    gm=mat('crtg',(0.02,0.03,0.03),0.08,emit=(0.55,0.75,0.65),estr=A.get('crtE',2.0))
+    _N=gm.node_tree.nodes; _L=gm.node_tree.links; _b=_N['Principled BSDF']
+    _tc=_N.new('ShaderNodeNewGeometry'); _wv=_N.new('ShaderNodeTexWave'); _wv.bands_direction='Z'; _wv.inputs['Scale'].default_value=300.0
+    _L.new(_tc.outputs['Position'],_wv.inputs['Vector'])
+    _rg=_N.new('ShaderNodeMapRange'); _rg.inputs['To Min'].default_value=0.55; _L.new(_wv.outputs['Fac'],_rg.inputs['Value'])
+    _mx=_N.new('ShaderNodeMix'); _mx.data_type='RGBA'; _mx.blend_type='MULTIPLY'; _mx.inputs[0].default_value=1.0
+    _mx.inputs[6].default_value=(0.55,0.75,0.65,1); _L.new(_rg.outputs[0],_mx.inputs[7]); _L.new(_mx.outputs[2],_b.inputs['Emission Color'])
+    glow=[o for o in crt.children_recursive if o.type=='MESH' and o.data.materials and o.data.materials[0] and 'glass' in o.data.materials[0].name][0]
+    glow.data.materials[0]=gm
     def rC_pose(u):   # u 0: arm down, 1: hand on the monitor's switch
         up=Vector(A.get('rCu',(-0.25,-0.5,0.6))); fu=Vector(A.get('rCf',(-0.1,-0.7,0.7)))
         d0=Vector((-0.16,0.02,-1)); f0=Vector((-0.07,-0.05,-1)); e=ease(u)
@@ -303,7 +318,12 @@ if SHOT=='S04':
     # blueprint: 27 figures in disciplined, symmetric spacing - 16 leaning over glass counters packing gold into briefcases,
     # 4 guarding exits, Singh supervising at the centre; ornate showroom floating in a dark void; 45 deg isometric crane, 35mm
     world((0,0,0),0.0)
-    A_INT[0]=A.get('chandW',260); A_INT[1]=A.get('fluoW',90)
+    A_INT[0]=A.get('chandW',90); A_INT[1]=A.get('fluoW',8)
+    for sx in (-1,1):
+        for yy in (4.0,6.5,9.0,11.5):
+            spot('cspot',A.get('spotW',420),(1.0,0.8,0.55),(sx*8.0,yy,3.2),(sx*8.5,yy,1.0),deg=34,blend=0.45,r=0.08)
+    for (xx,yy) in ((-2.6,7.7),(2.6,7.7),(-3,14.4),(3,14.4)):
+        spot('cspot',A.get('spotW',420),(1.0,0.8,0.55),(xx,yy-0.4,3.2),(xx,yy,1.0),deg=34,blend=0.45,r=0.08)
     showroom(cut=True,wall_h=2.2)
     # ornate dressing: marble mosaic border, pilasters with brass capitals, ornate mirrors, brass vases, carved elephants, a grand chandelier
     sbox('sr_border',(19.2,15.2,0.004),(0,8,0.003),T('sr_border','marble_mosaic_tiles',0.8,value=0.9))
@@ -321,7 +341,7 @@ if SHOT=='S04':
         ph_fit('brass_vase_01' if x<0 else 'brass_vase_02',(x,y,0),height=0.55)
     for sx in (-1,1): ph_fit('carved_wooden_elephant',(sx*2.0,1.0,0),height=0.75,rz=180)
     CH3=ph_fit('Chandelier_03',(0,8.0,1.35),height=1.0)
-    point('grand',A.get('grandW',180),(1.0,0.82,0.58),(0,8.0,1.6),r=0.3)
+    point('grand',A.get('grandW',25),(1.0,0.82,0.58),(0,8.0,1.6),r=0.3)
     P=[]
     for i in range(5): P.append(((-7.75,3.5+i*2.2),-90,'lean'))
     for i in range(5): P.append(((7.75,3.5+i*2.2),90,'lean'))
@@ -338,7 +358,7 @@ if SHOT=='S04':
             open_case(Vector((x,y,1.235))+fwd*0.62,rz=math.degrees(math.atan2(fwd.y,fwd.x))+90+180,name='oc%d'%k,gold=True)
         elif kind=='guard': place(a,(x,y,0),rz,{**FG.ARMS_DOWN,'uarm.L':('aim',(0.3,0.25,-0.9)),'farm.L':('aim',(-0.4,0.3,-0.3)),'uarm.R':('aim',(-0.3,0.25,-0.9)),'farm.R':('aim',(0.4,0.3,-0.3))})
         else: place(a,(x,y,0),rz,walk_pose(0.25,case_hand='R')); carry(a,'briefcase_classic','R',0.44)
-    sg=singh(); place(sg,(0,7.7,0),180,{**FG.ARMS_DOWN,'uarm.L':('aim',(0.3,0.3,-0.9)),'farm.L':('aim',(-0.45,0.35,-0.2)),'uarm.R':('aim',(-0.3,0.3,-0.9)),'farm.R':('aim',(0.45,0.35,-0.2))}); shades_real(sg); add_moustache(sg)
+    sg=singh(); place(sg,(0,7.7,0),180,{**FG.ARMS_DOWN,'uarm.L':('aim',(0.3,0.3,-0.9)),'farm.L':('aim',(-0.45,0.35,-0.2)),'uarm.R':('aim',(-0.3,0.3,-0.9)),'farm.R':('aim',(0.45,0.35,-0.2))}); shades_real(sg); add_moustache(sg); hero_light(sg,key=A.get('heroK',30),rim=A.get('heroR',80))
     ang=math.radians(A.get('orbit',-38)); R=A.get('R',21); el=A.get('el',17)
     c=Vector((R*math.sin(ang),8-R*math.cos(ang),el)); CAM=camera(tuple(c),(0,7.6,0),lens=35,fstop=8,focus=(c-Vector((0,8,0))).length)
     def upd04(t):
@@ -475,6 +495,26 @@ if A.get('sub'):
         s.render.filepath=os.path.join(OUT,'%s%s_%04d.png'%(SHOT,A['sub'],f)); bpy.ops.render.render(write_still=True)
         print('frame',SHOT+A['sub'],f,'update %.1fs render %.1fs'%(_t1-_t0,_tm.time()-_t1),flush=True)
     print('DONE',OUT,flush=True); sys.exit(0) if not A.get('stills_all') else None
+if A.get('look2') and SHOT=='S04':
+    # Dec 17 look test (after Rajiv: "everything very bad"): light it like a film set, not a shop.
+    # one motivated key on Singh from the dark side of the frame, everything else falls off; haze gives depth and beams;
+    # long lens, shallow focus; grading happens after (grade.py cine)
+    for o in bpy.data.objects:
+        if o.type!='LIGHT': continue
+        n=o.name
+        if n.startswith('fluo'): o.data.energy*=A.get('fluoK',0.0)
+        elif n.startswith('cspot'): o.data.energy*=A.get('spotK',0.7)
+        elif n.startswith('show'): o.data.energy*=A.get('showK',0.15)
+        elif n.startswith('chand'): o.data.energy*=A.get('chandK',0.35)
+        elif n.startswith('grand'): o.data.energy*=A.get('grandK',1.6)
+    HEAD=Vector((0,7.7,1.62))
+    for nm,W,sz,col,loc in (('hero_key',A.get('keyW',150),0.6,(1.0,0.84,0.66),(-1.4,8.8,2.15)),
+                            ('hero_rim',A.get('rimW',260),0.35,(0.75,0.85,1.0),(0.95,6.3,2.25))):
+        o=bpy.data.objects.get(nm)
+        if o is None: continue
+        o.parent=None; o.location=loc; aim(o,tuple(HEAD)); o.data.energy=W; o.data.size=sz; o.data.color=col
+    haze((24,20,5.5),(0,8,2.7),dens=A.get('haze',0.018),col=(1.0,0.95,0.88),aniso=0.5)
+    SUBS['c']=dict(dur=3.5,T0=0,k=0.1,hideobj=True,c0=(_V(0.8,9.75,1.64),HEAD,A.get('lens0',75)),c1=(_V(0.62,9.4,1.63),HEAD,A.get('lens1',85)))
 if A.get('hide'):
     for o in bpy.data.objects:
         if any(o.name.startswith(h) for h in A['hide']): o.hide_render=True
