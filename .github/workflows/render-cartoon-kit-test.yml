@@ -1,0 +1,53 @@
+name: Render cartoon kit test
+on:
+  push:
+    branches: [render/cartoon-kit-test]
+    paths: ['cartoon-shorts-kit/**', '.github/workflows/render-cartoon-kit-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: cartoon-shorts-kit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Install the kit's own packages
+        run: npm ci 2>&1 | tail -5
+      - name: Fetch the CC0 Poly Haven assets
+        run: npm run fetch-assets
+      - name: Typecheck and run the kit's checkers
+        run: |
+          npm run typecheck
+          npm run check 2>&1 | tee out_check.log
+          grep -q 'RESULT: PASS' out_check.log
+      - name: Get Remotion's browser
+        run: npx remotion browser ensure
+      - name: Still (frame 120, full size)
+        run: |
+          mkdir -p out
+          GL=angle
+          s=$(date +%s)
+          npx remotion still examples/pirate_ship/index.ts PirateShip out/still_f120.png --frame=120 --gl=angle --timeout=240000 || {
+            GL=swangle; s=$(date +%s)
+            npx remotion still examples/pirate_ship/index.ts PirateShip out/still_f120.png --frame=120 --gl=swangle --timeout=240000; }
+          echo "still: $(( $(date +%s) - s ))s with --gl=$GL" | tee -a out/timing.txt
+          echo "GL=$GL" >> "$GITHUB_ENV"
+      - name: Render the full 10 s clip (1080x1920)
+        run: |
+          s=$(date +%s)
+          npx remotion render examples/pirate_ship/index.ts PirateShip out/pirate_ship_1080x1920.mp4 --gl=$GL --concurrency=2 --timeout=240000 2>&1 | tail -20
+          echo "full render: $(( $(date +%s) - s ))s with --gl=$GL, concurrency 2, 4-core CPU runner, no graphics card" | tee -a out/timing.txt
+          ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate,codec_name -of compact out/pirate_ship_1080x1920.mp4 | tee -a out/timing.txt
+          cp out_check.log out/check.log
+      - name: Push the results to the render-output-cartoon-test branch
+        run: |
+          cd out
+          git init -q -b render-output-cartoon-test && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -q -m "Cartoon kit pirate ship test from run ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" render-output-cartoon-test
