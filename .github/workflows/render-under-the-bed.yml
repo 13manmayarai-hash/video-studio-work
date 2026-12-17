@@ -1,0 +1,41 @@
+name: Render under-the-bed stills
+on:
+  push:
+    branches: [render/under-the-bed]
+    paths: ['cartoon-shorts-kit/shorts/under_the_bed/**', 'cartoon-shorts-kit/kit/**', '.github/workflows/render-under-the-bed.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: cartoon-shorts-kit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Install the kit's own packages
+        run: npm ci 2>&1 | tail -5
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Get Remotion's browser
+        run: npx remotion browser ensure
+      - name: The five set stills (1080x1920)
+        run: |
+          mkdir -p out/stills
+          for f in 0 1 2 3 4; do
+            s=$(date +%s)
+            npx remotion still shorts/under_the_bed/index.ts UnderTheBedStills out/stills/still_$f.png --frame=$f --gl=angle --timeout=240000 > out/stills/log_$f.txt 2>&1 \
+              || npx remotion still shorts/under_the_bed/index.ts UnderTheBedStills out/stills/still_$f.png --frame=$f --gl=swangle --timeout=240000 >> out/stills/log_$f.txt 2>&1 || echo "still $f FAILED" | tee -a out/stills/timing.txt
+            echo "still $f: $(( $(date +%s) - s ))s" | tee -a out/stills/timing.txt
+            tail -3 out/stills/log_$f.txt
+          done
+      - name: Push the stills to the render-output-under-the-bed branch
+        run: |
+          cd out/stills
+          git init -q -b render-output-under-the-bed && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -q -m "Under-the-bed set stills from run ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" render-output-under-the-bed
