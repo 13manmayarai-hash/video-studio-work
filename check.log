@@ -1,0 +1,27 @@
+
+> cartoon-shorts-kit@1.0.0 check
+> esbuild examples/pirate_ship/checks.ts --bundle --platform=node --outfile=out/checks.cjs --log-level=error && node out/checks.cjs
+
+CAMERA
+NaN: none → PASS
+CUTS: 0 jumps measured (-); declared 0 (-); limit 0 → PASS
+STILL: 0.0 % of frames < 0.5 px/f (limit 8 %); median 2.6 px/f, p90 4.0 → PASS
+   longest still run: 0 f
+ROLL: max 1.2° (≤ 18) · fastest change 0.01°/f at f299 (≤ 2) → PASS
+FIELD: 44.0°-50.0° vertical (limit 112) → PASS
+PACE (median px/f per shot): f0-300: 2.6
+
+CONTACTS
+TOUCH captain's left hand on the barrel lid (f0-299): widest gap 0.1 cm at f0 (≤ 1.0 cm) · deepest bite 0.0 mm at f0 (≤ 3.0 mm) → PASS
+TOUCH captain left toe on the deck (f0-299): widest gap 0.0 cm at f0 (≤ 1.0 cm) · deepest bite 0.0 mm at f0 (≤ 3.0 mm) → PASS
+PLANTED captain right foot (weight) (f0-299): on the ground 300/300 f (≥ 300) · highest lift 0.0 mm at f0 · fastest slide 0.0 mm/f at f0 (≤ 2.0 mm) · sinks 0.0 mm at f0 (≤ 5.0 mm) → PASS
+PLANTED deckhand right foot, walking (f0-82): on the ground 53/83 f (≥ 42) · highest lift 169.9 mm at f65 · fastest slide 0.0 mm/f at f0 (≤ 2.0 mm) · sinks 0.0 mm at f0 (≤ 5.0 mm) → PASS
+PLANTED deckhand left foot, walking (f0-82): on the ground 51/83 f (≥ 42) · highest lift 210.0 mm at f33 · fastest slide 0.0 mm/f at f0 (≤ 2.0 mm) · sinks 0.0 mm at f0 (≤ 5.0 mm) → PASS
+PLANTED deckhand right foot, standing (f83-299): on the ground 217/217 f (≥ 217) · highest lift 0.0 mm at f83 · fastest slide 0.0 mm/f at f83 (≤ 2.0 mm) · sinks 0.0 mm at f83 (≤ 5.0 mm) → PASS
+PLANTED deckhand left foot, standing (f83-299): on the ground 217/217 f (≥ 217) · highest lift 0.0 mm at f83 · fastest slide 0.0 mm/f at f83 (≤ 2.0 mm) · sinks 0.0 mm at f83 (≤ 5.0 mm) → PASS
+CLEAR captain ↔ barrel (f0-299): least air 13.7 cm at f0 (≥ 3.0 cm) → PASS
+CLEAR deckhand ↔ captain (f0-299): least air 66.8 cm at f82 (≥ 10.0 cm) → PASS
+CLEAR deckhand ↔ barrel (f0-299): least air 137.5 cm at f82 (≥ 3.0 cm) → PASS
+CLEAR deckhand ↔ mast (f0-299): least air 17.7 cm at f46 (≥ 3.0 cm) → PASS
+
+RESULT: PASS

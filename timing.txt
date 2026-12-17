@@ -1,0 +1,2 @@
+still: 20s with --gl=swangle
+4 extra stills: 74s
