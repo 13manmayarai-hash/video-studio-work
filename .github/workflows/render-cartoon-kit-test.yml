@@ -2,7 +2,7 @@ name: Render cartoon kit test
 on:
   push:
     branches: [render/cartoon-kit-test]
-    paths: ['cartoon-shorts-kit/**', '.github/workflows/render-cartoon-kit-test.yml']
+    paths: ['cartoon-shorts-kit/**', '.github/workflows/render-cartoon-kit-test.yml', '.github/cartoon-kit-render-mode']
   workflow_dispatch:
 permissions:
   contents: write
@@ -38,8 +38,14 @@ jobs:
             npx remotion still examples/pirate_ship/index.ts PirateShip out/still_f120.png --frame=120 --gl=swangle --timeout=240000; }
           echo "still: $(( $(date +%s) - s ))s with --gl=$GL" | tee -a out/timing.txt
           echo "GL=$GL" >> "$GITHUB_ENV"
+      - name: Extra stills (frames 30, 90, 180, 270)
+        run: |
+          s=$(date +%s)
+          for f in 30 90 180 270; do npx remotion still examples/pirate_ship/index.ts PirateShip out/still_f$f.png --frame=$f --gl=$GL --timeout=240000 2>&1 | tail -2; done
+          echo "4 extra stills: $(( $(date +%s) - s ))s" | tee -a out/timing.txt
       - name: Render the full 10 s clip (1080x1920)
         run: |
+          [ "$(cat ../.github/cartoon-kit-render-mode 2>/dev/null)" = "stills" ] && { echo "stills only"; cp out_check.log out/check.log; exit 0; }
           s=$(date +%s)
           npx remotion render examples/pirate_ship/index.ts PirateShip out/pirate_ship_1080x1920.mp4 --gl=$GL --concurrency=2 --timeout=240000 2>&1 | tail -20
           echo "full render: $(( $(date +%s) - s ))s with --gl=$GL, concurrency 2, 4-core CPU runner, no graphics card" | tee -a out/timing.txt

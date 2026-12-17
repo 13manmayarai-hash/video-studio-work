@@ -237,7 +237,14 @@ export function buildCharacter(pose: Pose3, sty: Style3, env: Env): THREE.Group 
   const BIAS = 0.42, kc = 1 - BIAS / dist;
   const head = new THREE.Group();
   head.position.copy(jt.head).addScaledVector(toCam, BIAS); head.scale.setScalar(kc);
-  const headTurn = pose.head?.turn ?? pose.turn;
+  const headTurnRaw = pose.head?.turn ?? pose.turn;
+  // FIX (face placement): the face layer always faces the camera, so a head that turns far makes the features slide off the
+  // drawn head and swings the back hair over half the face. Visible heads turn at most HEAD_MAX from the camera; the face
+  // then slides only 0.04-0.11 D in 3/4, as references/character_sheet.md §6 asks. Back views (|rel| ≥ 2.6) are unchanged.
+  const HEAD_MAX = 0.6, camAz = Math.atan2(toCam.x, toCam.z);
+  let rel = headTurnRaw - camAz; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+  if (Math.abs(rel) < 2.6) rel = Math.max(-HEAD_MAX, Math.min(HEAD_MAX, rel));
+  const headTurn = camAz + rel;
   head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), jt.headAxis).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), headTurn));
   const skinMat = once(`skin|${sty.skin}|${kl}`, () => paintMat({ color: sty.skin, shade: sty.skinShade, bright: 0.012, rim: 0.0, paint: 0.3, light: env.light }));
   // ink ring: a disc facing the camera in the plane of the head centre, in front of the torso (closed ring, sheet §1);
@@ -310,14 +317,10 @@ export function buildCharacter(pose: Pose3, sty: Style3, env: Env): THREE.Group 
   g.add(head);
 
   // --- face: a layer facing the camera; the features slide k·t and compress 1 − k·|t| (k = 0.5); from behind there is no face ---
-  const camAz = Math.atan2(toCam.x, toCam.z);
-  let rel = headTurn - camAz; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
   const a = Math.abs(rel), sg = Math.sign(rel);
   if (a < 2.6) {
-    const K = 0.5;
-    const G60 = Math.PI / 3, G90 = Math.PI / 2;
-    const slide = a <= G60 ? K * Math.sin(a) : a <= G90 ? 0.433 + 0.42 * ((a - G60) / (G90 - G60)) : 0.853 + 0.17 * ((a - G90) / (Math.PI / 4)); // in R: k·sin up to 60°, then to the edge
-    const comp = Math.max(0.3, 1 - K * Math.min(1, a <= Math.PI / 2 ? Math.sin(a) : 1 + (a - Math.PI / 2)));
+    const slide = 2 * 0.19 * Math.sin(a); // FIX: 0.19·sin(a) D per side, at most 0.107 D (was k·sin(a) up to 0.85 R, off the head)
+    const comp = 1 - 0.35 * Math.sin(a); // FIX: gentler squeeze that matches the smaller turn
     const tex = faceTex(pose.face, (sg * slide) / 2, pose.head?.faceY ?? 0, comp, sty.skin, sty.mark); trash.push(tex);
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false }); trash.push(mat);
     // with the camera closer than ~1.2 D to the head the face layer sat <0.05 m from the lens and the near plane clipped it:
