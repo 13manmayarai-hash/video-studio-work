@@ -22,8 +22,8 @@ const Inner: React.FC = () => {
   // props of this still
   W.show(i === 0 ? ["note1"] : i === 2 ? ["held"] : i === 3 ? ["ph"] : i === 4 ? ["note2", "feet"] : []);
   const hh = husbandHands(i);
-  if (hh && i === 2) { const m = [(hh.R[0] + hh.L[0]) / 2, (hh.R[1] + hh.L[1]) / 2 + 0.1, (hh.R[2] + hh.L[2]) / 2].map((v) => v * D_SCALE) as [number, number, number];
-    W.all.held.position.set(...m); W.all.held.rotation.set(0.15, hh.turn + Math.PI, 0); }
+  if (hh && i === 2) { const m = [(hh.R[0] + hh.L[0]) / 2, (hh.R[1] + hh.L[1]) / 2 + 0.06, (hh.R[2] + hh.L[2]) / 2].map((v) => v * D_SCALE) as [number, number, number];
+    W.all.held.position.set(...m); W.all.held.rotation.set(-0.55, hh.turn + Math.PI, 0); W.all.held.scale.setScalar(1.25); }
   if (hh && i === 3) { W.all.ph.position.set(hh.R[0] * D_SCALE, hh.R[1] * D_SCALE + 0.03, hh.R[2] * D_SCALE); W.all.ph.rotation.set(0, hh.turn + 0.6, 0.25); }
 
   const camD = W.chars.worldToLocal(cam.position.clone()), kD: [number, number, number] = [e.sun[0], e.sun[1], e.sun[2]];

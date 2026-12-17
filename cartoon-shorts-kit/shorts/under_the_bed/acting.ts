@@ -26,7 +26,7 @@ export function husbandPose(i: number): Pose3 | null {
   if (i !== 2 && i !== 3) return null;
   const at = D2(HUSBAND_AT), turn = towards(at, camOf(i)) + (i === 2 ? 0.1 : -0.15);
   if (i === 2) return stance({ at, turn, weight: 1, open: 0.05, lean: [0, 0.03], head: { turn: -0.05, tilt: 0.1 },
-    handR: [0.24, 0.98, 0.5], handL: [-0.24, 0.98, 0.5], elbowR: dl(turn, 1, -0.6, -0.2), elbowL: dl(turn, -1, -0.6, -0.2), face: { ...HUSBAND_SMILE } });
+    handR: [0.22, 0.62, 0.66], handL: [-0.22, 0.62, 0.66], elbowR: dl(turn, 1, -0.6, -0.2), elbowL: dl(turn, -1, -0.6, -0.2), face: { ...HUSBAND_SMILE } });
   return stance({ at, turn, weight: -1, open: 0.12, lean: [0, -0.04], head: { turn: 0.2, tilt: -0.1 },
     handR: [0.52, 1.58, 0.12], handL: [-0.55, 0.42, 0.15], elbowR: dl(turn, 1, -0.4, -0.2), elbowL: dl(turn, -1, -0.2, -0.3), face: { ...HUSBAND_GRIN } });
 }
@@ -41,7 +41,7 @@ export function wifePose(i: number): Pose3 | null {
   const h: V3 = [f[0], hipsY, f[1] - 0.05];
   return { hips: h, turn, lean: [0, 0], head: { turn: 0, tilt: -0.04 },
     footR: { p: [h[0] + 0.25, hipsY - 1.15, h[2]], heading: turn }, footL: { p: [h[0] - 0.25, hipsY - 1.15, h[2]], heading: turn },
-    handR: local([f[0], 0.08, f[1]], turn, 0.62, 0, 0.3), handL: local([f[0], 0.08, f[1]], turn, -0.62, 0, 0.3),
+    handR: local([f[0], 0.08, f[1]], turn, 0.46, 0, 0.36), handL: local([f[0], 0.08, f[1]], turn, -0.46, 0, 0.36),
     elbowPoleR: dl(turn, 1, 0, -1), elbowPoleL: dl(turn, -1, 0, -1), face: { ...WIFE_PEEK } };
 }
 

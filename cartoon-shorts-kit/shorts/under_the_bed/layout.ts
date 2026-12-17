@@ -31,7 +31,7 @@ export const STILLS = [
   // 2 · shot 4: he reads the note, seen from low (the height of her eyes under the bed)
   { id: "he_reads", cam: { pos: [0.95, 1.05, 0.62], target: [1.45, 1.38, -0.72], fov: 52, roll: 1 } as Shot },
   // 3 · shot 6: he grins into the phone; lamp and keys beside him
-  { id: "phone_call", cam: { pos: [0.55, 1.25, 0.2], target: [1.45, 1.35, -0.85], fov: 52, roll: -1 } as Shot },
+  { id: "phone_call", cam: { pos: [0.55, 1.25, 0.2], target: [1.55, 1.33, -0.85], fov: 52, roll: -1 } as Shot },
   // 4 · shot 11: next morning, a new note on the pillow and two big feet out from under the bed
   { id: "his_feet", cam: { pos: [0.3, 0.78, 1.3], target: [0.18, 0.3, 0.0], fov: 54, roll: 0 } as Shot },
 ];
