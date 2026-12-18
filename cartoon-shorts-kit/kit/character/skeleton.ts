@@ -32,7 +32,10 @@ export interface Face {
   cigar?: { t: number; side?: 1 | -1; ang?: number; smoke?: number; ember?: number; nose?: number; kind?: "cigar" | "cigarette"; unlit?: boolean };   // ember 0-1 = glows (a puff); nose 0-1 = smoke out of the nose
   // cigar in the corner of the mouth: t = frame (moves the smoke), ang = pitch (rad), smoke = 0-1
   look?: [number, number];                                    // "big" eyes: pupil offset (−1..1)
-  nose?: { size?: number; y?: number };                       // ADDED (under-the-bed short): a small cartoon nose halfway between the eyes and the mouth; size scale, y = extra drop (D)
+  nose?: { size?: number; y?: number };
+  bindi?: string;                                             // ADDED (under-the-bed short): a round dot on the forehead between the brows (colour)
+  lashes?: boolean;                                           // ADDED: three lashes on the outer top of each eye
+  lips?: string;                                              // ADDED: colour of the mouth line / lips                       // ADDED (under-the-bed short): a small cartoon nose halfway between the eyes and the mouth; size scale, y = extra drop (D)
 }
 
 export interface Pose3 {

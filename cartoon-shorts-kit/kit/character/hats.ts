@@ -8,7 +8,10 @@ export type Hat =
   | { t: "straw"; color: string; band: string }
   | { t: "tricorn"; color: string; trim: string };
 /** Hair: a cap that reaches `theta` at the front (rad from the crown) with a spiky fringe and covers down to the nape at the back; `tufts` = spikes with volume; `fall` = long lock that drops over one eye. */
-export interface Hair { color: string; theta: number; amp?: number; spikes?: number; tufts?: number; vol?: number; fall?: { phi: number; width: number; length: number } }
+export interface Hair { color: string; theta: number; amp?: number; spikes?: number; tufts?: number; vol?: number; fall?: { phi: number; width: number; length: number };
+  /** ADDED (under-the-bed short): middle parting, rad the hairline rises at the centre of the forehead */ part?: number;
+  /** ADDED (under-the-bed short): long hair that hangs from the head down past the shoulders, D below the chin; it flares out so it frames the face from the front */
+  long?: { length: number; flare?: number } }
 
 const cache = new Map<string, THREE.Object3D>();
 type P2 = [number, number];
@@ -56,6 +59,27 @@ export function makeHat(o: Hat, light: V3): THREE.Object3D {
   cache.set(k, g); return g.clone();
 }
 
+/** ADDED (under-the-bed short): long hanging hair. An open shell round the back and sides of the head (it leaves the face free from
+ *  phi = ±A), from above the ears down to `length` D below the chin; below the cheeks it flares out so the hair shows beside the
+ *  neck and shoulders from the front. Ink line along its front edges and its ends. */
+function longHair(p: Hair, mat: THREE.Material, light: V3): THREE.Object3D {
+  const L = p.long!, A = 1.3, top = 0.12, bot = -(HAIR_RY + L.length), fl = L.flare ?? 0.28, SEG = 64, ROWS = 26, W = SEG + 1;
+  const rad = (y: number) => { const k = Math.min(1, Math.max(0, (-0.12 - y) / 0.5)); return HAIR_R * (1.04 + fl * k * k * (3 - 2 * k)); };
+  const endY = (phi: number) => bot - 0.06 * Math.cos(phi * 3) - 0.08 * (1 - Math.abs(Math.cos(phi / 2)));   // wavy ends, a little longer at the back
+  const P = (i: number, j: number) => { const phi = A + (j / SEG) * (2 * Math.PI - 2 * A), y = top + (endY(phi) - top) * (i / ROWS), r = rad(y); return [r * Math.sin(phi), y, r * Math.cos(phi)] as [number, number, number]; };
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= ROWS; i++) for (let j = 0; j <= SEG; j++) { pos.push(...P(i, j)); uv.push(j / SEG, 1 - i / ROWS); }
+  for (let i = 0; i < ROWS; i++) for (let j = 0; j < SEG; j++) { const a = i * W + j, b = a + W, c = a + 1, d = b + 1; idx.push(a, b, c, b, d, c); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const g = new THREE.Group(); g.add(new THREE.Mesh(geo, mat));
+  const edge: THREE.Vector3[] = [];
+  for (let i = 0; i <= ROWS; i++) edge.push(new THREE.Vector3(...P(i, 0)));
+  for (let j = 1; j < SEG; j++) edge.push(new THREE.Vector3(...P(ROWS, j)));
+  for (let i = ROWS; i >= 0; i--) edge.push(new THREE.Vector3(...P(i, SEG)));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge, false), 260, 0.016, 6, false), inkMat(INK)));
+  void light; return g;
+}
+
 /** How much "behind" an angle is: 0 at the front and the sides (|phi| ≤ 90°), 1 from ~115° to the nape. Seen from the front nothing changes. */
 export function backness(phi: number): number {
   const d = Math.abs(Math.atan2(Math.sin(phi), Math.cos(phi))), x = Math.min(1, Math.max(0, (d - 1.51) / 0.45)); // starts at 86.5°: seen from behind the drop line stays on the far side of the outline
@@ -100,6 +124,7 @@ export function makeHair(p: Hair, light: V3): THREE.Object3D {
   const lim = (phi: number) => {
     const s = backness(phi), u = ((((phi / (2 * Math.PI)) * (p.spikes ?? 0)) % 1) + 1) % 1, zig = Math.abs(u * 2 - 1) * 2 - 1;
     let t = p.theta + (p.amp ?? 0) * zig * (1 - s);
+    if (p.part) { const c = Math.max(0, Math.cos(phi)); t -= p.part * Math.pow(c, 10) - 0.08 * p.part * Math.pow(c, 2); }   // ADDED: middle parting
     if (p.fall) { let d = Math.abs(phi - p.fall.phi); if (d > Math.PI) d = 2 * Math.PI - d; if (d < p.fall.width) t += p.fall.length * (0.5 + 0.5 * Math.cos((Math.PI * d) / p.fall.width)); }
     return t + (HAIR_NAPE - p.theta) * s;
   };
@@ -116,5 +141,6 @@ export function makeHair(p: Hair, light: V3): THREE.Object3D {
     const m = new THREE.Group(); m.position.set(q[0], q[1], q[2]).addScaledVector(dir, 0.045); m.quaternion.setFromUnitVectors(Y, dir); m.scale.setScalar(0.85 + (0.3 * ((i * 5) % 4)) / 3);
     const h = new THREE.Mesh(coneInk, inner); h.position.y = 0.012; m.add(new THREE.Mesh(cone, spikeMat(phi)), h); g.add(m);
   }
+  if (p.long) g.add(longHair(p, mat, light));
   cache.set(k, g); return g.clone();
 }

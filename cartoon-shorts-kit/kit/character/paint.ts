@@ -276,6 +276,10 @@ export function drawFace(face: Face, dx: number, dy: number, comp: number, skin:
       x.fillStyle = "#ffffff"; x.beginPath(); x.arc(ix - 0.034, iy - 0.04, 0.024, 0, Math.PI * 2); x.fill(); x.beginPath(); x.arc(ix + 0.034, iy + 0.034, 0.011, 0, Math.PI * 2); x.fill();
       x.restore(); x.beginPath(); x.ellipse(0, 0, 0.112, ry, 0, 0, Math.PI * 2); x.stroke(); x.restore();
     }
+    if (face.lashes && ab > 0.3 && kind !== "line" && kind !== "arc") {   // ADDED: three lashes flicking up and out from the top of the eye
+      x.save(); x.lineWidth = 0.016; x.strokeStyle = FACE_INK; const ry = kind === "big" ? 0.118 : 0.1, rx = kind === "big" ? 0.112 : 0.07;
+      for (let q = 0; q < 3; q++) { const a = -0.45 - q * 0.38, px = side * rx * Math.cos(a) , py = ry * Math.sin(a) * ab; x.beginPath(); x.moveTo(px, py); x.lineTo(px + side * 0.05 * Math.cos(a - 0.3), py + 0.05 * Math.sin(a - 0.45)); x.stroke(); }
+      x.restore(); }
     if (m === "scar") {   // under the eye: a thin CURVED stroke with TWO cross stitches; it lives on the face canvas, so it turns and slides with the face
       x.save(); x.strokeStyle = "#2a1410"; x.lineCap = "round"; x.lineWidth = 0.0125; x.beginPath(); x.translate(side * 0.05, 0); x.moveTo(-0.046, 0.1); x.quadraticCurveTo(0.002, 0.136, 0.046, 0.096); x.stroke();   // on the cheek under the eye and outwards: it must not touch the eye or the mouth corner
       x.lineWidth = 0.0105; for (const [px, py, a] of [[-0.018, 0.1125, 0.22], [0.02, 0.1115, -0.24]]) { x.beginPath(); x.moveTo(px - 0.019 * Math.sin(a), py - 0.019 * Math.cos(a)); x.lineTo(px + 0.019 * Math.sin(a), py + 0.019 * Math.cos(a)); x.stroke(); }
@@ -311,6 +315,7 @@ export function drawFace(face: Face, dx: number, dy: number, comp: number, skin:
     x.strokeStyle = "rgba(255,255,255,0.2)"; x.lineWidth = 0.011; x.beginPath(); x.moveTo(-0.075, -0.035); x.quadraticCurveTo(-0.02, -0.062, 0.05, -0.05); x.stroke();
     x.restore();
   }
+  if (face.bindi) { x.save(); x.fillStyle = face.bindi; x.beginPath(); x.arc(dx, ey - 0.19 - (face.brows?.height ?? 0), 0.026, 0, Math.PI * 2); x.fill(); x.restore(); }   // ADDED: bindi
   // ADDED (under-the-bed short): optional NOSE, halfway between the eyes and the mouth; it slides between the two (1.2 × the eyes)
   if (face.nose) { const s = face.nose.size ?? 1, my = 0.158 + dy * 1.1, ny = (ey + my) / 2 - 0.012 + (face.nose.y ?? 0);
     x.save(); x.translate(1.2 * dx, ny); x.scale(comp * s, s);
@@ -325,9 +330,10 @@ export function drawFace(face: Face, dx: number, dy: number, comp: number, skin:
     x.beginPath(); x.moveTo(0, -0.08); x.bezierCurveTo(sg * 0.06, -0.105, sg * 0.15, -0.06, sg * 0.2, -0.112); x.bezierCurveTo(sg * 0.19, -0.03, sg * 0.08, -0.022, 0, -0.048); x.closePath(); x.fill();
   }
   x.fillStyle = "#5C2027"; x.lineWidth = 0.024;
+  if (face.lips) { x.strokeStyle = face.lips; x.fillStyle = face.lips; }   // ADDED: coloured lips
   if (face.mouth === "smirk") { x.fillStyle = FACE_INK; penStroke(x, -w / 2, 0.008, 0, -0.018, w / 2, 0.01, 0.028); }
-  else if (face.mouth === "line") { x.fillStyle = FACE_INK; penStroke(x, -w / 2, 0, 0, 0.003, w / 2, 0, 0.026); }
-  else if (face.mouth === "smile") { x.fillStyle = FACE_INK; penStroke(x, -w / 2, -0.01, 0, 0.07, w / 2, -0.02, 0.026); }
+  else if (face.mouth === "line") { x.fillStyle = face.lips ?? FACE_INK; penStroke(x, -w / 2, 0, 0, 0.003, w / 2, 0, 0.026); }
+  else if (face.mouth === "smile") { x.fillStyle = face.lips ?? FACE_INK; penStroke(x, -w / 2, -0.01, 0, 0.07, w / 2, -0.02, 0.026); }
   else if (face.mouth === "wavy") {
     x.beginPath(); x.moveTo(-w / 2, 0.01); x.bezierCurveTo(-w * 0.3, -0.05, -w * 0.15, -0.05, 0, 0); x.bezierCurveTo(w * 0.15, 0.05, w * 0.3, 0.05, w / 2, -0.01); x.stroke();
   } else if (face.mouth === "o") { x.beginPath(); x.ellipse(0, 0.01, w / 2, 0.045 * open, 0, 0, Math.PI * 2); x.fill(); x.stroke(); }
