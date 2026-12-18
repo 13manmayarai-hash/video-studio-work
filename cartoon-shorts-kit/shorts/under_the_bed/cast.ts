@@ -11,10 +11,10 @@ export const WIFE: CastMember = {
   style: { stripeA: "#E0457B", stripeB: "#F9F0E7", bandana: "#E0457B", dots: "#FFF", skin: SKIN_W, skinShade: SHADE, width: 0.98, size: 0.96,
     clothes: [{ t: "plain", color: "#E0457B" }, { t: "band", s0: 0.0, s1: 0.16, color: "#F2B92E" }, { t: "tail", ang: 0.55, s0: 0.2, s1: 1.25, width: 0.28, color: "#F5C445" }],
     hat: null, hair: { color: "#2A1716", theta: 1.0, vol: 0.03 }, ponytail: { color: "#2A1716", band: "#E3352B", az: Math.PI, length: 1.1 }, earring: { side: 1, color: "#F2B92E" } },
-  face: { eyes: "big", mouth: "smile", mouthScale: 0.7, brows: { ang: 0.08, height: 0.02 }, eyesY: -0.06, nose: { size: 0.8 } },
+  face: { eyes: "big", mouth: "smile", mouthScale: 0.7, brows: { ang: 0.08, height: 0.02 }, eyesY: -0.06, nose: { size: 0.8, y: 0.014 } },
 };
 /** her face peeking from under the bed: wide eyes, small worried mouth, brows up */
-export const WIFE_PEEK: Face = { eyes: "big", look: [0.25, -0.3], mouth: "o", mouthScale: 0.9, mouthOpen: 0.8, brows: { ang: 0.2, height: 0.04 }, eyesY: -0.06, nose: { size: 0.8 } };
+export const WIFE_PEEK: Face = { eyes: "big", look: [0.25, -0.3], mouth: "o", mouthScale: 0.9, mouthOpen: 0.8, brows: { ang: 0.2, height: 0.04 }, eyesY: -0.06, nose: { size: 0.8, y: 0.014 } };
 
 /** the HUSBAND: sky-blue shirt with white buttons and a breast pocket line, dark trousers band, side-parted hair and a mustache */
 export const HUSBAND: CastMember = {

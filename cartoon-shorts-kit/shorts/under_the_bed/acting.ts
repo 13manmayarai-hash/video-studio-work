@@ -51,10 +51,10 @@ export const POSES = [
   { id: "husband", pose: husbandPose, style: HUSBAND.style, under: false },
 ];
 
-/** face checks (stills 5 and 6): the same character three times, head turned −0.5, 0, +0.5 rad, with three of its faces */
+/** face checks (stills 5 and 6): the same character three times, head turned −0.3, 0, +0.3 rad, with three of its faces */
 export function faceCheck(i: number): { pose: Pose3; style: Style3 }[] {
   if (i !== 5 && i !== 6) return [];
   const C = i === 5 ? WIFE : HUSBAND, faces = i === 5 ? [WIFE.face, WIFE_PEEK, WIFE.face] : [HUSBAND_SMILE, HUSBAND.face, HUSBAND_GRIN];
-  return [-0.5, 0, 0.5].map((ht, k) => { const at = D2([-0.35 + k * 0.65, 0.9]), turn = towards(at, camOf(i));
+  return [-0.3, 0, 0.3].map((ht, k) => { const at = D2([-0.2 + k * 0.5, 0.9]), turn = towards(at, camOf(i));
     return { style: C.style, pose: stance({ at, turn, weight: k % 2 ? -1 : 1, head: { turn: ht, tilt: 0 }, handR: [0.5, 0.35, 0.1], handL: [-0.5, 0.35, 0.1], face: { ...faces[k] } }) }; });
 }
