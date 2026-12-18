@@ -31,12 +31,12 @@ export const STILLS = [
   // 2 · shot 4: he reads the note, seen from low (the height of her eyes under the bed)
   { id: "he_reads", cam: { pos: [1.2, 1.12, 0.78], target: [1.4, 1.25, -0.72], fov: 54, roll: 1 } as Shot },
   // 3 · shot 6: he grins into the phone; lamp and keys beside him
-  { id: "phone_call", cam: { pos: [0.55, 1.25, 0.2], target: [1.55, 1.33, -0.85], fov: 52, roll: -1 } as Shot },
+  { id: "phone_call", cam: { pos: [0.3, 1.4, 0.05], target: [1.4, 1.18, -1.0], fov: 54, roll: -1 } as Shot },
   // 4 · shot 11: next morning, a new note on the pillow and two big feet out from under the bed
   { id: "his_feet", cam: { pos: [0.75, 1.05, 1.75], target: [0.2, 0.5, -0.3], fov: 56, roll: 0 } as Shot },
   // 5 · 6 · face checks (not for the video): each character three times, head turned left, straight, right
-  { id: "face_check_wife", cam: { pos: [0.3, 1.15, 4.4], target: [0.3, 1.05, 0.9], fov: 46, roll: 0 } as Shot },
-  { id: "face_check_husband", cam: { pos: [0.3, 1.25, 4.4], target: [0.3, 1.15, 0.9], fov: 46, roll: 0 } as Shot },
+  { id: "face_check_wife", cam: { pos: [0.3, 1.15, 4.9], target: [0.3, 1.05, 0.9], fov: 46, roll: 0 } as Shot },
+  { id: "face_check_husband", cam: { pos: [0.3, 1.25, 4.9], target: [0.3, 1.15, 0.9], fov: 46, roll: 0 } as Shot },
 ];
 export const FRAMES = STILLS.length;
 export const shotCam = (F: number): Shot => STILLS[Math.max(0, Math.min(STILLS.length - 1, Math.round(F)))].cam;

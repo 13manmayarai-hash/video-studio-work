@@ -55,6 +55,6 @@ export const POSES = [
 export function faceCheck(i: number): { pose: Pose3; style: Style3 }[] {
   if (i !== 5 && i !== 6) return [];
   const C = i === 5 ? WIFE : HUSBAND, faces = i === 5 ? [WIFE.face, WIFE_PEEK, WIFE.face] : [HUSBAND_SMILE, HUSBAND.face, HUSBAND_GRIN];
-  return [-0.3, 0, 0.3].map((ht, k) => { const at = D2([-0.2 + k * 0.5, 0.9]), turn = towards(at, camOf(i));
+  return [-0.3, 0, 0.3].map((ht, k) => { const at = D2([-0.3 + k * 0.6, 0.9]), turn = towards(at, camOf(i));
     return { style: C.style, pose: stance({ at, turn, weight: k % 2 ? -1 : 1, head: { turn: ht, tilt: 0 }, handR: [0.5, 0.35, 0.1], handL: [-0.5, 0.35, 0.1], face: { ...faces[k] } }) }; });
 }
