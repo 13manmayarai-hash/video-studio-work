@@ -21,3 +21,8 @@ metal_plate
 old_sandstone_02
 plastered_wall
 wood_table_worn
+brown_mud_leaves_01
+cardboard_box_01
+farm_soil
+muddy_tracks
+vintage_radio_transceiver
