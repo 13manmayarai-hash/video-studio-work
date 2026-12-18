@@ -311,6 +311,12 @@ export function drawFace(face: Face, dx: number, dy: number, comp: number, skin:
     x.strokeStyle = "rgba(255,255,255,0.2)"; x.lineWidth = 0.011; x.beginPath(); x.moveTo(-0.075, -0.035); x.quadraticCurveTo(-0.02, -0.062, 0.05, -0.05); x.stroke();
     x.restore();
   }
+  // ADDED (under-the-bed short): optional NOSE, halfway between the eyes and the mouth; it slides between the two (1.2 × the eyes)
+  if (face.nose) { const s = face.nose.size ?? 1, my = 0.158 + dy * 1.1, ny = (ey + my) / 2 - 0.012 + (face.nose.y ?? 0);
+    x.save(); x.translate(1.2 * dx, ny); x.scale(comp * s, s);
+    x.fillStyle = "rgba(205,110,90,0.22)"; x.beginPath(); x.ellipse(0.004, 0.012, 0.05, 0.034, 0, 0, Math.PI * 2); x.fill();   // a soft warm tip
+    x.strokeStyle = FACE_INK; x.lineWidth = 0.021; x.beginPath(); x.moveTo(0.006, -0.052); x.quadraticCurveTo(0.05, 0.012, 0.016, 0.03); x.quadraticCurveTo(-0.014, 0.042, -0.034, 0.022); x.stroke();
+    x.restore(); }
   // mouth: slides 1.43 times as far as the eyes
   const w0: Record<string, number> = { smirk: 0.07, line: 0.1, wavy: 0.2, teeth: 0.25, o: 0.07, laugh: 0.24, smile: 0.2, talk: 1 };
   const w = w0[face.mouth] * (face.mouthScale ?? 1), open = face.mouthOpen ?? 1;

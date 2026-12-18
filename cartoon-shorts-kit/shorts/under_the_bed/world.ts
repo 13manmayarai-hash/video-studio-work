@@ -38,7 +38,7 @@ export const mountWorld = (scene: THREE.Scene, gl: THREE.WebGLRenderer) => {
   const pm = new THREE.PMREMGenerator(gl); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environmentIntensity = ROOM_LIGHT.env;
   scene.background = new THREE.Color("#2a2420"); scene.fog = null;
   const room = buildRoom(); scene.add(room.root);
-  inkOutline(room.root, { width: 0.008, min: 1.2, max: 3 });
+  inkOutline(room.root, { width: 0.012, min: 1.5, max: 4 });
   INK.color.set("#2b1a14");
 
   // shot props

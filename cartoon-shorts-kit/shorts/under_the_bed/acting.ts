@@ -1,6 +1,7 @@
 // Under the bed · THE ACTING: each character's pose as a pure function of the frame (here: of the still being shot). Units D.
 import { local, DIM, type Pose3, type V3, type Face } from "../../kit/character/skeleton";
 import { WIFE, WIFE_PEEK, HUSBAND, HUSBAND_SMILE, HUSBAND_GRIN } from "./cast";
+import type { Style3 } from "../../kit/character/build";
 import { HUSBAND_AT, WIFE_FACE, WIFE_HEAD_Y, STILLS, m2D } from "./layout";
 
 const D2 = (p: [number, number]): [number, number] => [m2D(p[0]), m2D(p[1])];
@@ -49,3 +50,11 @@ export const POSES = [
   { id: "wife", pose: wifePose, style: WIFE.style, under: true },
   { id: "husband", pose: husbandPose, style: HUSBAND.style, under: false },
 ];
+
+/** face checks (stills 5 and 6): the same character three times, head turned −0.5, 0, +0.5 rad, with three of its faces */
+export function faceCheck(i: number): { pose: Pose3; style: Style3 }[] {
+  if (i !== 5 && i !== 6) return [];
+  const C = i === 5 ? WIFE : HUSBAND, faces = i === 5 ? [WIFE.face, WIFE_PEEK, WIFE.face] : [HUSBAND_SMILE, HUSBAND.face, HUSBAND_GRIN];
+  return [-0.5, 0, 0.5].map((ht, k) => { const at = D2([-0.35 + k * 0.65, 0.9]), turn = towards(at, camOf(i));
+    return { style: C.style, pose: stance({ at, turn, weight: k % 2 ? -1 : 1, head: { turn: ht, tilt: 0 }, handR: [0.5, 0.35, 0.1], handL: [-0.5, 0.35, 0.1], face: { ...faces[k] } }) }; });
+}

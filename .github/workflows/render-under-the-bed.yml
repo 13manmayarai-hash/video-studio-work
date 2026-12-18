@@ -23,10 +23,10 @@ jobs:
         run: npm run typecheck
       - name: Get Remotion's browser
         run: npx remotion browser ensure
-      - name: The five set stills (1080x1920)
+      - name: The set stills and face checks (1080x1920)
         run: |
           mkdir -p out/stills
-          for f in 0 1 2 3 4; do
+          for f in 0 1 2 3 4 5 6; do
             s=$(date +%s)
             npx remotion still shorts/under_the_bed/index.ts UnderTheBedStills out/stills/still_$f.png --frame=$f --gl=angle --timeout=240000 > out/stills/log_$f.txt 2>&1 \
               || npx remotion still shorts/under_the_bed/index.ts UnderTheBedStills out/stills/still_$f.png --frame=$f --gl=swangle --timeout=240000 >> out/stills/log_$f.txt 2>&1 || echo "still $f FAILED" | tee -a out/stills/timing.txt

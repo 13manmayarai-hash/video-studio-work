@@ -7,7 +7,7 @@ import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { buildCharacter, disposeCharacter, type Env } from "../../kit/character/build";
 import { mountWorld } from "./world";
-import { POSES, husbandHands } from "./acting";
+import { POSES, husbandHands, faceCheck } from "./acting";
 import { shotCam, WIDTH, HEIGHT, D_SCALE } from "./layout";
 
 const Inner: React.FC = () => {
@@ -32,6 +32,8 @@ const Inner: React.FC = () => {
     for (const c of POSES) { const pose = c.pose(i); if (!pose) continue;
       const env: Env = { cam: [camD.x, camD.y, camD.z], light: kD, shadow: e.character.shadow, shadowStrength: c.under ? 0.25 : e.character.strength, shadowLength: e.character.length };
       const g = buildCharacter(pose, c.style, env); W.chars.add(g); W.siteLight(g, c.under); gs.push(g); }
+    for (const c of faceCheck(i)) { const env: Env = { cam: [camD.x, camD.y, camD.z], light: kD, shadow: e.character.shadow, shadowStrength: e.character.strength, shadowLength: e.character.length };
+      const g = buildCharacter(c.pose, c.style, env); W.chars.add(g); W.siteLight(g, false); gs.push(g); }
     invalidate();
     return () => gs.forEach((g) => { W.chars.remove(g); disposeCharacter(g); });
   });

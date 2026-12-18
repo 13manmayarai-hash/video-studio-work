@@ -75,36 +75,47 @@ export const buildRoom = () => {
   for (let k = 0; k < 9; k++) { const a = k * 2.4; A.ball(0.045, flat("#3e8f45", 0.8), x0 + 0.1 + Math.cos(a) * 0.05, wy0 + 0.12 + (k % 3) * 0.04, WINDOW.z + 0.34 + Math.sin(a) * 0.05, [1, 0.7, 1]); }
   A.cyl(0.035, 0.11, paintedMetal("#c8ccd4", { rough: 0.18, metal: 0.8 }), x0 + 0.1, wy0 + 0.055 - 0.065, WINDOW.z - 0.36, [0, 0, 0], 16, 0.04);
 
-  // ---------- the bed: turned teak legs, side rails, headboard with a carved crest, mattress, sheet, two pillows ----------
+  // ---------- the bed: a classic Indian palang, built so it reads as a bed from any angle ----------
+  // four turned corner posts (tall at the head, waist high at the foot), a dark teak frame band, the dark gap under it,
+  // a cream mattress edge, the printed sheet on top with a red piped edge, two puffy pillows, a spindle rail at the foot
   const { x0: bx0, x1: bx1, z0: bz0, z1: bz1, clear, rail, mattress } = BED, bw = bx1 - bx0, bd = bz1 - bz0, top = bedTop();
-  for (const [x, z] of [[bx0 + 0.05, bz0 + 0.05], [bx1 - 0.05, bz0 + 0.05], [bx0 + 0.05, bz1 - 0.05], [bx1 - 0.05, bz1 - 0.05]]) {
-    A.cyl(0.045, clear, teakDark, x, clear / 2, z, [0, 0, 0], 14, 0.055); A.ball(0.07, teakDark, x, clear * 0.35, z, [1, 0.75, 1]); A.ball(0.065, teakDark, x, clear * 0.75, z, [1, 0.6, 1]); }
-  A.box(bw, rail, 0.07, teak, (bx0 + bx1) / 2, clear + rail / 2, bz1 - 0.035, 0.015); A.box(0.07, rail, bd, teak, bx0 + 0.035, clear + rail / 2, (bz0 + bz1) / 2, 0.015); A.box(0.07, rail, bd, teak, bx1 - 0.035, clear + rail / 2, (bz0 + bz1) / 2, 0.015);
-  // foot board: low with two knobs
-  A.box(bw, 0.22, 0.06, teak, (bx0 + bx1) / 2, clear + rail + 0.11, bz1 - 0.03, 0.02); for (const x of [bx0 + 0.05, bx1 - 0.05]) A.ball(0.06, teakDark, x, clear + rail + 0.27, bz1 - 0.04);
+  const brassFoot = paintedMetal("#d9a93e", { rough: 0.3, metal: 0.6 });
+  const post = (x: number, z: number, h: number) => { A.cyl(0.058, h, teakDark, x, h / 2, z, [0, 0, 0], 16, 0.05); A.cyl(0.07, 0.05, brassFoot, x, 0.025, z, [0, 0, 0], 16);
+    for (const y of [clear * 0.3, clear * 0.7, clear + rail + mattress + 0.08]) A.ball(0.082, teakDark, x, y, z, [1, 0.62, 1]);
+    A.ball(0.07, teakDark, x, h + 0.04, z); A.cyl(0.03, 0.05, teakDark, x, h + 0.1, z, [0, 0, 0], 10); A.ball(0.035, brassFoot, x, h + 0.14, z); };
+  for (const x of [bx0 + 0.05, bx1 - 0.05]) { post(x, bz1 - 0.05, top + 0.3); post(x, bz0 + 0.05, clear + 1.1); }
+  // the frame band all round (teak, darker than the floor), with a lighter moulding on its top edge
+  A.box(bw, rail, 0.07, teak, (bx0 + bx1) / 2, clear + rail / 2, bz1 - 0.04, 0.015); A.box(0.07, rail, bd, teak, bx0 + 0.04, clear + rail / 2, (bz0 + bz1) / 2, 0.015); A.box(0.07, rail, bd, teak, bx1 - 0.04, clear + rail / 2, (bz0 + bz1) / 2, 0.015);
+  const mould = paintedWood({ base: "#b0703c", metres: 0.8, width: 0.09, len: 0, nails: false, grain: 1, edge: 0.2, variation: 0.05, seamWidth: 0.004 });
+  A.box(bw + 0.02, 0.025, 0.09, mould, (bx0 + bx1) / 2, clear + rail, bz1 - 0.04, 0.008); A.box(0.09, 0.025, bd, mould, bx0 + 0.04, clear + rail, (bz0 + bz1) / 2, 0.008); A.box(0.09, 0.025, bd, mould, bx1 - 0.04, clear + rail, (bz0 + bz1) / 2, 0.008);
+  // foot rail: a top bar between the foot posts and seven turned spindles
+  A.box(bw - 0.1, 0.06, 0.06, teakDark, (bx0 + bx1) / 2, top + 0.24, bz1 - 0.05, 0.02);
+  for (let k = 1; k <= 7; k++) { const x = bx0 + 0.05 + (k / 8) * (bw - 0.1); A.cyl(0.018, top + 0.22 - (clear + rail), teak, x, (top + 0.22 + clear + rail) / 2, bz1 - 0.05, [0, 0, 0], 10); A.ball(0.03, teak, x, (top + 0.22 + clear + rail) / 2, bz1 - 0.05, [1, 1.6, 1]); }
   // head board: tall panel with a crest and three inset panels
-  A.box(bw, 0.95, 0.07, teak, (bx0 + bx1) / 2, clear + 0.62, bz0 + 0.035, 0.02); A.cyl(bw / 2, 0.07, teak, (bx0 + bx1) / 2, clear + 1.08, bz0 + 0.035, [Math.PI / 2, 0, 0], 40);
-  for (const k of [-1, 0, 1]) A.box(0.4, 0.45, 0.02, teakDark, (bx0 + bx1) / 2 + k * 0.5, clear + 0.72, bz0 + 0.075, 0.01);
-  for (const x of [bx0 + 0.05, bx1 - 0.05]) { A.cyl(0.05, 1.25, teakDark, x, clear + 0.4, bz0 + 0.05, [0, 0, 0], 14); A.ball(0.075, teakDark, x, clear + 1.08, bz0 + 0.05); }
+  A.box(bw - 0.1, 0.95, 0.07, teak, (bx0 + bx1) / 2, clear + 0.62, bz0 + 0.04, 0.02); A.cyl(bw / 2 - 0.05, 0.07, teak, (bx0 + bx1) / 2, clear + 1.08, bz0 + 0.04, [Math.PI / 2, 0, 0], 40);
+  for (const k of [-1, 0, 1]) A.box(0.4, 0.45, 0.02, teakDark, (bx0 + bx1) / 2 + k * 0.48, clear + 0.72, bz0 + 0.08, 0.01);
   root.add(A.done());
 
   const S = new Builder();
-  const sheetT = sheetTex(), sheetM = (rx: number, ry: number) => new THREE.MeshStandardMaterial({ map: tiled(sheetT, rx, ry), roughness: 0.95 }), mattressM = flat("#f2ebdc", 0.95);
-  const sheet = sheetM(bw / 0.42, bd / 0.42), sheetSide = sheetM(bd / 0.42, (top - 0.4) / 0.42), sheetFoot = sheetM(bw / 0.42, (top - 0.56) / 0.42);
-  S.box(bw - 0.1, mattress, bd - 0.14, mattressM, (bx0 + bx1) / 2, clear + rail + mattress / 2 - 0.02, (bz0 + bz1) / 2, 0.06);
-  // the sheet: over the top and hanging down the two sides and the foot as a valance, down to 0.08 m below the rail
-  S.box(bw - 0.04, 0.03, bd - 0.1, sheet, (bx0 + bx1) / 2, top, (bz0 + bz1) / 2 + 0.01, 0.015);
-  // the sheet hangs low on the two sides and at the foot (to 0.4 m and 0.55 m), so the space under the bed reads as a dark hollow
-  const drop = top - 0.4, footDrop = top - 0.56;
-  S.box(0.02, drop, bd - 0.16, sheetSide, bx0 - 0.005, top - drop / 2, (bz0 + bz1) / 2 + 0.03, 0); S.box(0.02, drop, bd - 0.16, sheetSide, bx1 + 0.005, top - drop / 2, (bz0 + bz1) / 2 + 0.03, 0);
-  S.box(bw + 0.03, footDrop, 0.02, sheetFoot, (bx0 + bx1) / 2, top - footDrop / 2, bz1 + 0.012, 0);
+  const sheetT = sheetTex(), sheetM = (rx: number, ry: number) => new THREE.MeshStandardMaterial({ map: tiled(sheetT, rx, ry), roughness: 0.95 }), mattressM = flat("#f1e6cf", 0.95);
+  const sheet = sheetM(bw / 0.42, bd / 0.42), sheetSide = sheetM(bd / 0.42, 0.1 / 0.42), sheetFoot = sheetM(bw / 0.42, 0.1 / 0.42), piping = flat("#c8343c", 0.7);
+  // the mattress: a cream block whose thick edge shows between the sheet and the frame
+  S.box(bw - 0.08, mattress, bd - 0.12, mattressM, (bx0 + bx1) / 2, clear + rail + mattress / 2, (bz0 + bz1) / 2, 0.05);
+  // the sheet: over the top, tucked a little way down the mattress sides (the cream edge and the teak band stay visible)
+  S.box(bw - 0.05, 0.025, bd - 0.1, sheet, (bx0 + bx1) / 2, top + 0.005, (bz0 + bz1) / 2, 0.012);
+  S.box(0.012, 0.1, bd - 0.12, sheetSide, bx0 + 0.018, top - 0.045, (bz0 + bz1) / 2, 0); S.box(0.012, 0.1, bd - 0.12, sheetSide, bx1 - 0.018, top - 0.045, (bz0 + bz1) / 2, 0);
+  S.box(bw - 0.06, 0.1, 0.012, sheetFoot, (bx0 + bx1) / 2, top - 0.045, bz1 - 0.065, 0);
+  for (const x of [bx0 + 0.018, bx1 - 0.018]) S.box(0.02, 0.018, bd - 0.12, piping, x, top - 0.095, (bz0 + bz1) / 2, 0.006);
+  S.box(bw - 0.06, 0.018, 0.02, piping, (bx0 + bx1) / 2, top - 0.095, bz1 - 0.065, 0.006);
   // the dark underside: slats under the mattress and a plank closing the gap under the headboard
   S.box(bw - 0.08, 0.025, bd - 0.12, flat("#3a2416", 0.9), (bx0 + bx1) / 2, clear + 0.012, (bz0 + bz1) / 2, 0);
   S.box(bw - 0.1, clear, 0.03, flat("#3a2416", 0.9), (bx0 + bx1) / 2, clear / 2, bz0 + 0.05, 0);
   // a thick folded quilt at the foot (indigo with a red edge)
-  S.box(bw - 0.12, 0.09, 0.42, flat("#2f4f9c", 0.95), (bx0 + bx1) / 2, top + 0.06, bz1 - 0.38, 0.04); S.box(bw - 0.11, 0.025, 0.43, flat("#c8343c", 0.9), (bx0 + bx1) / 2, top + 0.025, bz1 - 0.38, 0.01);
+  S.box(bw - 0.16, 0.09, 0.42, flat("#2f4f9c", 0.95), (bx0 + bx1) / 2, top + 0.06, bz1 - 0.45, 0.04); S.box(bw - 0.15, 0.025, 0.43, flat("#c8343c", 0.9), (bx0 + bx1) / 2, top + 0.025, bz1 - 0.45, 0.01);
+  // two puffy pillows: hers white with a pink piped edge, his sky blue with a navy edge
   const pill = flat("#fdf8ee", 0.95), pillHis = flat("#9dbfe9", 0.95);
-  S.box(0.6, 0.14, 0.38, pill, PILLOW_HERS.x, top + 0.07, PILLOW_HERS.z, 0.06); S.box(0.6, 0.14, 0.38, pillHis, PILLOW_HIS.x, top + 0.07, PILLOW_HIS.z, 0.06);
+  for (const [P, m, e] of [[PILLOW_HERS, pill, flat("#e0457b", 0.7)], [PILLOW_HIS, pillHis, flat("#27409a", 0.7)]] as const) {
+    S.box(0.6, 0.15, 0.38, m, P.x, top + 0.085, P.z, 0.07); S.box(0.62, 0.02, 0.4, e, P.x, top + 0.085, P.z, 0.01); }
   // ---------- under the bed: a steel trunk on the far side, a shoe box, dust balls ----------
   S.box(0.75, 0.32, 0.5, paintedMetal("#4c6a96", { rough: 0.4, metal: 0.3 }), bx1 - 0.48, 0.16, bz0 + 0.55, 0.02);
   S.box(0.78, 0.04, 0.52, paintedMetal("#3a5480", { rough: 0.4, metal: 0.3 }), bx1 - 0.48, 0.33, bz0 + 0.55, 0.01);
