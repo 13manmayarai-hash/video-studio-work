@@ -1,0 +1,7 @@
+still 0: 19s
+still 1: 12s
+still 2: 10s
+still 3: 11s
+still 4: 10s
+still 5: 11s
+still 6: 11s
