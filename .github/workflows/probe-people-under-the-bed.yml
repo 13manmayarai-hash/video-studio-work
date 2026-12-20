@@ -24,11 +24,12 @@ jobs:
           fail-on-cache-miss: true
       - id: pc
         uses: actions/cache@v4
-        with: { path: /home/user/dl/people, key: utb-people-ubc-standard-v1 }
+        with: { path: /home/user/dl/people, key: utb-people-blender-hbm-v120 }
       - if: steps.pc.outputs.cache-hit != 'true'
         run: |
-          python under-the-bed-blender/people/itch_fetch.py https://quaternius.itch.io/universal-base-characters standard /home/user/dl/people 2>&1 | tee fetch.log
-          cd /home/user/dl/people && unzip -q *.zip && rm -f *.zip
+          mkdir -p /home/user/dl/people && cd /home/user/dl/people
+          curl -sSLf -o hbm.zip https://www.blender.org/download/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.2.0.zip 2>&1 | tee $GITHUB_WORKSPACE/fetch.log
+          ls -la; unzip -q hbm.zip && rm -f hbm.zip
       - name: List and render lineup
         run: |
           mkdir -p out; cp fetch.log out/ 2>/dev/null || true

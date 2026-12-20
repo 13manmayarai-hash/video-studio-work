@@ -7,7 +7,15 @@ files = []
 for root, _, fs in os.walk(src):
     for f in sorted(fs):
         if f.lower().endswith((".gltf", ".glb", ".fbx")) and "anim" not in f.lower(): files.append(os.path.join(root, f))
+blends = []
+for root, _, fs in os.walk(src):
+    for f in sorted(fs):
+        if f.lower().endswith(".blend"): blends.append(os.path.join(root, f))
 print("MODELS", len(files)); [print(" ", os.path.relpath(f, src)) for f in files]
+print("BLENDS", len(blends))
+for b in blends:
+    with bpy.data.libraries.load(b) as (src_d, _):
+        print(" ", os.path.relpath(b, src), "objects", list(src_d.objects)[:40], "collections", list(src_d.collections)[:20])
 x = 0.0
 for f in files[:12]:
     before = set(bpy.data.objects)
@@ -25,6 +33,18 @@ for f in files[:12]:
     roots = [o for o in new if o.parent is None]
     for o in roots: o.scale = [s * k for s in o.scale]; o.location.x += x
     x += 1.0
+for b in blends:
+    before = set(bpy.data.objects)
+    with bpy.data.libraries.load(b) as (d_from, d_to):
+        d_to.objects = [n for n in d_from.objects]
+    for o in d_to.objects:
+        if o is None or o.type not in ("MESH", "ARMATURE"): continue
+        bpy.context.scene.collection.objects.link(o)
+    new = [o for o in bpy.data.objects if o not in before and o.type == "MESH" and o.name in bpy.context.scene.objects]
+    print("APPENDED", os.path.basename(b), [(o.name, len(o.data.vertices), [m.type for m in o.modifiers], o.parent.type if o.parent else None) for o in new][:30])
+    for o in new:
+        if o.parent is None and max(o.dimensions) > 0.5:
+            o.location = (x, 0, 0); x += 1.0
 sc = bpy.context.scene; sc.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items] else "BLENDER_EEVEE"
 sc.render.resolution_x, sc.render.resolution_y = 1600, 900
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam

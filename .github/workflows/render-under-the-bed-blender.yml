@@ -2,7 +2,7 @@ name: Render under-the-bed Blender stills
 on:
   push:
     branches: [render/under-the-bed]
-    paths: ['under-the-bed-blender/**', '.github/workflows/render-under-the-bed-blender.yml']
+    paths: ['under-the-bed-blender/**', '!under-the-bed-blender/people/**', '.github/workflows/render-under-the-bed-blender.yml']
   workflow_dispatch:
 permissions:
   contents: write
