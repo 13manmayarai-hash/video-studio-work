@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        still: [0, 1, 2, 3, 4, 8, 9]
+        still: [0, 9]
     steps:
       - uses: actions/checkout@v4
       - run: sudo mkdir -p /home/user && sudo chown "$USER" /home/user

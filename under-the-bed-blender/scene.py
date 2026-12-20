@@ -16,8 +16,8 @@ BED = dict(x0=-0.6, x1=1.0, y0=-0.2, y1=1.85, clear=0.62, rail=0.13, mattress=0.
 TOP = BED["clear"] + BED["rail"] + BED["mattress"]
 PILLOW_HERS, PILLOW_HIS = (-0.17, 1.5), (0.57, 1.5)
 WIN = dict(y=0.55, sill=0.95, w=1.15, h=1.3)
-NIGHTSTAND, ALMIRAH, DOOR = (1.4, 1.62), (2.32, 1.55), dict(y=-0.9, w=0.95, h=2.15)
-SUN_DIR = Vector((-0.88, -0.3, 0.36)).normalized()   # towards the sun: low afternoon sun outside the left window
+NIGHTSTAND, ALMIRAH, DOOR = (1.4, 1.62), (2.25, 1.55), dict(y=-0.9, w=0.95, h=2.15)
+SUN_DIR = Vector((-0.88, -0.3, 0.24)).normalized()   # towards the sun: low evening sun outside the left window
 
 # ---------------- render settings ----------------
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -128,18 +128,18 @@ def import_model(aid, height, at, rot_z=0.0, z0=0.0, fit="z"):
 WOOD = mat_ph("teak", "dark_wood", tile=1.2, tint=(1.0, 0.72, 0.5))
 WOOD_LIGHT = mat_ph("teak_light", "dark_wood", tile=1.2, tint=(1.35, 1.0, 0.7))
 FLOOR = mat_ph("floor", "terrazzo_tiles", tile=1.0, rough_mul=0.7)
-WALL = mat_ph("wall", "painted_plaster_wall", tile=2.0, tint=hexc("#9fd6cc"))
-WALL_LOW = mat_ph("wall_low", "painted_plaster_wall", tile=2.0, tint=hexc("#4f9c93"))
+WALL = mat_ph("wall", "painted_plaster_wall", tile=2.0, tint=hexc("#ecd6a8"))
+WALL_LOW = mat_ph("wall_low", "painted_plaster_wall", tile=2.0, tint=hexc("#a8613f"))
 CEIL = mat_flat("ceiling", hexc("#f2ede2"), 0.9)
-SKIRT = mat_flat("skirting", hexc("#3a5e59"), 0.5)
+SKIRT = mat_flat("skirting", hexc("#4a2c1c"), 0.5)
 GREEN = mat_flat("window_green", hexc("#3f8a5e"), 0.45)
 IRON = mat_flat("iron", hexc("#2d3038"), 0.4, 0.6)
 BRASS = mat_flat("brass", hexc("#d9a93e"), 0.3, 1.0)
-SHEET = mat_ph("sheet", None, tile=0.42, image=os.path.join(HERE, "tex", "sheet.png"), rough_mul=1.3)
+SHEET = mat_flat("sheet", hexc("#e9dcc0"), 0.97)   # plain cotton
 MATTRESS = mat_flat("mattress", hexc("#f1e6cf"), 0.9)
 PIPING = mat_flat("piping", hexc("#c8343c"), 0.7)
 QUILT = mat_flat("quilt", hexc("#2f4f9c"), 0.95)
-PILLOW_W, PILLOW_B = mat_flat("pillow_hers", hexc("#fdf8ee"), 0.95), mat_flat("pillow_his", hexc("#9dbfe9"), 0.95)
+PILLOW_W, PILLOW_B = mat_flat("pillow_hers", hexc("#fdf8ee"), 0.95), mat_flat("pillow_his", hexc("#f4efe3"), 0.95)
 PINK, NAVY = mat_flat("pink", hexc("#e0457b"), 0.7), mat_flat("navy", hexc("#27409a"), 0.7)
 DARK = mat_flat("underside", hexc("#3a2416"), 0.9)
 
@@ -216,14 +216,24 @@ box("shoebox", (0.34, 0.22, 0.14), (bx1 - 0.3, by1 - 1.25, 0.07), mat_flat("shoe
 
 # ---------------- furniture from Poly Haven (CC0): nightstand, cabinet as the almirah, ceiling fan, wall clock ----------------
 import_model("ClassicNightstand_01", 0.62, NIGHTSTAND, rot_z=math.pi)
-import_model("painted_wooden_cabinet", 1.9, ALMIRAH, rot_z=math.pi)
+# a teak almirah: carcass, cornice, plinth, two panelled doors, brass handles
+ax, ay = ALMIRAH; aw, ad, ah = 1.0, 0.55, 1.95
+box("almirah", (aw, ad, ah - 0.1), (ax, ay, 0.1 + (ah - 0.1) / 2), WOOD, 0.01)
+box("almirah_plinth", (aw + 0.04, ad + 0.03, 0.1), (ax, ay, 0.05), DARK, 0.005)
+box("almirah_cornice", (aw + 0.08, ad + 0.06, 0.07), (ax, ay, ah + 0.035), WOOD, 0.015)
+for sx in (-1, 1):
+    cx = ax + sx * aw / 4
+    box("almirah_door", (aw / 2 - 0.03, 0.025, ah - 0.26), (cx, ay - ad / 2 - 0.012, 0.13 + (ah - 0.26) / 2), WOOD, 0.006)
+    for zc, hh in ((0.62, 0.7), (1.42, 0.62)):
+        box("almirah_panel", (aw / 2 - 0.16, 0.012, hh), (cx, ay - ad / 2 - 0.028, zc), WOOD_LIGHT, 0.01)
+    cyl("almirah_handle", 0.012, 0.16, (ax + sx * 0.05, ay - ad / 2 - 0.045, 1.05), BRASS)
 fan = import_model("ceiling_fan", 0.55, ((bx0 + bx1) / 2, 0.8), z0=H - 0.55)
 clock = import_model("wall_clock", 0.32, (1.9, y1 - 0.03), rot_z=0.0, z0=2.1, fit="xy")
 # the lamp on the nightstand: brass stem, glowing cream shade, a warm bulb
 nx, ny = NIGHTSTAND; cyl("lamp_base", 0.07, 0.03, (nx - 0.1, ny, 0.655), BRASS); cyl("lamp_stem", 0.016, 0.3, (nx - 0.1, ny, 0.8), BRASS)
 SHADE = mat_flat("shade", hexc("#fff1d0"), 0.9, emit=hexc("#ffc46a"), estr=3.0)
 cyl("lamp_shade", 0.16, 0.2, (nx - 0.1, ny, 1.02), SHADE, r2=0.1, seg=32)
-L = bpy.data.lights.new("lamp", "POINT"); L.energy = 60; L.color = (1.0, 0.72, 0.42); L.shadow_soft_size = 0.05; o = link(bpy.data.objects.new("lamp", L)); o.location = (nx - 0.1, ny, 0.98)
+L = bpy.data.lights.new("lamp", "POINT"); L.energy = 110; L.color = (1.0, 0.72, 0.42); L.shadow_soft_size = 0.05; o = link(bpy.data.objects.new("lamp", L)); o.location = (nx - 0.1, ny, 0.98)
 # his keys and a steel tumbler on the nightstand
 cyl("tumbler", 0.032, 0.1, (nx + 0.13, ny - 0.08, 0.68), mat_flat("steel", hexc("#c8ccd4"), 0.15, 1.0), r2=0.037)
 box("key_tag", (0.045, 0.03, 0.006), (nx + 0.02, ny - 0.15, 0.636), mat_flat("tag", hexc("#d63a3a"), 0.6), 0.003)
@@ -244,10 +254,10 @@ w = bpy.data.worlds.new("W"); S.world = w; w.use_nodes = True; nt = w.node_tree;
 hdr = find(os.path.join(PH, "kloppenheim_06_puresky"), ".hdr", ".exr")
 if hdr:
     env = nt.nodes.new("ShaderNodeTexEnvironment"); env.image = bpy.data.images.load(hdr); nt.links.new(env.outputs["Color"], bg.inputs["Color"])
-bg.inputs["Strength"].default_value = float(A.get("sky", 1.0))
-sun = bpy.data.lights.new("sun", "SUN"); sun.energy = float(A.get("sun", 7.0)); sun.angle = math.radians(1.2); sun.color = (1.0, 0.86, 0.68)
+bg.inputs["Strength"].default_value = float(A.get("sky", 0.4))
+sun = bpy.data.lights.new("sun", "SUN"); sun.energy = float(A.get("sun", 6.0)); sun.angle = math.radians(1.2); sun.color = (1.0, 0.6, 0.32)
 so = link(bpy.data.objects.new("sun", sun)); so.rotation_euler = SUN_DIR.to_track_quat("Z", "Y").to_euler()
-fill = bpy.data.lights.new("bounce", "AREA"); fill.shape = "RECTANGLE"; fill.size, fill.size_y = 3.0, 3.0; fill.energy = float(A.get("fill", 70)); fill.color = (0.86, 0.9, 1.0)
+fill = bpy.data.lights.new("bounce", "AREA"); fill.shape = "RECTANGLE"; fill.size, fill.size_y = 3.0, 3.0; fill.energy = float(A.get("fill", 45)); fill.color = (1.0, 0.84, 0.68)
 fo = link(bpy.data.objects.new("bounce", fill)); fo.location = (0.3, -0.6, H - 0.05)
 
 # ---------------- the shot's own pieces: notes, characters, feet ----------------
