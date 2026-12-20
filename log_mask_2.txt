@@ -1,0 +1,33 @@
+00:01.119  cycles           | WARNING CUEW initialization failed: Error opening the library
+/home/runner/work/video-studio-work/video-studio-work/under-the-bed-blender/scene.py:68: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+TEX teak dark_wood -> /home/user/dl/ph/dark_wood/textures/dark_wood_diff_1k.jpg ['textures', 'dark_wood.bin', 'dark_wood_1k.gltf']
+TEX teak_light dark_wood -> /home/user/dl/ph/dark_wood/textures/dark_wood_diff_1k.jpg ['textures', 'dark_wood.bin', 'dark_wood_1k.gltf']
+TEX floor terrazzo_tiles -> /home/user/dl/ph/terrazzo_tiles/textures/terrazzo_tiles_diff_1k.jpg ['terrazzo_tiles.bin', 'textures', 'terrazzo_tiles_1k.gltf']
+TEX wall painted_plaster_wall -> /home/user/dl/ph/painted_plaster_wall/textures/painted_plaster_wall_diff_1k.jpg ['painted_plaster_wall.bin', 'textures', 'painted_plaster_wall_1k.gltf']
+TEX wall_low painted_plaster_wall -> /home/user/dl/ph/painted_plaster_wall/textures/painted_plaster_wall_diff_1k.jpg ['painted_plaster_wall.bin', 'textures', 'painted_plaster_wall_1k.gltf']
+/home/runner/work/video-studio-work/video-studio-work/under-the-bed-blender/scene.py:55: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
+09:27:35 | INFO: Data are loaded, start creating Blender stuff
+09:27:35 | INFO: Blender create Mesh node Plane.003
+09:27:35 | INFO: glTF import finished in 0.01s
+09:27:35 | INFO: Data are loaded, start creating Blender stuff
+09:27:35 | INFO: Blender create Mesh node Cylinder.003
+09:27:35 | INFO: Blender create Mesh node Plane.013
+09:27:35 | INFO: glTF import finished in 0.03s
+09:27:35 | INFO: Data are loaded, start creating Blender stuff
+09:27:35 | INFO: Blender create Mesh node minutes.001
+09:27:35 | INFO: Blender create Mesh node hub.001
+09:27:35 | INFO: Blender create Mesh node hours.001
+09:27:35 | INFO: Blender create Mesh node frame.001
+09:27:35 | INFO: glTF import finished in 0.02s
+/home/runner/work/video-studio-work/video-studio-work/under-the-bed-blender/scene.py:97: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+/home/runner/work/video-studio-work/video-studio-work/under-the-bed-blender/scene.py:253: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  w = bpy.data.worlds.new("W"); S.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes["Background"]
+/home/runner/work/video-studio-work/video-studio-work/under-the-bed-blender/scene.py:319: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  pm = bpy.data.materials.new("people"); pm.use_nodes = True; nt2 = pm.node_tree; nt2.nodes.clear()
+/home/runner/work/video-studio-work/video-studio-work/under-the-bed-blender/scene.py:324: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  black = bpy.data.materials.new("black"); black.use_nodes = True; bn = black.node_tree; bn.nodes.clear()
+00:08.921  render           | Saved: '/home/runner/work/video-studio-work/video-studio-work/out/mask_2.png'
+DONE /home/runner/work/video-studio-work/video-studio-work/out/mask_2.png
