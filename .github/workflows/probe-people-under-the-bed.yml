@@ -1,0 +1,44 @@
+name: Probe 3D people for under-the-bed
+on:
+  push:
+    branches: [render/under-the-bed]
+    paths: ['under-the-bed-blender/people/**', '.github/workflows/probe-people-under-the-bed.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo mkdir -p /home/user && sudo chown "$USER" /home/user
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            /home/user/venv
+            /home/user/dl/ph
+          key: utb-blender-v1-${{ hashFiles('under-the-bed-blender/requirements.txt', 'under-the-bed-blender/ph_assets.txt') }}
+          fail-on-cache-miss: true
+      - id: pc
+        uses: actions/cache@v4
+        with: { path: /home/user/dl/people, key: utb-people-ubc-standard-v1 }
+      - if: steps.pc.outputs.cache-hit != 'true'
+        run: |
+          python under-the-bed-blender/people/itch_fetch.py https://quaternius.itch.io/universal-base-characters standard /home/user/dl/people 2>&1 | tee fetch.log
+          cd /home/user/dl/people && unzip -q *.zip && rm -f *.zip
+      - name: List and render lineup
+        run: |
+          mkdir -p out; cp fetch.log out/ 2>/dev/null || true
+          (cd /home/user/dl/people && find . -type f -printf '%s\t%p\n' | sort -k2) > out/files.txt
+          head -c 200000 out/files.txt | head -400
+          /home/user/venv/bin/python under-the-bed-blender/people/probe.py -- "{\"src\": \"/home/user/dl/people\", \"out\": \"$PWD/out/lineup.png\"}" > out/probe.txt 2>&1 || echo FAILED >> out/probe.txt
+          grep -vE "^ *$" out/probe.txt | grep -E "MODELS|IMPORTED|FAIL|DONE|Error|Traceback|^  " | head -80
+          for f in $(find /home/user/dl/people -iname '*license*' -o -iname '*readme*' | head -3); do echo "== $f"; head -40 "$f"; done | tee out/license.txt
+      - name: Push results
+        run: |
+          cd out && git init -q && git checkout -q -b probe-people-under-the-bed && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "probe people $GITHUB_SHA"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" probe-people-under-the-bed
