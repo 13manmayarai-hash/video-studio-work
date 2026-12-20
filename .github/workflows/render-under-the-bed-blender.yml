@@ -1,0 +1,71 @@
+name: Render under-the-bed Blender stills
+on:
+  push:
+    branches: [render/under-the-bed]
+    paths: ['under-the-bed-blender/**', '.github/workflows/render-under-the-bed-blender.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo mkdir -p /home/user && sudo chown "$USER" /home/user
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /home/user/venv
+            /home/user/dl/ph
+          key: utb-blender-v1-${{ hashFiles('under-the-bed-blender/requirements.txt', 'under-the-bed-blender/ph_assets.txt') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python -m venv /home/user/venv
+          /home/user/venv/bin/pip install -q -r under-the-bed-blender/requirements.txt
+          /home/user/venv/bin/python under-the-bed-blender/ph_fetch.py $(cat under-the-bed-blender/ph_assets.txt) | tee ph.log
+          ! grep -q FAIL ph.log
+  render:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        still: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo mkdir -p /home/user && sudo chown "$USER" /home/user
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            /home/user/venv
+            /home/user/dl/ph
+          key: utb-blender-v1-${{ hashFiles('under-the-bed-blender/requirements.txt', 'under-the-bed-blender/ph_assets.txt') }}
+          fail-on-cache-miss: true
+      - name: Render still ${{ matrix.still }}
+        run: |
+          mkdir -p out
+          s=$(date +%s)
+          /home/user/venv/bin/python under-the-bed-blender/scene.py -- "{\"still\": ${{ matrix.still }}, \"out\": \"$PWD/out/still_${{ matrix.still }}.png\", \"samples\": 96}" > out/log_${{ matrix.still }}.txt 2>&1 || echo "FAILED" >> out/log_${{ matrix.still }}.txt
+          echo "still ${{ matrix.still }}: $(( $(date +%s) - s ))s" >> out/log_${{ matrix.still }}.txt
+          grep -E "Error|Traceback|MISSING|DONE|FAILED|still " out/log_${{ matrix.still }}.txt | tail -20
+      - uses: actions/upload-artifact@v4
+        with: { name: 'still-${{ matrix.still }}', path: out/ }
+  collect:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: stills, merge-multiple: true }
+      - name: Push the stills to the render-output-under-the-bed-blender branch
+        run: |
+          cd stills
+          git init -q -b render-output-under-the-bed-blender && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -q -m "Under-the-bed Blender stills from run ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" render-output-under-the-bed-blender
