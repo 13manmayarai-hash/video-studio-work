@@ -58,8 +58,10 @@ def mat_flat(name, color, rough=0.6, metal=0.0, emit=None, estr=0.0):
     return m
 def hexc(h): h = h.lstrip("#"); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]; return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
 def find(folder, *keys):
-    for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
-        if any(k in f.lower() for k in keys): return os.path.join(folder, f)
+    """first file under `folder` (sub-folders too, e.g. a glTF texture set's textures/) whose name holds one of the keys"""
+    for root, _, files in sorted(os.walk(folder)) if os.path.isdir(folder) else []:
+        for f in sorted(files):
+            if any(k in f.lower() for k in keys) and not f.endswith((".gltf", ".bin")): return os.path.join(root, f)
     return None
 def mat_ph(name, aid, tile=1.0, tint=None, rough_mul=1.0, image=None):
     """Poly Haven texture set (or one of our own images) on box projection in object space; `tile` = metres per repeat."""
@@ -266,8 +268,10 @@ CAMS = {   # position, target, vertical field of view (deg)
     3: ((0.35, -0.05, 1.5), (1.48, 0.7, 1.42), 44),
     4: ((0.75, -1.75, 1.05), (0.2, 0.3, 0.5), 56),
     9: ((2.6, -2.6, 2.8), (-0.6, 1.0, 0.5), 70),   # a look at the whole room (a check, not a shot)
+    8: ((2.6, -2.6, 2.8), (-0.6, 1.0, 0.5), 70),   # the same, lit by the sun alone (a check of where the sun falls)
 }
 cam_loc, cam_tgt, fov = CAMS[STILL]
+if STILL == 8: sun.energy = 30; fill.energy = 0; bg.inputs["Strength"].default_value = 0.05
 note1 = plane("note1", 0.28, 0.2, (PILLOW_HIS[0], PILLOW_HIS[1] - 0.05, TOP + 0.175), mat_image("note1", os.path.join(HERE, "tex", "note1.png")))
 note1.rotation_euler = (math.radians(28), 0, math.radians(-6))
 if STILL == 4: note1.data.materials[0] = mat_image("note2", os.path.join(HERE, "tex", "note2.png"))
