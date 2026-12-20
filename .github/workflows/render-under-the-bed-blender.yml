@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        still: [0, 1, 2, 3, 4]
+        still: [0, 1, 2, 3, 4, 9]
     steps:
       - uses: actions/checkout@v4
       - run: sudo mkdir -p /home/user && sudo chown "$USER" /home/user
@@ -53,7 +53,7 @@ jobs:
           s=$(date +%s)
           /home/user/venv/bin/python under-the-bed-blender/scene.py -- "{\"still\": ${{ matrix.still }}, \"out\": \"$PWD/out/still_${{ matrix.still }}.png\", \"samples\": 80}" > out/log_${{ matrix.still }}.txt 2>&1 || echo "FAILED" >> out/log_${{ matrix.still }}.txt
           echo "still ${{ matrix.still }}: $(( $(date +%s) - s ))s" >> out/log_${{ matrix.still }}.txt
-          grep -E "Error|Traceback|MISSING|DONE|FAILED|still " out/log_${{ matrix.still }}.txt | tail -20
+          grep -E "Error|Traceback|MISSING|DONE|FAILED|still |TEX " out/log_${{ matrix.still }}.txt | tail -20
       - uses: actions/upload-artifact@v4
         with: { name: 'still-${{ matrix.still }}', path: out/ }
   collect:

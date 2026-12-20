@@ -72,12 +72,12 @@ def mat_ph(name, aid, tile=1.0, tint=None, rough_mul=1.0, image=None):
         nt.links.new(mp.outputs["Vector"], n.inputs["Vector"]); return n
     d = os.path.join(PH, aid) if aid else None
     diff = image or (d and find(d, "diff", "_col"))
+    print("TEX", name, aid, "->", diff, os.listdir(d) if d and os.path.isdir(d) else "no folder", flush=True)
     if diff:
         t = tex(diff)
         if tint:
-            mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.blend_type = "MULTIPLY"; mix.inputs[0].default_value = 1.0
-            ca, cb = [i for i in mix.inputs if i.type == "RGBA"][:2]; co_ = [o for o in mix.outputs if o.type == "RGBA"][0]
-            nt.links.new(t.outputs["Color"], ca); cb.default_value = (*tint, 1); nt.links.new(co_, b.inputs["Base Color"])
+            mul = nt.nodes.new("ShaderNodeVectorMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = tint
+            nt.links.new(t.outputs["Color"], mul.inputs[0]); nt.links.new(mul.outputs[0], b.inputs["Base Color"])
         else: nt.links.new(t.outputs["Color"], b.inputs["Base Color"])
     else: b.inputs["Base Color"].default_value = (*(tint or (0.5, 0.5, 0.5)), 1)
     r = d and find(d, "rough")
@@ -265,6 +265,7 @@ CAMS = {   # position, target, vertical field of view (deg)
     2: ((1.12, -0.38, 1.46), (1.45, 0.72, 1.38), 46),
     3: ((0.35, -0.05, 1.5), (1.48, 0.7, 1.42), 44),
     4: ((0.75, -1.75, 1.05), (0.2, 0.3, 0.5), 56),
+    9: ((2.6, -2.6, 2.8), (-0.6, 1.0, 0.5), 70),   # a look at the whole room (a check, not a shot)
 }
 cam_loc, cam_tgt, fov = CAMS[STILL]
 note1 = plane("note1", 0.28, 0.2, (PILLOW_HIS[0], PILLOW_HIS[1] - 0.05, TOP + 0.175), mat_image("note1", os.path.join(HERE, "tex", "note1.png")))
