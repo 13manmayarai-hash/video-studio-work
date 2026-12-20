@@ -30,16 +30,16 @@ export const STILLS = [
   // 1 · shot 1b: her face peeking out of the dark gap under the foot of the bed, camera on the floor
   { id: "her_peek", cam: { pos: [0.5, 0.52, 1.45], target: [0.2, 0.5, 0.0], fov: 56, roll: 0 } as Shot },
   // 2 · shot 4: he reads the note
-  { id: "he_reads", cam: { pos: [1.12, 1.46, 0.38], target: [1.45, 1.38, -0.72], fov: 46, roll: 0 } as Shot },
+  { id: "he_reads", cam: { pos: [0.85, 1.4, 0.95], target: [1.45, 1.3, -0.72], fov: 50, roll: 0 } as Shot },
   // 3 · shot 6: he grins into the phone
-  { id: "phone_call", cam: { pos: [0.35, 1.5, 0.05], target: [1.48, 1.42, -0.7], fov: 44, roll: 0 } as Shot },
+  { id: "phone_call", cam: { pos: [0.1, 1.45, 0.6], target: [1.48, 1.35, -0.7], fov: 48, roll: 0 } as Shot },
   // 4 · shot 11: next morning, two big feet out from under the bed
   { id: "his_feet", cam: { pos: [0.75, 1.05, 1.75], target: [0.2, 0.5, -0.3], fov: 56, roll: 0 } as Shot },
   // 5 · 6 · face checks (not for the video): each character three times, head turned left, straight, right
   { id: "face_check_wife", cam: { pos: [0.3, 1.15, 4.9], target: [0.3, 1.05, 0.9], fov: 46, roll: 0 } as Shot },
   { id: "face_check_husband", cam: { pos: [0.3, 1.25, 4.9], target: [0.3, 1.15, 0.9], fov: 46, roll: 0 } as Shot },
   // 7 · face test in the Blender room: the two of them side by side in front of the bed, at head height
-  { id: "face_test", cam: { pos: [0.3, 1.42, 2.3], target: [0.3, 1.32, 0.75], fov: 30, roll: 0 } as Shot },
+  { id: "face_test", cam: { pos: [0.28, 1.25, 2.6], target: [0.28, 1.05, 0.45], fov: 54, roll: 0 } as Shot },
 ];
 export const FRAMES = STILLS.length;
 export const shotCam = (F: number): Shot => STILLS[Math.max(0, Math.min(STILLS.length - 1, Math.round(F)))].cam;

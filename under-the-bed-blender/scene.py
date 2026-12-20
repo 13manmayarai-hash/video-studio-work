@@ -274,10 +274,10 @@ def cutout(name, png, head_at, head_px, head_m, cam_loc, aspect=1.0):
 CAMS = {   # position, target, vertical field of view (deg)
     0: ((1.12, 0.6, 1.48), (0.55, 1.42, 0.98), 50),
     1: ((0.5, -1.45, 0.52), (0.2, 0.0, 0.5), 56),
-    2: ((1.12, -0.38, 1.46), (1.45, 0.72, 1.38), 46),
-    3: ((0.35, -0.05, 1.5), (1.48, 0.7, 1.42), 44),
+    2: ((0.85, -0.95, 1.4), (1.45, 0.72, 1.3), 50),
+    3: ((0.1, -0.6, 1.45), (1.48, 0.7, 1.35), 48),
     4: ((0.75, -1.75, 1.05), (0.2, 0.3, 0.5), 56),
-    7: ((0.3, -2.3, 1.42), (0.3, -0.75, 1.32), 30),   # face test: the two of them side by side in front of the bed
+    7: ((0.28, -2.6, 1.25), (0.28, -0.45, 1.05), 54),   # face test: the two of them side by side in front of the bed
     9: ((2.6, -2.6, 2.8), (-0.6, 1.0, 0.5), 70),   # a look at the whole room (a check, not a shot)
     8: ((2.6, -2.6, 2.8), (-0.6, 1.0, 0.5), 70),   # the same, lit by the sun alone (a check of where the sun falls)
 }
@@ -288,7 +288,7 @@ note1.rotation_euler = (math.radians(28), 0, math.radians(-6))
 if STILL == 4: note1.data.materials[0] = mat_image("note2", os.path.join(HERE, "tex", "note2.png"))
 PEOPLE = A.get("people")   # the kit's people layer for this shot (a transparent PNG from the same camera): composited after
 MASK = bool(A.get("mask"))  # render where the people layer shows through the room (white) instead of the room itself
-PEOPLE_AT = {1: (0.12, -0.08, 0.3), 2: (1.45, 0.72, 1.3), 3: (1.45, 0.72, 1.3), 4: (0.12, -0.12, 0.15), 7: (0.3, 0.75, 1.3)}
+PEOPLE_AT = {1: (0.12, -0.08, 0.3), 2: (1.45, 0.72, 1.3), 3: (1.45, 0.72, 1.3), 4: (0.12, -0.12, 0.15), 7: (0.28, -0.45, 1.2)}
 if PEOPLE: pass
 elif STILL == 1:
     cutout("wife", "wife_peek.png", (0.12, -0.08, 0.27), (440, 380, 300), 0.27, cam_loc)

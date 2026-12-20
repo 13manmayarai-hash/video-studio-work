@@ -62,7 +62,7 @@ export function faceCheck(i: number): { pose: Pose3; style: Style3 }[] {
 /** face test (still 7): the wife and the husband side by side in front of the bed, facing the camera, at rest */
 export function faceTest(i: number): { pose: Pose3; style: Style3 }[] {
   if (i !== 7) return [];
-  return [{ C: WIFE, x: 0.02, ht: 0.12, w: 1 as const }, { C: HUSBAND, x: 0.6, ht: -0.12, w: -1 as const }].map(({ C, x, ht, w }) => {
-    const at = D2([x, 0.75]), turn = towards(at, camOf(7));
+  return [{ C: WIFE, x: -0.05, ht: 0.12, w: 1 as const }, { C: HUSBAND, x: 0.62, ht: -0.12, w: -1 as const }].map(({ C, x, ht, w }) => {
+    const at = D2([x, 0.45]), turn = towards(at, camOf(7));
     return { style: C.style, pose: stance({ at, turn, weight: w, head: { turn: ht, tilt: 0.02 }, handR: [0.42, 0.4, 0.12], handL: [-0.42, 0.4, 0.12], face: { ...C.face } }) }; });
 }

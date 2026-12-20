@@ -14,9 +14,9 @@ const flat = (c: string, rough = 0.85) => new THREE.MeshStandardMaterial({ color
 /** the light of the room. key = the sun patch through the window; fill = the room's own bounce (cool); lamp = warm practical */
 export const ROOM_LIGHT = { sun: SUN, strength: 3.4, warm: "#ffd9a6", fill: 1.25, skyCol: "#a9bde8", groundCol: "#e8cfae", env: 0.32,
   /** what the characters read: lit side colour, shaded side colour (warm against cool) and the contact shadow */
-  character: { color: "#fff0dc", ambient: "#b9c3e6", shadow: "#3f221b", strength: 0.5, length: 1.2 },
+  character: { color: "#ffe2bc", ambient: "#b4a3b4", shadow: "#3f221b", strength: 0.5, length: 1.2 },   // warm evening lamp light
   /** under the bed: no sun, only the bounce from the floor */
-  under: { color: "#f0dcc6", ambient: "#a6aed6" } };
+  under: { color: "#e8cdb2", ambient: "#9a8fa6" } };
 
 /** his two big bare feet, toes up, sticking out from under the foot of the bed, with striped pyjama legs going in */
 const bigFeet = () => { const B = new Builder(), skin = flat("#f3d2ae", 0.8), toe = flat("#f6dabb", 0.8), pyj = flat("#3d5fa8", 0.9), pyj2 = flat("#e9eef8", 0.9);
