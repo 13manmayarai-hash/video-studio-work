@@ -57,11 +57,11 @@ def mat_flat(name, color, rough=0.6, metal=0.0, emit=None, estr=0.0):
     if emit: b.inputs["Emission Color"].default_value = (*emit, 1); b.inputs["Emission Strength"].default_value = estr
     return m
 def hexc(h): h = h.lstrip("#"); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]; return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
-def find(folder, *keys):
+def find(folder, *keys, skip=(".gltf", ".bin")):
     """first file under `folder` (sub-folders too, e.g. a glTF texture set's textures/) whose name holds one of the keys"""
     for root, _, files in sorted(os.walk(folder)) if os.path.isdir(folder) else []:
         for f in sorted(files):
-            if any(k in f.lower() for k in keys) and not f.endswith((".gltf", ".bin")): return os.path.join(root, f)
+            if any(k in f.lower() for k in keys) and not f.endswith(skip): return os.path.join(root, f)
     return None
 def mat_ph(name, aid, tile=1.0, tint=None, rough_mul=1.0, image=None):
     """Poly Haven texture set (or one of our own images) on box projection in object space; `tile` = metres per repeat."""
@@ -109,7 +109,7 @@ def plane(name, w, h, loc, mat, rot=(0, 0, 0)):
     return mesh_obj(name, bm, mat, loc, rot)
 def import_model(aid, height, at, rot_z=0.0, z0=0.0, fit="z"):
     """import a Poly Haven glTF model, scale it so its height (or width) matches, stand it on z0 at `at`"""
-    d = os.path.join(PH, aid); g = find(d, ".gltf")
+    d = os.path.join(PH, aid); g = find(d, ".gltf", skip=(".bin",))
     if not g: print("MISSING", aid, flush=True); return None
     before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=g); new = [o for o in bpy.data.objects if o not in before]
     root = bpy.data.objects.new(aid, None); link(root)
