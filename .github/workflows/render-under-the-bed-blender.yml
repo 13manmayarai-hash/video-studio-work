@@ -51,7 +51,7 @@ jobs:
         run: |
           mkdir -p out
           s=$(date +%s)
-          /home/user/venv/bin/python under-the-bed-blender/scene.py -- "{\"still\": ${{ matrix.still }}, \"out\": \"$PWD/out/still_${{ matrix.still }}.png\", \"samples\": 96}" > out/log_${{ matrix.still }}.txt 2>&1 || echo "FAILED" >> out/log_${{ matrix.still }}.txt
+          /home/user/venv/bin/python under-the-bed-blender/scene.py -- "{\"still\": ${{ matrix.still }}, \"out\": \"$PWD/out/still_${{ matrix.still }}.png\", \"samples\": 80}" > out/log_${{ matrix.still }}.txt 2>&1 || echo "FAILED" >> out/log_${{ matrix.still }}.txt
           echo "still ${{ matrix.still }}: $(( $(date +%s) - s ))s" >> out/log_${{ matrix.still }}.txt
           grep -E "Error|Traceback|MISSING|DONE|FAILED|still " out/log_${{ matrix.still }}.txt | tail -20
       - uses: actions/upload-artifact@v4

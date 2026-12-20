@@ -76,7 +76,8 @@ def mat_ph(name, aid, tile=1.0, tint=None, rough_mul=1.0, image=None):
         t = tex(diff)
         if tint:
             mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.blend_type = "MULTIPLY"; mix.inputs[0].default_value = 1.0
-            nt.links.new(t.outputs["Color"], mix.inputs[6]); mix.inputs[7].default_value = (*tint, 1); nt.links.new(mix.outputs[2], b.inputs["Base Color"])
+            ca, cb = [i for i in mix.inputs if i.type == "RGBA"][:2]; co_ = [o for o in mix.outputs if o.type == "RGBA"][0]
+            nt.links.new(t.outputs["Color"], ca); cb.default_value = (*tint, 1); nt.links.new(co_, b.inputs["Base Color"])
         else: nt.links.new(t.outputs["Color"], b.inputs["Base Color"])
     else: b.inputs["Base Color"].default_value = (*(tint or (0.5, 0.5, 0.5)), 1)
     r = d and find(d, "rough")
@@ -220,7 +221,7 @@ clock = import_model("wall_clock", 0.32, (1.9, y1 - 0.03), rot_z=0.0, z0=2.1, fi
 nx, ny = NIGHTSTAND; cyl("lamp_base", 0.07, 0.03, (nx - 0.1, ny, 0.655), BRASS); cyl("lamp_stem", 0.016, 0.3, (nx - 0.1, ny, 0.8), BRASS)
 SHADE = mat_flat("shade", hexc("#fff1d0"), 0.9, emit=hexc("#ffc46a"), estr=3.0)
 cyl("lamp_shade", 0.16, 0.2, (nx - 0.1, ny, 1.02), SHADE, r2=0.1, seg=32)
-L = bpy.data.lights.new("lamp", "POINT"); L.energy = 35; L.color = (1.0, 0.72, 0.42); L.shadow_soft_size = 0.05; o = link(bpy.data.objects.new("lamp", L)); o.location = (nx - 0.1, ny, 0.98)
+L = bpy.data.lights.new("lamp", "POINT"); L.energy = 60; L.color = (1.0, 0.72, 0.42); L.shadow_soft_size = 0.05; o = link(bpy.data.objects.new("lamp", L)); o.location = (nx - 0.1, ny, 0.98)
 # his keys and a steel tumbler on the nightstand
 cyl("tumbler", 0.032, 0.1, (nx + 0.13, ny - 0.08, 0.68), mat_flat("steel", hexc("#c8ccd4"), 0.15, 1.0), r2=0.037)
 box("key_tag", (0.045, 0.03, 0.006), (nx + 0.02, ny - 0.15, 0.636), mat_flat("tag", hexc("#d63a3a"), 0.6), 0.003)
@@ -242,9 +243,9 @@ hdr = find(os.path.join(PH, "kloppenheim_06_puresky"), ".hdr", ".exr")
 if hdr:
     env = nt.nodes.new("ShaderNodeTexEnvironment"); env.image = bpy.data.images.load(hdr); nt.links.new(env.outputs["Color"], bg.inputs["Color"])
 bg.inputs["Strength"].default_value = float(A.get("sky", 1.0))
-sun = bpy.data.lights.new("sun", "SUN"); sun.energy = float(A.get("sun", 4.0)); sun.angle = math.radians(1.2); sun.color = (1.0, 0.86, 0.68)
+sun = bpy.data.lights.new("sun", "SUN"); sun.energy = float(A.get("sun", 7.0)); sun.angle = math.radians(1.2); sun.color = (1.0, 0.86, 0.68)
 so = link(bpy.data.objects.new("sun", sun)); so.rotation_euler = SUN_DIR.to_track_quat("Z", "Y").to_euler()
-fill = bpy.data.lights.new("bounce", "AREA"); fill.shape = "RECTANGLE"; fill.size, fill.size_y = 3.0, 3.0; fill.energy = float(A.get("fill", 220)); fill.color = (0.86, 0.9, 1.0)
+fill = bpy.data.lights.new("bounce", "AREA"); fill.shape = "RECTANGLE"; fill.size, fill.size_y = 3.0, 3.0; fill.energy = float(A.get("fill", 70)); fill.color = (0.86, 0.9, 1.0)
 fo = link(bpy.data.objects.new("bounce", fill)); fo.location = (0.3, -0.6, H - 0.05)
 
 # ---------------- the shot's own pieces: notes, characters, feet ----------------
