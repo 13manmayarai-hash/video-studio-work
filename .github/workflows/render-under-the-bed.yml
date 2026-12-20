@@ -1,8 +1,5 @@
 name: Render under-the-bed stills
 on:
-  push:
-    branches: [render/under-the-bed]
-    paths: ['cartoon-shorts-kit/shorts/under_the_bed/**', 'cartoon-shorts-kit/kit/**', '.github/workflows/render-under-the-bed.yml']
   workflow_dispatch:
 permissions:
   contents: write

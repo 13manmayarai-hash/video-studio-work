@@ -1,0 +1,92 @@
+name: Render under-the-bed kit people in the Blender room
+on:
+  push:
+    branches: [render/under-the-bed]
+    paths: ['under-the-bed-blender/**', 'cartoon-shorts-kit/shorts/under_the_bed/**', 'cartoon-shorts-kit/kit/**', '.github/workflows/render-under-the-bed-people.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  SHOTS: '1 2 3 4 7'
+jobs:
+  people:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: cartoon-shorts-kit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci 2>&1 | tail -3
+      - run: npm run typecheck
+      - run: npx remotion browser ensure
+      - name: The people layers (transparent PNG, from the Blender cameras)
+        run: |
+          mkdir -p out/people
+          for f in $SHOTS; do
+            npx remotion still shorts/under_the_bed/index.ts UnderTheBedPeople out/people/people_$f.png --frame=$f --image-format=png --gl=angle --timeout=240000 > out/people/log_$f.txt 2>&1 \
+              || npx remotion still shorts/under_the_bed/index.ts UnderTheBedPeople out/people/people_$f.png --frame=$f --image-format=png --gl=swangle --timeout=240000 >> out/people/log_$f.txt 2>&1 || echo "people $f FAILED"
+            tail -2 out/people/log_$f.txt
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: people, path: cartoon-shorts-kit/out/people/ }
+  room:
+    needs: people
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        still: [0, 1, 2, 3, 4, 7]
+        mode: [room, mask]
+        exclude:
+          - { still: 0, mode: mask }
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo mkdir -p /home/user && sudo chown "$USER" /home/user
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - id: c
+        uses: actions/cache@v4
+        with:
+          path: |
+            /home/user/venv
+            /home/user/dl/ph
+          key: utb-blender-v1-${{ hashFiles('under-the-bed-blender/requirements.txt', 'under-the-bed-blender/ph_assets.txt') }}
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: |
+          python -m venv /home/user/venv
+          /home/user/venv/bin/pip install -q -r under-the-bed-blender/requirements.txt
+          /home/user/venv/bin/python under-the-bed-blender/ph_fetch.py $(cat under-the-bed-blender/ph_assets.txt)
+      - uses: actions/download-artifact@v4
+        with: { name: people, path: people }
+      - name: Render still ${{ matrix.still }} (${{ matrix.mode }})
+        run: |
+          mkdir -p out; n=${{ matrix.mode }}_${{ matrix.still }}
+          P=""; [ "${{ matrix.still }}" != "0" ] && P=", \"people\": \"$PWD/people/people_${{ matrix.still }}.png\""
+          M=""; [ "${{ matrix.mode }}" = "mask" ] && M=", \"mask\": true"
+          /home/user/venv/bin/python under-the-bed-blender/scene.py -- "{\"still\": ${{ matrix.still }}, \"out\": \"$PWD/out/$n.png\", \"samples\": 96$P$M}" > out/log_$n.txt 2>&1 || echo FAILED >> out/log_$n.txt
+          grep -E "Error|Traceback|MISSING|DONE|FAILED" out/log_$n.txt | tail -8
+      - uses: actions/upload-artifact@v4
+        with: { name: 'r-${{ matrix.mode }}-${{ matrix.still }}', path: out/ }
+  collect:
+    needs: room
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: arts }
+      - run: pip install -q pillow
+      - name: Put the people into the room
+        run: |
+          mkdir -p res && find arts -type f -exec cp {} res/ \;
+          python under-the-bed-blender/composite.py res
+          ls res
+      - name: Push
+        run: |
+          cd res && git init -q -b render-output-under-the-bed-people && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -q -m "Kit people in the Blender room, run ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" render-output-under-the-bed-people

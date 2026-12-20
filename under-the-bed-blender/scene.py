@@ -26,7 +26,7 @@ S.render.engine = "CYCLES"; S.cycles.device = "CPU"; S.cycles.samples = SAMPLES;
 S.cycles.use_denoising = True; S.cycles.denoiser = "OPENIMAGEDENOISE"
 S.cycles.max_bounces = 6; S.cycles.diffuse_bounces = 4; S.cycles.glossy_bounces = 2; S.cycles.transparent_max_bounces = 8
 S.render.resolution_x, S.render.resolution_y = int(1080 * SCALE), int(1920 * SCALE)
-S.view_settings.view_transform = "AgX"; S.view_settings.look = "AgX - Medium High Contrast"; S.view_settings.exposure = float(A.get("exposure", 0.0))
+S.view_settings.view_transform = "AgX"; S.view_settings.look = "AgX - Medium High Contrast"; S.view_settings.exposure = float(A.get("exposure", 0.4))
 S.render.threads_mode = "AUTO"
 
 # ---------------- helpers ----------------
@@ -277,6 +277,7 @@ CAMS = {   # position, target, vertical field of view (deg)
     2: ((1.12, -0.38, 1.46), (1.45, 0.72, 1.38), 46),
     3: ((0.35, -0.05, 1.5), (1.48, 0.7, 1.42), 44),
     4: ((0.75, -1.75, 1.05), (0.2, 0.3, 0.5), 56),
+    7: ((0.3, -2.3, 1.42), (0.3, -0.75, 1.32), 30),   # face test: the two of them side by side in front of the bed
     9: ((2.6, -2.6, 2.8), (-0.6, 1.0, 0.5), 70),   # a look at the whole room (a check, not a shot)
     8: ((2.6, -2.6, 2.8), (-0.6, 1.0, 0.5), 70),   # the same, lit by the sun alone (a check of where the sun falls)
 }
@@ -285,13 +286,17 @@ if STILL == 8: sun.energy = 30; fill.energy = 0; bg.inputs["Strength"].default_v
 note1 = plane("note1", 0.28, 0.2, (PILLOW_HIS[0], PILLOW_HIS[1] - 0.05, TOP + 0.175), mat_image("note1", os.path.join(HERE, "tex", "note1.png")))
 note1.rotation_euler = (math.radians(28), 0, math.radians(-6))
 if STILL == 4: note1.data.materials[0] = mat_image("note2", os.path.join(HERE, "tex", "note2.png"))
-if STILL == 1:
+PEOPLE = A.get("people")   # the kit's people layer for this shot (a transparent PNG from the same camera): composited after
+MASK = bool(A.get("mask"))  # render where the people layer shows through the room (white) instead of the room itself
+PEOPLE_AT = {1: (0.12, -0.08, 0.3), 2: (1.45, 0.72, 1.3), 3: (1.45, 0.72, 1.3), 4: (0.12, -0.12, 0.15), 7: (0.3, 0.75, 1.3)}
+if PEOPLE: pass
+elif STILL == 1:
     cutout("wife", "wife_peek.png", (0.12, -0.08, 0.27), (440, 380, 300), 0.27, cam_loc)
-if STILL == 2:
+elif STILL == 2:
     cutout("husband", "husband_note.png", (1.45, 0.72, 1.56), (411, 352, 300), 0.27, cam_loc, aspect=1150 / 704)
-if STILL == 3:
+elif STILL == 3:
     cutout("husband", "husband_phone.png", (1.45, 0.72, 1.56), (411, 352, 300), 0.27, cam_loc, aspect=1150 / 704)
-if STILL == 4:   # his two big bare feet, toes up, out from under the foot of the bed, striped pyjama legs going in
+elif STILL == 4:   # his two big bare feet, toes up, out from under the foot of the bed, striped pyjama legs going in
     SKIN, TOE, PJ, PJ2 = mat_flat("skin", hexc("#b97d52"), 0.6), mat_flat("toe", hexc("#c78a5e"), 0.6), mat_flat("pyj", hexc("#3d5fa8"), 0.9), mat_flat("pyj2", hexc("#e9eef8"), 0.9)
     for s in (-1, 1):
         x = (bx0 + bx1) / 2 - 0.08 + s * 0.2
@@ -304,4 +309,26 @@ if STILL == 4:   # his two big bare feet, toes up, out from under the foot of th
 c = bpy.data.cameras.new("C"); c.sensor_fit = "VERTICAL"; c.sensor_height = 24; c.lens = 12 / math.tan(math.radians(fov) / 2); c.clip_start = 0.02
 co = link(bpy.data.objects.new("Cam", c)); S.camera = co; co.location = cam_loc
 co.rotation_euler = (Vector(cam_tgt) - Vector(cam_loc)).to_track_quat("-Z", "Y").to_euler()
+if PEOPLE and MASK:
+    # a sheet filling the camera's view at the people's depth: white where the people layer is opaque. Everything else in the room
+    # turns black, so whatever stands between the camera and the people (the bed rail, the floor) covers them.
+    fwd = (Vector(cam_tgt) - Vector(cam_loc)).normalized(); d = (Vector(PEOPLE_AT[STILL]) - Vector(cam_loc)).dot(fwd)
+    hh = 2 * d * math.tan(math.radians(fov) / 2); ww = hh * S.render.resolution_x / S.render.resolution_y
+    me = bpy.data.meshes.new("people"); me.from_pydata([(-ww / 2, -hh / 2, 0), (ww / 2, -hh / 2, 0), (ww / 2, hh / 2, 0), (-ww / 2, hh / 2, 0)], [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new(); [setattr(uv.data[k], "uv", c) for k, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]
+    pm = bpy.data.materials.new("people"); pm.use_nodes = True; nt2 = pm.node_tree; nt2.nodes.clear()
+    tx = nt2.nodes.new("ShaderNodeTexImage"); tx.image = bpy.data.images.load(PEOPLE); tx.interpolation = "Linear"
+    em = nt2.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (1, 1, 1, 1); tr = nt2.nodes.new("ShaderNodeBsdfTransparent")
+    mx = nt2.nodes.new("ShaderNodeMixShader"); out = nt2.nodes.new("ShaderNodeOutputMaterial")
+    nt2.links.new(tx.outputs["Alpha"], mx.inputs[0]); nt2.links.new(tr.outputs[0], mx.inputs[1]); nt2.links.new(em.outputs[0], mx.inputs[2]); nt2.links.new(mx.outputs[0], out.inputs["Surface"])
+    black = bpy.data.materials.new("black"); black.use_nodes = True; bn = black.node_tree; bn.nodes.clear()
+    be = bn.nodes.new("ShaderNodeEmission"); be.inputs["Color"].default_value = (0, 0, 0, 1); bo = bn.nodes.new("ShaderNodeOutputMaterial"); bn.links.new(be.outputs[0], bo.inputs["Surface"])
+    for o in list(bpy.data.objects):
+        if o.type == "MESH":
+            o.data.materials.clear(); o.data.materials.append(black)
+            for slot in o.material_slots: slot.link = "OBJECT"; slot.material = black
+    po = bpy.data.objects.new("people", me); link(po); me.materials.append(pm); po.parent = co; po.location = (0, 0, -d)
+    S.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.0
+    S.cycles.samples = 24; S.cycles.use_denoising = False; S.cycles.use_adaptive_sampling = False
+    S.view_settings.view_transform = "Standard"; S.view_settings.look = "None"; S.view_settings.exposure = 0.0
 S.render.filepath = OUT; bpy.ops.render.render(write_still=True); print("DONE", OUT, flush=True)
