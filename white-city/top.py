@@ -44,7 +44,7 @@ def bus_mesh(name, body, glass):
 
 def is_street(sc, dg, p):
     hit, loc, nrm, idx, ob, mtx = sc.ray_cast(dg, Vector((p.x, p.y, 900)), Vector((0, 0, -1)))
-    return hit and ob is not None and ob.name == 'land' and loc.z < LAND_Z + 0.3
+    return hit and ob is not None and ob.name in ('land', 'road_paint') and loc.z < LAND_Z + 0.3
 
 class TopShot:
     def __init__(self, sc, iu=23, iv=24, seed=11):
@@ -89,47 +89,55 @@ class TopShot:
                     quad(cu + s, cv + 12, 0.7, 3.5); quad(cu + s, cv - 12, 0.7, 3.5)
         me = bpy.data.meshes.new('paint'); bm.to_mesh(me); bm.free(); me.materials.append(paint)
         po = bpy.data.objects.new('road_paint', me); col.objects.link(po)
-        # moving traffic on the horizontal streets (along u), queued traffic on the vertical ones
+        # moving traffic on the horizontal streets (along u), queued traffic on the vertical ones.
+        # All street tests run before any car exists, so cars never block each other's tests.
         L = 2 * R
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        self.masks = {}
+        moving = []
         for k in range(-6, 7):
             vs_ = self.vc + k * BLOCK
             for lane, (off, d) in enumerate(((-7.0, 1), (-3.0, 1), (3.0, -1), (7.0, -1))):
+                vline = vs_ + off
+                mask = np.array([is_street(sc, dg, W(self.uc - R + t, vline)) for t in np.arange(0, L, 1.0)])
+                self.masks[vline] = mask
                 speed = rng.uniform(9, 13) * (0.85 if abs(off) > 5 else 1.0)
                 t = rng.uniform(0, 20)
                 while t < L:
                     big = rng.random() < 0.04
                     me_ = bus if big else rng.choices(meshes, weights)[0]
                     ln = 12 if big else 4.5
-                    o = add_obj(me_, W(self.uc - R + t, vs_ + off), GRID_A + (0 if d > 0 else math.pi))
-                    self.cars.append((o, t, d, speed, vs_ + off, L))
+                    moving.append((me_, t, d, speed, vline, ln))
                     t += ln + rng.uniform(6, 30)
+        queued = []
         for k in range(-10, 11):
             us_ = self.uc + k * BLOCK
             for j in range(-6, 7):
                 cv = self.vc + j * BLOCK
                 for off, d in ((-7.0, 1), (-3.0, 1), (3.0, -1), (7.0, -1)):
-                    # queue waiting at the red light, behind the stop line
                     n = rng.randint(0, 5)
                     pos = cv - d * 15
                     for _ in range(n):
                         p = W(us_ + off, pos)
-                        if is_street(sc, dg, p):
-                            add_obj(rng.choices(meshes, weights)[0], p, GRID_A + math.pi / 2 + (0 if d > 0 else math.pi))
+                        me_ = rng.choices(meshes, weights)[0]
+                        if is_street(sc, dg, p) and is_street(sc, dg, p + W(0, 2.5)) and is_street(sc, dg, p - W(0, 2.5)):
+                            queued.append((me_, p, GRID_A + math.pi / 2 + (0 if d > 0 else math.pi)))
                         pos -= d * rng.uniform(6.2, 8)
-        self.dg = dg
-        # drop moving cars whose lane runs through buildings/parks: test a few points per lane
-        self.valid = {}
+        for me_, p, ang in queued:
+            add_obj(me_, p, ang)
+        for me_, t, d, speed, vline, ln in moving:
+            o = add_obj(me_, W(self.uc - R + t, vline), GRID_A + (0 if d > 0 else math.pi))
+            self.cars.append((o, t, d, speed, vline, L, ln))
 
     def update(self, f, fps=24):
         sec = f / fps
-        for (o, t0, d, speed, vline, L) in self.cars:
+        for (o, t0, d, speed, vline, L, ln) in self.cars:
             t = (t0 + d * speed * sec) % L
+            mask = self.masks[vline]
+            idx = np.arange(int(t - ln / 2 - 1), int(t + ln / 2 + 2)) % len(mask)
+            ok = bool(mask[idx].all())
             p = W(self.uc - L / 2 + t, vline)
-            key = (round(p.x / 3), round(p.y / 3))
-            ok = self.valid.get(key)
-            if ok is None:
-                ok = is_street(self.sc, self.dg, p) and is_street(self.sc, self.dg, p + W(2.5, 0)) and is_street(self.sc, self.dg, p - W(2.5, 0))
-                self.valid[key] = ok
             o.location = (p.x, p.y, LAND_Z if ok else -50)
 
     def camera(self, cam, f, N=240):
