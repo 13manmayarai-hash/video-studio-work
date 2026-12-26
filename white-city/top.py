@@ -57,8 +57,15 @@ class TopShot:
                   mat('car_black', (0.02, 0.02, 0.022), 0.25), mat('car_taxi', (0.85, 0.55, 0.03), 0.35),
                   mat('car_red', (0.45, 0.03, 0.03), 0.3), mat('car_blue', (0.05, 0.12, 0.35), 0.3)]
         weights = [0.32, 0.22, 0.16, 0.18, 0.06, 0.06]
-        meshes = [car_mesh(f'car_{i}', b, glass) for i, b in enumerate(bodies)]
-        bus = bus_mesh('bus', mat('bus_body', (0.8, 0.8, 0.82), 0.35), glass)
+        import hero as HR
+        COLORS = [('white', (0.8, 0.8, 0.8)), ('silver', (0.42, 0.43, 0.45)), ('black', (0.012, 0.012, 0.014)),
+                  ('taxi', (0.95, 0.62, 0.02)), ('red', (0.42, 0.02, 0.02)), ('blue', (0.03, 0.08, 0.28))]
+        KW = [('sedan', 0.34), ('hatchback', 0.22), ('suv', 0.16), ('coupe', 0.1), ('minivan', 0.1), ('pickup', 0.08)]
+        self.lengths = {k: HR.car_length(k) for k, _ in KW}
+        def pick():
+            ci = rng.choices(range(len(COLORS)), weights)[0]
+            kind = 'sedan' if COLORS[ci][0] == 'taxi' else rng.choices([k for k, _ in KW], [w for _, w in KW])[0]
+            return HR.painted_mesh(kind, COLORS[ci][1], COLORS[ci][0]), self.lengths[kind]
         paint = mat('road_paint', (0.75, 0.75, 0.73), 0.6)
         self.cars = []   # (obj, lane_u0 start, dir, speed, v_off, length)
         col = bpy.data.collections.new('traffic'); sc.collection.children.link(col)
@@ -105,9 +112,7 @@ class TopShot:
                 speed = rng.uniform(9, 13) * (0.85 if abs(off) > 5 else 1.0)
                 t = rng.uniform(0, 20)
                 while t < L:
-                    big = rng.random() < 0.04
-                    me_ = bus if big else rng.choices(meshes, weights)[0]
-                    ln = 12 if big else 4.5
+                    me_, ln = pick()
                     moving.append((me_, t, d, speed, vline, ln))
                     t += ln + rng.uniform(6, 30)
         queued = []
@@ -120,7 +125,7 @@ class TopShot:
                     pos = cv - d * 15
                     for _ in range(n):
                         p = W(us_ + off, pos)
-                        me_ = rng.choices(meshes, weights)[0]
+                        me_, _ = pick()
                         if is_street(sc, dg, p) and is_street(sc, dg, p + W(0, 2.5)) and is_street(sc, dg, p - W(0, 2.5)):
                             queued.append((me_, p, GRID_A + math.pi / 2 + (0 if d > 0 else math.pi)))
                         pos -= d * rng.uniform(6.2, 8)

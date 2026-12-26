@@ -24,22 +24,38 @@ jobs:
       max-parallel: 20
       matrix:
         job: ${{ fromJson(needs.prep.outputs.jobs) }}
+    env:
+      PYTHONHASHSEED: '0'
+      # MakeHuman CC0 subset (targets + the two garments the driver wears), committed in white-city/mhdata
+      MHDATA: ${{ github.workspace }}/white-city/mhdata
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: '3.13', cache: 'pip', cache-dependency-path: 'white-city/render-jobs.json' }
+        with: { python-version: '3.13', cache: 'pip', cache-dependency-path: 'white-city/requirements.txt' }
       - name: Install Blender (bpy) and ffmpeg
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg > /dev/null
-          pip install -q bpy==5.3.1 numpy
+          pip install -q -r white-city/requirements.txt
       - name: Build the city
         run: |
           mkdir -p /tmp/wc && cd /tmp/wc
           python "$GITHUB_WORKSPACE/white-city/city.py" -- '{"mode":"cycles","norender":true,"blend":"/tmp/wc/city.blend"}' 2>&1 | grep -E "SAVED|Error|Traceback"
+          test -f /tmp/wc/city.blend
+      # shot "dive": anim.py builds the dive scene on the city (street detail, hero taxi, mannequin driver with
+      # cloth drape, hand model, watch, 3-spoke wheel), then renders the range; mood "dusk" = the evening light
       - name: Render ${{ matrix.job.id }}
         run: |
           cd /tmp/wc
-          python "$GITHUB_WORKSPACE/white-city/anim.py" -- '{"blend":"/tmp/wc/city.blend","shot":"${{ matrix.job.shot }}","start":${{ matrix.job.start }},"end":${{ matrix.job.end }},"outdir":"/tmp/wc/frames","samples":48,"res":[1920,1080]}' 2>&1 | grep -E "^frame|Error|Traceback|DONE"
+          python "$GITHUB_WORKSPACE/white-city/anim.py" -- '{"blend":"/tmp/wc/city.blend","shot":"${{ matrix.job.shot }}","mood":"${{ matrix.job.mood || 'day' }}","start":${{ matrix.job.start }},"end":${{ matrix.job.end }},"outdir":"/tmp/wc/frames","samples":48,"res":[1920,1080]}' > anim.log 2>&1 &
+          pid=$!; while kill -0 $pid 2>/dev/null; do sleep 60; grep -E "^frame" anim.log | tail -1; done
+          rc=0; wait $pid || rc=$?
+          grep -E "Error|Traceback|WATCH|DONE" anim.log | tail -20; echo "exit $rc"
+          n=$(ls frames/f*.png 2>/dev/null | wc -l); want=$(( ${{ matrix.job.end }} - ${{ matrix.job.start }} + 1 ))
+          echo "frames $n of $want"; test "$n" -eq "$want"
+      - name: Upload log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: 'log-${{ matrix.job.id }}', path: /tmp/wc/anim.log, retention-days: 5 }
       - name: Pack and push ${{ matrix.job.id }}
         run: |
           cd /tmp/wc

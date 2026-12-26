@@ -1,0 +1,17 @@
+Hands used on the white mannequin driver (round 37, Dec 26 2026)
+
+Used:
+  "Hand Topology Study" by Johnson Martin (Sketchfab user Johnson-Martin)
+  https://sketchfab.com/3d-models/hand-topology-study-de4f151a05494152b4c213ccafc4f646
+  Licence: CC Attribution 4.0 (Creative Commons Attribution) - http://creativecommons.org/licenses/by/4.0/
+  (the author's description also says the download may be used as CC0; we credit him anyway)
+  Credit line for the video description:
+    "Hand Topology Study" (https://sketchfab.com/3d-models/hand-topology-study-de4f151a05494152b4c213ccafc4f646) by Johnson Martin is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Hand mesh re-fitted, mirrored and rigged for the mannequin.
+  Changes: only the high-resolution mesh's vertices/faces used; mirrored for the left hand, scaled, joined to the
+  MakeHuman (CC0) forearm, rigged with our finger bones; white mannequin material.
+
+Downloaded for comparison only (not used), all CC Attribution 4.0:
+  "Low Poly Human Hands (All Quads)" by Jeremy E. Grayson - https://sketchfab.com/3d-models/low-poly-human-hands-all-quads-027173f5759f473b9dfeee724ea0f7f6
+  "Hand Topology Technical Demonstration" by Killy (lanternlit) - https://sketchfab.com/3d-models/hand-topology-technical-demonstration-686674f8bba44a54849cbefe63169a09
+  "Hand Model Base Mesh" by 3Dimentional (insectscorch) - https://sketchfab.com/3d-models/hand-model-base-mesh-329adc60f55144ef95d08b8867453db3
+Raw downloads are not kept in this repository.

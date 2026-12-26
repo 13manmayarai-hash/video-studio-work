@@ -12,3 +12,5 @@ voice/.venv/
 voice/ref/
 voice/out/
 mannequin/out/
+!white-city/assets/cars.blend
+white-city/assets/hands/raw/
