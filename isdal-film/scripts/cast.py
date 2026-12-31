@@ -1,0 +1,46 @@
+# Bring any cast member into a set, pose or walk it.
+from kit import *
+import gait
+C=f'{ROOT}/chars'; _pl=None
+def actor(name,loc=(0,0,0),rz=0,tag=None):
+    """rz: 0 faces -y. returns the armature (its children are the clothes)"""
+    with bpy.data.libraries.load(f'{C}/{name}.blend',link=False) as (a,b): b.objects=[n for n in a.objects if n not in('Floor','Wall') and not n.startswith('Turntable')]; 
+    obs=[o for o in b.objects if o and o.type in('MESH','ARMATURE','CURVES','EMPTY')]; arm=next(o for o in obs if o.type=='ARMATURE')
+    for o in obs:
+        if o is arm or o.parent is not None or any(m.type=='ARMATURE' for m in o.modifiers): link(o)
+        if o.type=='MESH': o.hide_render=False
+        for m in o.modifiers:
+            if m.type=='SUBSURF': m.render_levels=min(m.render_levels,2)
+    arm.hide_render=True; base=arm.location.z; arm.location=(loc[0],loc[1],loc[2]+base); arm.rotation_euler=(0,0,math.radians(rz)); arm['base']=base; arm.name=tag or name
+    if arm.animation_data: arm.animation_data_clear()
+    global _pl
+    try: _pl.name
+    except Exception: _pl=flat('plaster',(.50,.475,.445),.58,noise=.12,nscale=70,bump=.35,spec=.4)
+    for o in obs:
+        if o.type=='MESH' and any(k in o.name for k in('Head and neck','Hand L','Hand R')) and not any('lov' in m.name.lower() for m in o.data.materials if m):
+            for i in range(len(o.data.materials)): o.data.materials[i]=_pl
+    for p in arm.pose.bones: p.rotation_mode='XYZ'
+    return arm
+def bone(arm,b,x=0,y=0,z=0,frame=None):
+    p=arm.pose.bones.get(b)
+    if not p: print('no bone',b); return
+    p.rotation_mode='XYZ'; p.rotation_euler=[math.radians(a) for a in (x,y,z)]
+    if frame is not None: p.keyframe_insert('rotation_euler',frame=frame)
+def part(arm,s): return [o for o in arm.children if s.lower() in o.name.lower()]
+def breathe(arm,n,amp=.8,seed=0):
+    for f in range(1,n+2,6):
+        t=f/24
+        for b,a in (('chest',amp*.5),('head',amp),('neck',amp*.4)):
+            p=arm.pose.bones.get(b)
+            if p:
+                e=p.rotation_euler.copy(); k=f'_e_{b}'
+                if k not in arm: arm[k]=list(e)
+                e=arm[k]; p.rotation_euler=(e[0]+math.radians(a*math.sin(t*1.3+seed)),e[1]+math.radians(a*.6*math.sin(t*.9+seed*2)),e[2]+math.radians(a*1.4*math.sin(t*.55+seed*3))); p.keyframe_insert('rotation_euler',frame=f)
+def reach(arm,side,target,pole=None,hand_rot=None,frame=None):
+    """hand to a point with a two-bone IK; targets are empties that can be keyframed"""
+    t=bpy.data.objects.new(f'{arm.name}_h{side}',None); link(t); t.location=target; p=bpy.data.objects.new(f'{arm.name}_e{side}',None); link(p)
+    s=1 if side=='L' else -1; m=arm.matrix_world; p.location=pole or m@Vector((s*.55,.45,.9))
+    c=arm.pose.bones[f'farm.{side}'].constraints.new('IK'); c.target=t; c.chain_count=2; c.pole_target=p; c.pole_angle=math.radians(-90 if s>0 else -90)
+    if hand_rot is not None:
+        r=bpy.data.objects.new(f'{arm.name}_r{side}',None); link(r); r.rotation_euler=[math.radians(a) for a in hand_rot]; k=arm.pose.bones[f'hand.{side}'].constraints.new('COPY_ROTATION'); k.target=r; t['rot']=r.name
+    return t

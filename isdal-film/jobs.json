@@ -1,2 +1,158 @@
-[{"id":"s15t","script":"shot15.py","frames":[1,44,88],"spp":64,"size":[1920,1080],"env":{"CD":4.35,"LENS":48,"CZ":0.72,"TZ":0.93,"CX":-0.55,"TX":0.12,"FOG":0.03,"EXPO":-0.2,"BACK":300,"SKY":0.07,"RIM":120,"RC":420,"RW":300,"KEY":45,"CV":2.0,"YB":-24}},
-{"id":"s15u","script":"shot15.py","frames":[1,44,88],"spp":128,"size":[1920,1080],"env":{"CD":3.4,"LENS":50,"CZ":0.95,"TZ":1.05,"CX":-0.55,"TX":0.2,"FOG":0.035,"EXPO":-0.1,"BACK":200,"SKY":0.05,"RIM":60,"RC":600,"RW":250,"KEY":60,"L1":400,"L2":500,"L3":500,"F0":34,"CV":2.0}}]
+[
+ {
+  "id": "s15",
+  "script": "shot15.py",
+  "frames": [
+   30,
+   60
+  ],
+  "spp": 128,
+  "env": {
+   "CD": 4.35,
+   "LENS": 48,
+   "CZ": 0.72,
+   "TZ": 0.93,
+   "CX": -0.55,
+   "TX": 0.12,
+   "FOG": 0.03,
+   "EXPO": -0.25,
+   "BACK": 300,
+   "SKY": 0.07,
+   "RIM": 120,
+   "RC": 420,
+   "RW": 300,
+   "KEY": 45,
+   "CV": 2.0,
+   "YB": -24
+  }
+ },
+ {
+  "id": "s02_push",
+  "script": "valley8.py",
+  "frames": [
+   30
+  ],
+  "spp": 96,
+  "env": {
+   "SHOT": "push"
+  }
+ },
+ {
+  "id": "s03_boulder",
+  "script": "valley8.py",
+  "frames": [
+   30
+  ],
+  "spp": 96,
+  "env": {
+   "SHOT": "boulder"
+  }
+ },
+ {
+  "id": "s04_boots",
+  "script": "valley8.py",
+  "frames": [
+   20
+  ],
+  "spp": 96,
+  "env": {
+   "SHOT": "boots"
+  }
+ },
+ {
+  "id": "s05_turn",
+  "script": "valley8.py",
+  "frames": [
+   26
+  ],
+  "spp": 96,
+  "env": {
+   "SHOT": "turn"
+  }
+ },
+ {
+  "id": "s06_stop",
+  "script": "valley8.py",
+  "frames": [
+   30
+  ],
+  "spp": 96,
+  "env": {
+   "SHOT": "stop"
+  }
+ },
+ {
+  "id": "s07_face",
+  "script": "valley8.py",
+  "frames": [
+   36
+  ],
+  "spp": 96,
+  "env": {
+   "SHOT": "face"
+  }
+ },
+ {
+  "id": "s08_shoulder",
+  "script": "valley8.py",
+  "frames": [
+   38
+  ],
+  "spp": 96,
+  "env": {
+   "SHOT": "shoulder"
+  }
+ },
+ {
+  "id": "s09_macro",
+  "script": "valley8.py",
+  "frames": [
+   40
+  ],
+  "spp": 96,
+  "env": {
+   "SHOT": "macro"
+  }
+ },
+ {
+  "id": "time_v",
+  "script": "valley8.py",
+  "frames": [
+   1,
+   8
+  ],
+  "range": 1,
+  "spp": 32,
+  "env": {
+   "SHOT": "boots"
+  }
+ },
+ {
+  "id": "time_s",
+  "script": "shot15.py",
+  "frames": [
+   1,
+   8
+  ],
+  "range": 1,
+  "spp": 32,
+  "env": {
+   "CD": 4.35,
+   "LENS": 48,
+   "CZ": 0.72,
+   "TZ": 0.93,
+   "CX": -0.55,
+   "TX": 0.12,
+   "FOG": 0.03,
+   "EXPO": -0.25,
+   "BACK": 300,
+   "SKY": 0.07,
+   "RIM": 120,
+   "RC": 420,
+   "RW": 300,
+   "KEY": 45,
+   "CV": 2.0,
+   "YB": -24
+  }
+ }
+]

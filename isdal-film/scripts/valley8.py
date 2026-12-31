@@ -1,0 +1,209 @@
+# Isdalen (Ice Valley): steep, wet, stony trail in morning fog. SHOT env picks the shot.
+# usage: python valley8.py -- OUT W H SPP frame,frame
+import sys; sys.path.insert(0,'/home/user/isdal/scripts')
+from cast import *
+import numpy as np
+O=sys.argv[sys.argv.index('--')+1:]; out,W_,H_,SPP=O[0],int(O[1]),int(O[2]),int(O[3]); FR=[int(x) for x in O[4].split(',')]
+SHOT=os.environ.get('SHOT','push'); EV=lambda k,d: type(d)(os.environ.get(k,d))
+bpy.ops.wm.read_factory_settings(use_empty=True); random.seed(11)
+rng=np.random.default_rng(7)
+def tx(y): return .9*np.sin(np.asarray(y)*.23)+.35*np.sin(np.asarray(y)*.61+1)
+_g=[rng.uniform(-1,1,(64,64)) for _ in range(4)]
+def vn(x,y,s,k=0):
+    x=np.asarray(x)/s+31.7; y=np.asarray(y)/s+17.3; xi=np.floor(x).astype(int); yi=np.floor(y).astype(int); u=x-xi; v=y-yi; u=u*u*(3-2*u); v=v*v*(3-2*v); G=_g[k]; g=lambda a,b:G[a%64,b%64]
+    return (g(xi,yi)*(1-u)+g(xi+1,yi)*u)*(1-v)+(g(xi,yi+1)*(1-u)+g(xi+1,yi+1)*u)*v
+def hz(x,y):
+    x=np.asarray(x,float); y=np.asarray(y,float); d=np.abs(x-tx(y)); side=np.clip((d-.75)/6,0,None)
+    z=5.2*side**1.35+.07*y                                  # valley sides rise steeply, trail climbs away
+    e=np.clip((d-.5)/1.2,0,1)
+    z+=e*(.32*vn(x,y,2.3,0)+.16*vn(x,y,.9,1))+(.45+.55*e)*(.05*vn(x,y,.33,2)+.026*vn(x,y,.13,3)); return z
+def h(x,y): return float(hz(x,y))
+def terrain(xr=(-13,13),yr=(-7,30),res=.055):
+    nx=int((xr[1]-xr[0])/res); ny=int((yr[1]-yr[0])/res); xs=np.linspace(*xr,nx+1); ys=np.linspace(*yr,ny+1); X,Y=np.meshgrid(xs,ys); Z=hz(X,Y)
+    v=np.stack([X,Y,Z],-1).reshape(-1,3).astype(np.float32); n=nx+1; i=np.arange(nx)[None,:]+np.arange(ny)[:,None]*n; q=np.stack([i,i+1,i+n+1,i+n],-1).reshape(-1,4)
+    me=bpy.data.meshes.new('Ground'); me.vertices.add(len(v)); me.vertices.foreach_set('co',v.ravel()); me.loops.add(q.size); me.loops.foreach_set('vertex_index',q.ravel().astype(np.int32)); me.polygons.add(len(q)); me.polygons.foreach_set('loop_start',np.arange(0,q.size,4,dtype=np.int32)); me.update(calc_edges=True)
+    u=me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv',v[q.ravel()][:,:2].astype(np.float32).ravel()); me.polygons.foreach_set('use_smooth',np.ones(len(q),bool))
+    a=me.attributes.new('trail','FLOAT','POINT'); d=np.abs(X-tx(Y)); a.data.foreach_set('value',np.clip(1-(d-.35)/.6+.35*vn(X,Y,.5,2),0,1).astype(np.float32).ravel())
+    b=me.attributes.new('burn','FLOAT','POINT'); bx,by=BURN; r=np.sqrt(((X-bx)/1.15)**2+((Y-by)/.8)**2)+.28*vn(X,Y,.4,1); b.data.foreach_set('value',(np.clip((1.05-r)/.35,0,1)*EV('BURNT',0.)).astype(np.float32).ravel())
+    m=bpy.data.materials.new('Ground'); m.use_nodes=True; N=m.node_tree.nodes; L=m.node_tree.links; bs=N['Principled BSDF']; tc=N.new('ShaderNodeTexCoord')
+    def layer(name,sc_,val,tint):
+        t=__import__('kit')._tex(name); mp=N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(sc_,)*3; L.new(tc.outputs['UV'],mp.inputs[0]); o={}
+        for k,cs in (('diff','sRGB'),('rough','Non-Color'),('nor','Non-Color')):
+            i=N.new('ShaderNodeTexImage'); i.image=img(t[k],cs); L.new(mp.outputs[0],i.inputs[0]); o[k]=i.outputs[0]
+        x=N.new('ShaderNodeMix'); x.data_type='RGBA'; x.blend_type='MULTIPLY'; x.inputs[0].default_value=1; x.inputs[7].default_value=(*[c*val for c in tint],1); L.new(o['diff'],x.inputs[6]); o['diff']=x.outputs[2]; return o
+    A1=layer('brown_mud_leaves_01',.5,.50,(.80,.84,.80)); B1=layer('mossy_cobblestone' if 0 else 'rock_ground_02',.38,.75,(.80,.80,.80)); C1=layer('burned_ground_01',.6,.35,(.6,.6,.62))
+    def mix(f,a,b): 
+        o={}
+        for k in a:
+            x=N.new('ShaderNodeMix'); x.data_type='RGBA'; L.new(f,x.inputs[0]); L.new(a[k],x.inputs[6]); L.new(b[k],x.inputs[7]); o[k]=x.outputs[2]
+        return o
+    at=N.new('ShaderNodeAttribute'); at.attribute_name='trail'; ab=N.new('ShaderNodeAttribute'); ab.attribute_name='burn'; M=mix(ab.outputs['Fac'],mix(at.outputs['Fac'],A1,B1),C1)
+    L.new(M['diff'],bs.inputs['Base Color']); nm=N.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value=1.3; L.new(M['nor'],nm.inputs['Color']); L.new(nm.outputs[0],bs.inputs['Normal'])
+    w=N.new('ShaderNodeMapRange'); w.inputs[3].default_value=.12; w.inputs[4].default_value=.75; w.inputs[1].default_value=.25; w.inputs[2].default_value=.95; L.new(M['rough'],w.inputs[0]); L.new(w.outputs[0],bs.inputs['Roughness'])
+    me.materials.append(m); return link(bpy.data.objects.new('Ground',me))
+_wet=set()
+def wet(e,val=.55,moss=.6,rough=.55):
+    """darken and wet a scanned rock, grow moss and lichen where it faces up"""
+    for o in e.children:
+        for m in o.data.materials:
+            if not m or m.name in _wet: continue
+            _wet.add(m.name); N=m.node_tree.nodes; L=m.node_tree.links; b=next((x for x in N if x.type=='BSDF_PRINCIPLED'),None)
+            if not b: continue
+            i=b.inputs['Base Color']; f=i.links[0].from_socket if i.is_linked else None
+            if f:
+                hs=N.new('ShaderNodeHueSaturation'); hs.inputs['Value'].default_value=val; hs.inputs['Saturation'].default_value=.55; L.new(f,hs.inputs['Color']); c=hs.outputs[0]
+                if moss:
+                    ge=N.new('ShaderNodeNewGeometry'); sp=N.new('ShaderNodeSeparateXYZ'); L.new(ge.outputs['Normal'],sp.inputs[0]); n=N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=3.2; n.inputs['Detail'].default_value=9; n.inputs['Roughness'].default_value=.7; L.new(ge.outputs['Position'],n.inputs['Vector'])
+                    ad=N.new('ShaderNodeMath'); ad.operation='MULTIPLY_ADD'; ad.inputs[1].default_value=.55; L.new(sp.outputs[2],ad.inputs[0]); L.new(n.outputs[0],ad.inputs[2]); mr=N.new('ShaderNodeMapRange'); mr.inputs[1].default_value=1.12-moss*.35; mr.inputs[2].default_value=1.3-moss*.35; L.new(ad.outputs[0],mr.inputs[0])
+                    n2=N.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value=60; n2.inputs['Detail'].default_value=4; L.new(ge.outputs['Position'],n2.inputs['Vector']); cr=N.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color=(.012,.02,.006,1); cr.color_ramp.elements[1].color=(.085,.10,.03,1); cr.color_ramp.elements[0].position=.3; cr.color_ramp.elements[1].position=.75; L.new(n2.outputs[0],cr.inputs[0])
+                    x=N.new('ShaderNodeMix'); x.data_type='RGBA'; L.new(mr.outputs[0],x.inputs[0]); L.new(c,x.inputs[6]); L.new(cr.outputs[0],x.inputs[7]); c=x.outputs[2]
+                    r=b.inputs['Roughness']; mm=N.new('ShaderNodeMix'); mm.data_type='FLOAT'; mm.inputs[3].default_value=.95; L.new(mr.outputs[0],mm.inputs[0])
+                    if r.is_linked: ro=N.new('ShaderNodeMath'); ro.operation='MULTIPLY'; ro.inputs[1].default_value=rough; L.new(r.links[0].from_socket,ro.inputs[0]); L.new(ro.outputs[0],mm.inputs[2])
+                    else: mm.inputs[2].default_value=.35
+                    L.new(mm.outputs[0],r)
+                L.new(c,i)
+    return e
+def dry(e,tint,val=1.0):
+    for o in e.children:
+        for m in o.data.materials:
+            if not m or m.name in _wet: continue
+            _wet.add(m.name); N=m.node_tree.nodes; L=m.node_tree.links; b=next((x for x in N if x.type=='BSDF_PRINCIPLED'),None)
+            if not b or not b.inputs['Base Color'].is_linked: continue
+            f=b.inputs['Base Color'].links[0].from_socket; bw=N.new('ShaderNodeHueSaturation'); bw.inputs['Saturation'].default_value=.15; bw.inputs['Value'].default_value=val; L.new(f,bw.inputs['Color']); x=N.new('ShaderNodeMix'); x.data_type='RGBA'; x.blend_type='MULTIPLY'; x.inputs[0].default_value=1; x.inputs[7].default_value=(*tint,1); L.new(bw.outputs[0],x.inputs[6]); L.new(x.outputs[2],b.inputs['Base Color'])
+    return e
+ROCKS=['namaqualand_boulder_02','namaqualand_boulder_04','namaqualand_boulder_05','namaqualand_boulder_06','boulder_01','rock_07','rock_09']
+def rock(x,y,size,name=None,rz=None,sink=.22,tilt=12):
+    e=asset(name or random.choice(ROCKS),(0,0,0),0); s=size/max(e['dim']); e.scale=(s,s,s*random.uniform(.8,1.15)); e.location=(x,y,h(x,y)-sink*size*.6); e.rotation_euler=(math.radians(random.uniform(-tilt,tilt)),math.radians(random.uniform(-tilt,tilt)),math.radians(rz if rz is not None else random.uniform(0,360))); return wet(e)
+HOT=[]                                                       # places kept clear: (x,y,r)
+def clear(x,y,m=0): return all((x-a)**2+(y-b)**2>(r+m)**2 for a,b,r in HOT)
+def dress(n_rock=70,n_grass=900,n_fern=150,yr=(-6,26)):
+    for _ in range(n_rock):
+        y=random.uniform(*yr); s=random.choice([1,-1]); d=random.uniform(1.0,8)**1.0; sz=random.uniform(.35,1.1)*(1+.28*d*random.random()); x=float(tx(y))+s*(d+sz*.55)
+        if clear(x,y,sz*.6): rock(x,y,sz)
+    for _ in range(420):
+        y=random.uniform(*yr); x=float(tx(y))+random.choice([1,-1])*random.uniform(.0,2.4)
+        if clear(x,y,.05): rock(x,y,random.uniform(.05,.12) if abs(x-float(tx(y)))<.5 else random.uniform(.06,.3),sink=.35)
+    for _ in range(n_grass):
+        y=random.uniform(*yr); x=float(tx(y))+random.choice([1,-1])*(.75+abs(random.gauss(0,1.9)))
+        if clear(x,y,.1):
+            e=asset('grass_medium_01',(x,y,h(x,y)-.02),random.random()*360,random.uniform(.6,1.25),pick=random.randrange(3)); e.rotation_euler[0]=random.uniform(-.25,.25); dry(e,(.50,.38,.22),.9)
+    for _ in range(n_fern):
+        y=random.uniform(*yr); x=float(tx(y))+random.choice([1,-1])*(1.0+abs(random.gauss(0,2.0)))
+        if clear(x,y,.3):
+            e=asset('fern_02',(x,y,h(x,y)-.03),random.random()*360,random.uniform(.5,1.0),pick=random.randrange(3)); dry(e,(.42,.24,.12),.85)
+    for _ in range(EV('TREES',16)):
+        y=random.uniform(5,yr[1]); x=float(tx(y))+random.choice([1,-1])*random.uniform(2.6,7)
+        if clear(x,y,.5): e=asset('tree_small_02',(x,y,h(x,y)-.1),random.random()*360,random.uniform(.55,1.1)); strip(e)
+def strip(e):
+    for o in list(e.children):
+        if any(k in o.name.lower() for k in('leaves','leaf')): bpy.data.objects.remove(o,do_unlink=True); continue
+        me=o.data
+        if 'bare' in me: continue
+        me['bare']=1; k=[i for i,m in enumerate(me.materials) if m and 'leaves' in m.name]
+        if k:
+            import bmesh
+            bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.material_index in k],context='FACES'); bm.to_mesh(me); bm.free()
+    return dry(e,(.5,.47,.44),.6)
+def atmosphere(den=.055,sky=.55,back=700,near=.8,sunE=2.0):
+    world((.80,.90,1.0),sky,'overcast_soil_puresky',EV('SKYROT',90.))
+    y0=EV('FOGY',1.5)
+    fog((-16,-9,-3),(16,y0,16),den*.25,(.86,.92,1),.45,name='FogNear'); fog((-16,y0+.01,-3),(16,34,16),den,(.86,.92,1),.55,name='FogFar')
+    s=bpy.data.lights.new('Sun','SUN'); s.energy=sunE; s.angle=math.radians(9); s.color=(1,.95,.88); o=link(bpy.data.objects.new('Sun',s)); o.location=(-6,24,16); aim(o,(0,2,0))
+    area((EV('BX',-1.),27,9),(0,0,1),back,9,(.93,.97,1),name='FogGlow')
+BURN=(1.75,4.1)
+def go(cam_keys,lens,fs,focus,nf,den=.055,sky=.55,back=700,sunE=2.0,expo=0.0,shake=.006,look='AgX - Medium High Contrast',blur=.5):
+    atmosphere(EV('DEN',den),EV('SKY',sky),EV('BACK',back),sunE=EV('SUNE',sunE)); camera(cam_keys,lens,fs,focus,shake); sc().frame_start=1; sc().frame_end=nf; setup(W_,H_,SPP,expo=EV('EXPO',expo+.45),look=look,blur=blur)
+    print('objects',len(sc().objects)); render(out,FR)
+P=lambda x,y,z: (float(x),float(y),h(x,y)+z)
+def mist(y,den=.25,scale=.55,lo=.48,hi=.75,vy=.5): return fog((-4,y,-1),(4,y+1.6,3),den,(.9,.94,1),.5,(scale,lo,hi),name='Wisp',animate=vy)
+
+def heading(y,d=.6): return math.atan2(d,float(tx(y+d)-tx(y)))
+def family(yf,nf,girls=True,off=0.0,T=2.6,gy=(1.0,1.45),gx=(-.42,.34),hd=None,ph=0.0):
+    """father at y=yf walking up the trail, the girls a little ahead"""
+    hd=heading(yf) if hd is None else hd
+    A_=[actor('father')]; gait.setup_walk(A_[0],(float(tx(yf))+off,yf),hd,h,1,nf+2,T=T,step=.45,phase0=ph)
+    if girls:
+        for n,dy,dx,t,st,p in (('daughter_older',gy[0],gx[1],2.3,.36,.4),('daughter_younger',gy[1],gx[0],2.4,.30,.75)):
+            a=actor(n); y=yf+dy; gait.setup_walk(a,(float(tx(y))+dx,y),heading(y),h,1,nf+2,T=t,step=st,phase0=p); A_.append(a)
+    return A_
+def stand(name,x,y,rz,sink=0.0): return actor(name,(x,y,h(x,y)-sink),rz)
+def burnt_props(n=26):
+    bx,by=BURN; ch=flat('char',(.012,.011,.011),.95,bump=.8,nscale=40)
+    for _ in range(n):
+        a=random.random()*6.28; r=random.random()**.5*1.0; x,y=bx+1.05*r*math.cos(a),by+.75*r*math.sin(a); e=asset('dry_branches_medium_01',(x,y,h(x,y)-.01),random.random()*360,random.uniform(.12,.4),pick=random.randrange(3))
+        for o in e.children: 
+            for i in range(len(o.material_slots)): o.material_slots[i].link='OBJECT'; o.material_slots[i].material=ch
+def rim(loc,tgt,e,size=1.6,col=(.92,.96,1.0),objs=None):
+    l=area(loc,tgt,e,size,col,name='Rim'); l.visible_volume_scatter=False
+    if objs: only([l],[c for a in objs for c in a.children],'rim')
+    return l
+def melted_bottle(loc,rz):
+    """a plastic bottle slumped by heat"""
+    import mathutils; prof=[(0,.0),(.0,.036),(.05,.04),(.12,.04),(.165,.034),(.185,.016),(.205,.0145),(.205,.0)]; mb=MB(); n=48; m=bpy.data.materials.new('melt'); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(.34,.36,.33,1); b.inputs['Roughness'].default_value=.32; b.inputs['Transmission Weight'].default_value=.35; b.inputs['Coat Weight'].default_value=.3
+    N=m.node_tree.nodes; L=m.node_tree.links; ns=N.new('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value=14; ns.inputs['Detail'].default_value=8; tc=N.new('ShaderNodeTexCoord'); L.new(tc.outputs['Object'],ns.inputs['Vector']); cr=N.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position=.42; cr.color_ramp.elements[0].color=(.01,.009,.008,1); cr.color_ramp.elements[1].position=.62; cr.color_ramp.elements[1].color=(.36,.37,.33,1); L.new(ns.outputs[0],cr.inputs[0]); L.new(cr.outputs[0],b.inputs['Base Color'])
+    pts=[]
+    for i in range(41):
+        z=.205*i/40; r=0
+        for (z0,r0),(z1,r1) in zip(prof,prof[1:]):
+            if z0<=z<=z1: r=r0+(r1-r0)*((z-z0)/max(1e-6,z1-z0)); break
+        if i==0: r=.03
+        for j in range(n):
+            a=6.283*j/n; q=Vector((z-.1,r*math.cos(a),r*math.sin(a))); k=mathutils.noise.noise(q*13+Vector((3,1,7))); q*=1+.0*k; q.y*=1+.25*k; q.z*=.70+.28*mathutils.noise.noise(Vector((q.x*9,2,4))); q.z-=.018*math.exp(-((q.x-.02)/.03)**2); q+=Vector((0,0,.010*mathutils.noise.noise(q*60))); pts.append(q)
+    for i in range(40):
+        for j in range(n): k=(j+1)%n; mb.quad([tuple(pts[i*n+j]),tuple(pts[i*n+k]),tuple(pts[(i+1)*n+k]),tuple(pts[(i+1)*n+j])],m)
+    o=mb.obj('Melted bottle',smooth=True); import bmesh; bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free(); o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons)); o.location=loc; o.rotation_euler=(.15,.05,math.radians(rz)); return o
+def charred_cloth(x,y,w=.34,d=.24,rz=.5,mat=None):
+    """wool rag lying in folds, edge burnt away"""
+    import mathutils; n=90; mb=MB(); m=mat or pbr('denim_fabric',7,(.20,.19,.22),rough=1.0,bump=1.4,key='rag'); P_={}
+    for i in range(n+1):
+        for j in range(n+1):
+            u,v=i/n-.5,j/n-.5; e=mathutils.noise.noise(Vector((u*5,v*5,1)))*.10+mathutils.noise.noise(Vector((u*22,v*22,5)))*.045
+            if max(abs(u),abs(v))+e>.44: continue
+            X,Y=u*w,v*d; wx=x+X*math.cos(rz)-Y*math.sin(rz); wy=y+X*math.sin(rz)+Y*math.cos(rz); z=h(wx,wy)+.012+.016*abs(math.sin(u*9+3*mathutils.noise.noise(Vector((u*3,v*3,9)))))+.006*mathutils.noise.noise(Vector((u*14,v*14,2))); P_[i,j]=(wx,wy,z)
+    for i in range(n):
+        for j in range(n):
+            k=[(i,j),(i+1,j),(i+1,j+1),(i,j+1)]
+            if all(q in P_ for q in k): mb.quad([P_[q] for q in k],m,[(q[0]/n*w,q[1]/n*d) for q in k])
+    o=mb.obj('Rag',smooth=True); s_=o.modifiers.new('s','SOLIDIFY'); s_.thickness=.0025; return o
+TY=EV('TY',0.0)
+if SHOT=='push':       # 2: low push over wet boulders toward the fog
+    HOT+=[(float(tx(-3)),-3,1.0)]
+    terrain(); rock(tx(-.8)-1.35,-.6,1.7,'namaqualand_boulder_04',40); rock(tx(1.2)+1.75,1.4,2.1,'namaqualand_boulder_06',110); rock(tx(-2)+.95,-1.7,.8,'boulder_01',10); dress(); mist(1.0)
+    go([(1,P(tx(-4),-4.0,.62),P(tx(3)-.2,3,1.2)),(58,P(tx(-3.4)+.1,-3.2,.6),P(tx(3)-.2,4,1.25))],28,2.8,[(1,P(tx(-.8)-1.35,-.6,.6)),(58,P(tx(1.2)+1.2,1.4,.6))],58)
+elif SHOT=='boulder':  # 3: slide along a mossy boulder
+    terrain(); HOT+=[(-.6,-.9,1.0)]; rock(-1.5,.35,2.3,'namaqualand_boulder_05',70); rock(.35,1.2,1.3,'namaqualand_boulder_02',200); dress(); mist(.6)
+    go([(1,P(-.15,-1.7,.75),P(-1.35,.3,.75)),(58,P(-.55,-1.75,.72),P(-1.35,.3,.72))],50,2.0,[(1,P(-1.0,-.35,.7))],58)
+
+elif SHOT=='boots':    # 4: low behind the father's boots, the girls ahead in soft focus
+    HOT+=[(float(tx(-1.2)),-1.2,1.0)]; terrain(); rock(tx(-.7)-.95,-.75,.8,'rock_07'); rock(tx(1)+1.4,1.2,1.5,'namaqualand_boulder_04',30); dress(); F=family(-.55,46,gy=(1.35,1.9),ph=.05); mist(3.2,.2)
+    y0=-1.85; x0=float(tx(y0)); rim((x0+2.2,3.0,2.6),P(tx(0),0,.5),260,objs=F); rim((x0-2.4,.4,1.6),P(tx(-.5),-.5,.3),70,objs=F)
+    go([(1,P(x0+.10,y0,.24),P(float(tx(.6))+.02,.6,.62)),(38,P(x0+.08,y0+.22,.22),P(float(tx(.8)),.8,.60))],32,2.0,[(1,P(tx(-.5),-.5,.2)),(38,P(tx(-.25),-.25,.2))],38)
+elif SHOT=='turn':     # 5: the father turns off the path, seen close from behind
+    HOT+=[(0.4,.3,1.2),(float(tx(-1)),-1.4,.8)]; terrain(); rock(1.9,1.9,1.7,'namaqualand_boulder_04',80); rock(-1.5,2.0,1.5,'boulder_01'); dress(); mist(2.6,.25)
+    a=actor('father'); hd=math.radians(62); gait.setup_walk(a,(.05,-.1),hd,h,1,40,T=2.8,step=.38,phase0=.3)
+    for f,z in ((1,0),(36,-26)): bone(a,'head',4,0,z*.7,f); bone(a,'neck',3,0,z*.3,f)
+    b=actor('daughter_older'); gait.setup_walk(b,(-.62,1.05),math.radians(82),h,1,40,T=2.6,step=.3,phase0=.1); c=actor('daughter_younger'); gait.setup_walk(c,(-1.05,.75),math.radians(85),h,1,40,T=2.6,step=.26,phase0=.6)
+    rim((2.6,2.6,3.2),(0.1,.1,1.4),300,objs=[a,b,c]); rim((-2.6,-.2,2.2),(0,0,1.3),60,objs=[a,b,c])
+    go([(1,P(-.75,-1.75,1.45),P(.12,.3,1.38)),(36,P(-.62,-1.5,1.45),P(.22,.5,1.40))],50,2.0,[(1,(.05,-.12,h(0,0)+1.5)),(36,(.2,.12,h(0,0)+1.5))],36)
+elif SHOT=='stop':     # 6: his boots stop dead on wet stone
+    HOT+=[(.0,.0,.75),(-.6,-.75,.5)]; terrain(); rock(.8,.7,.6,'boulder_01'); rock(-1.0,.9,1.0,'namaqualand_boulder_06'); dress(); 
+    a=actor('father'); gait.setup_walk(a,(.0,-.32),math.radians(80),h,1,24,T=2.9,step=.40,phase0=.52)
+    rim((1.8,1.9,1.4),(0,0,.2),120,.8,objs=[a]); rim((-1.6,.3,.9),(0,0,.2),35,.6,objs=[a])
+    go([(1,P(-.72,-.78,.17),P(.02,.10,.16)),(36,P(-.60,-.68,.15),P(.02,.10,.15))],50,2.2,[(1,P(0,.02,.1))],36)
+elif SHOT=='face':     # 7: the father's face, three-quarter; his arm comes out to hold the older girl back
+    HOT+=[(0,0,1.1),(.5,-1.2,.9)]; terrain(); rock(-1.9,1.2,2.6,'namaqualand_boulder_04',200); rock(.9,2.6,2.6,'namaqualand_boulder_05',70); dress(); mist(1.3,.2)
+    a=stand('father',0,0,0); b=stand('daughter_older',-.52,.12,-8); 
+    bone(a,'head',2,0,10,1); bone(a,'head',9,0,-2,43); bone(a,'uarm.R',10,-12,0,1); bone(a,'uarm.R',-32,-42,0,34); bone(a,'farm.R',-12,0,0,1); bone(a,'farm.R',-30,0,0,34); bone(a,'chest',4,0,0); bone(b,'head',6,0,-10)
+    rim((-2.1,1.2,2.5),(0,0,1.6),240,1.0,objs=[a,b]); rim((1.9,-.9,2.0),(0,0,1.6),26,1.4,objs=[a,b])
+    go([(1,P(.62,-1.02,1.50),P(-.05,0,1.60)),(43,P(.52,-.86,1.52),P(-.06,0,1.61))],62,1.8,[(1,P(.02,-.1,1.62))],43)
+elif SHOT=='shoulder': # 8: over his shoulder, fog thins over the burnt place between the boulders
+    os.environ['BURNT']='1'; HOT+=[(BURN[0],BURN[1],1.25),(.9,1.1,.9),(1.1,2.6,.8)]; terrain(); rock(BURN[0]-1.45,BURN[1]+.9,1.9,'namaqualand_boulder_04',20); rock(BURN[0]+1.6,BURN[1]+.7,2.2,'namaqualand_boulder_05',150); rock(BURN[0]+.1,BURN[1]+2.0,2.4,'namaqualand_boulder_06',90); rock(BURN[0]+1.3,BURN[1]-1.3,.9,'boulder_01'); dress(); burnt_props()
+    a=stand('father',.98,1.10,180-24); bone(a,'head',10,0,0); breathe(a,50); rim((3.6,3.0,3.4),(1.0,1.1,1.5),200,1.2,objs=[a])
+    area((BURN[0]+.3,BURN[1]+2.6,4.6),(*BURN,h(*BURN)),160,1.4,(.95,.97,1),name='Hole'); fog((BURN[0]-1.8,BURN[1]-1.2,h(*BURN)-.3),(BURN[0]+1.8,BURN[1]+1.2,h(*BURN)+1.0),.5,(.9,.93,1),.3,(1.4,.46,.78),name='Smoke',animate=.7)
+    go([(1,P(.18,.62,1.72),P(BURN[0]-.05,BURN[1],.25)),(46,P(.22,.78,1.70),P(BURN[0]-.05,BURN[1],.25))],42,2.2,[(1,P(.9,1.0,1.55)),(10,P(.9,1.0,1.55)),(28,P(BURN[0],BURN[1]-.2,.2))],46)
+elif SHOT=='macro':    # 9: slide over scorched ground: melted bottle, charred cloth
+    os.environ['BURNT']='1'; HOT+=[(BURN[0],BURN[1],1.2)]; terrain(xr=(-4,7),yr=(0,9),res=.02); rock(BURN[0]+1.0,BURN[1]+1.1,1.6,'namaqualand_boulder_04',20); dress(n_rock=20,n_grass=260,n_fern=40,yr=(1,9)); burnt_props(60)
+    bx,by=BURN; bot=melted_bottle((bx-.05,by-.08,h(bx-.05,by-.08)+.035),25); charred_cloth(bx+.28,by+.12)
+    for _ in range(40): rock(bx+random.uniform(-.9,.9),by+random.uniform(-.6,.6),random.uniform(.03,.09),'rock_09')
+    s1=area((bx+1.0,by+1.2,h(bx,by)+.9),(bx,by,h(bx,by)),45,.5,(.95,.97,1),name='Rake'); area((bx-1.2,by+.4,h(bx,by)+.5),(bx,by,h(bx,by)),8,.4,(1,.75,.5),name='Kick')
+    go([(1,(bx-.42,by-.62,h(bx,by)+.24),(bx-.1,by-.05,h(bx,by)+.03)),(77,(bx-.12,by-.60,h(bx,by)+.20),(bx+.14,by+.02,h(bx,by)+.03))],60,3.2,[(1,(bx-.05,by-.10,h(bx,by)+.05)),(77,(bx+.2,by+.06,h(bx,by)+.04))],77,den=.03,shake=.002)

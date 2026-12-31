@@ -11,7 +11,7 @@ def mats():
     M['door']=pbr('white_planks_clean',1.2,(.05,.13,.13),rough=.45,bump=.7,key='dr')
     M['door2']=pbr('white_planks_clean',1.2,(.22,.05,.03),rough=.45,bump=.7,key='dr2')
     M['stone']=pbr('old_stone_wall',.45,(.55,.55,.56),rough=.75,key='s')
-    M['step']=pbr('concrete_pavement',.5,(.45,.45,.46),rough=.5,key='st')
+    M['step']=pbr('castle_brick_07',.35,(.5,.5,.52),rough=.55,bump=1.2,key='st')
     M['slate']=pbr('roof_slates_02',.5,(.5,.52,.56),rough=.55,key='sl')
     M['iron']=flat('iron',(.02,.022,.025),.4,.6,noise=.15)
     M['zinc']=flat('zinc',(.16,.17,.18),.42,.8,noise=.15)
@@ -105,8 +105,9 @@ def ground(x0,y0,y1,res=.02,tex='cobblestone_floor_08',water=-.012,wet=True,pudd
     return o
 def _tx(n,k):
     from kit import _tex; return _tex(n)[k]
-def lane(x0=2.15,ytop=7,ybot=-26,seed=4,litp=.45,res=.02,amb=1.0):
-    random.seed(seed); M=mats(); M['_sill']=[]
+DOORS=[]
+def lane(x0=2.15,ytop=7,ybot=-26,seed=4,litp=.45,res=.02,amb=1.0,end=True):
+    DOORS.clear(); random.seed(seed); M=mats(); M['_sill']=[]
     M['nightroom']=flat('nightroom',(.01,.012,.016),.9)
     lm=flat('lacelit',(.6,.5,.36),.95,emit=1.6,ecol=(1,.5,.18)); M['lace_lit']=lm
     ground(x0+.02,ytop,ybot,res)
@@ -120,7 +121,9 @@ def lane(x0=2.15,ytop=7,ybot=-26,seed=4,litp=.45,res=.02,amb=1.0):
             wins=[(u,1.35) for u in ws if abs(u-du)>1.02]+[(u,3.45) for u in ws]
             lit=[i for i in range(len(wins)) if random.random()<litp]
             house(s,x0+off,y,w,M,pal[s][k%5],h,(du,),wins,lit,random.choice(['door','door2']))
-            y-=w; k+=1
+            DOORS.append((s,y-du)); y-=w; k+=1
+    if end:                                                     # a gable closes the lane, windows glowing through the haze
+        e=house(1,0,2.6,5.2,M,'white',5.2,(4.2,),[(.95,1.35),(2.6,1.35),(1.4,3.45),(3.1,3.45)],[0,1,2],'door2'); e.matrix_world=Matrix.Translation((0,ybot+.6,.0))@Matrix.Rotation(math.radians(-90),4,'Z')@Matrix.Scale(1,4)
     for loc,on in M['_sill'][:14]:
         asset('potted_plant_04',loc,random.random()*360,.9)
     return M
@@ -129,3 +132,9 @@ def wall_lamp(side,x0,y,z,e,col=(1,.62,.28)):
     a=asset('street_lamp_02',(side*(x0-.42),y,z),0 ,1.0); a.rotation_euler[2]=math.radians(90 if side>0 else -90)
     p=point((side*(x0-.62),y,z+1.12),e,col,.06,'Lamp'); 
     bpy.ops.mesh.primitive_uv_sphere_add(radius=.045,location=(side*(x0-.62),y,z+1.12)); b=bpy.context.object; b.data.materials.append(flat('bulb',(1,.8,.5),emit=60,ecol=(1,.66,.32))); b.visible_shadow=False; return a
+
+def free(side,y0,y1,need=.9):
+    """a stretch of wall on this side with no door steps"""
+    ys=[y0-i*.1 for i in range(int((y0-y1)/.1))]
+    ok=[y for y in ys if all(abs(y-d)>need for q,d in DOORS if q==side)]
+    return ok[0] if ok else y0

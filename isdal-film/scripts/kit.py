@@ -1,7 +1,7 @@
 # Shared kit for the Isdal Woman film: materials, mesh building, assets, light, fog, camera, render.
 import bpy, os, math, random, glob
 from mathutils import Vector, Matrix, Euler
-ROOT=os.environ.get("ISDAL_ROOT","/home/user/isdal"); A=f'{ROOT}/assets'
+ROOT=os.environ.get('ISDAL_ROOT','/home/user/isdal'); A=f'{ROOT}/assets'
 def sc(): return bpy.context.scene
 def link(o,col=None): (col or sc().collection).objects.link(o); return o
 def img(p,cs='sRGB'):
@@ -106,7 +106,7 @@ def asset(name,loc=(0,0,0),rot=0,scale=1.0,pick=None,ground=False,origin='base')
     if key not in _lib:
         p=f'{A}/models/{name}/{name}.blend'
         with bpy.data.libraries.load(p,link=False) as (a,b): b.objects=list(a.objects); b.collections=[]
-        obs=[o for o in b.objects if o and o.type=='MESH' and not o.name.lower().endswith(('lod1','lod2','lod3'))]
+        obs=[o for o in b.objects if o and o.type=='MESH' and not any(k in o.name for k in('LOD1','LOD2','LOD3')) and not any(m.type=='NODES' for m in o.modifiers)]
         if pick is not None: obs=[o for o in obs if pick in o.name] if isinstance(pick,str) else [sorted(obs,key=lambda o:o.name)[pick]]
         _lib[key]=obs
         # paths in the file are relative to the asset folder
@@ -199,6 +199,7 @@ def setup(w,h,spp,expo=0.0,look='AgX - Medium High Contrast',blur=.5,noise=.02,b
     c.max_bounces=bounces; c.diffuse_bounces=3; c.glossy_bounces=4; c.transmission_bounces=4; c.volume_bounces=0; c.transparent_max_bounces=12; c.sample_clamp_indirect=4; c.sample_clamp_direct=0; c.caustics_reflective=False; c.caustics_refractive=False; c.use_light_tree=True; c.blur_glossy=.5
     try: c.volume_biased=True; c.volume_step_rate=vol
     except Exception: pass
+    r.use_simplify=True; r.simplify_subdivision_render=2; c.texture_limit_render=os.environ.get('TEXLIM','2048'); c.texture_limit=os.environ.get('TEXLIM','2048')
     s.view_settings.view_transform='AgX'
     try: s.view_settings.look=look
     except TypeError as e: print(e)
