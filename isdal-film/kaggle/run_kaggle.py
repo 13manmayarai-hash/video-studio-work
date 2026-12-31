@@ -20,7 +20,7 @@ def work(g):
         env=dict(os.environ,CUDA_VISIBLE_DEVICES=str(g),PYTHONUNBUFFERED='1',**{k:str(v) for k,v in j.get('env',{}).items()}); env.pop('PYTHONPATH',None)
         fr=j['frames']; lst=','.join(str(f) for f in (range(fr[0],fr[1]+1) if j.get('range') else fr))
         w,h=j.get('size',[1920,1080]); log=open(f"{O}/{j['id']}.log",'w')
-        r=subprocess.run([PY,f"{R}/scripts/{j['script']}",'--',f'{fd}/f',str(w),str(h),str(j.get('spp',64)),lst],env=env,stdout=log,stderr=subprocess.STDOUT); log.close()
+        r=subprocess.run([PY,f"{R}/scripts/{j['script']}",'--',f'{fd}/f',str(w),str(h),str(j.get('spp',64)),lst],env=env,stdout=log,stderr=subprocess.STDOUT) if j.get('range') else subprocess.run(['timeout','420',PY,f"{R}/scripts/{j['script']}",'--',f'{fd}/f',str(w),str(h),str(j.get('spp',64)),lst],env=env,stdout=log,stderr=subprocess.STDOUT); log.close()
         fs=sorted(glob.glob(f'{fd}/f*.png')); dt=time.time()-t; times[j['id']]=[round(dt,1),len(fs)]
         print(f"JOB {j['id']} gpu{g} code {r.returncode} frames {len(fs)} {dt:.0f}s",flush=True)
         if r.returncode or not fs: print(open(f"{O}/{j['id']}.log").read()[-1500:],flush=True)

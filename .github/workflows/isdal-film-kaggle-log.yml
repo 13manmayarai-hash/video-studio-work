@@ -1,0 +1,17 @@
+name: Show the log of the running Isdal film render
+on:
+  push:
+    branches: [render/isdal-film]
+    paths: ['isdal-film/kaggle/look.txt']
+permissions: {contents: read}
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+    steps:
+      - run: pip install -q kaggle
+      - run: kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render"; kaggle quota || true; timeout 60 kaggle kernels logs "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -c 9000 || true
