@@ -1,5 +1,6 @@
 # Close work on objects: police desk, evidence table, wall map. SHOT: idcard (14), evidence (13), map (12), collar (10), later the act cards and details.
-import sys; sys.path.insert(0,'/home/user/isdal/scripts')
+import sys,os; sys.path.insert(0,'/home/user/isdal/scripts')
+os.environ.setdefault('BLUR','.10')
 from cast import *
 import numpy as np, mathutils
 ART=f'{ROOT}/art'
@@ -8,7 +9,7 @@ def sheet(path,w,h,loc,rz=0,curl=.0,corner=.0,seed=0,mat=None,n=48,thick=.0004,n
     m=mat or picture(name,path,.72,.12,spec=.25); mb=MB(); r=random.Random(seed); a,b,c=r.random()*6,r.random()*6,r.random()*6; nx=n; ny=max(4,int(n*h/w)); P={}
     for i in range(nx+1):
         for j in range(ny+1):
-            u,v=i/nx,j/ny; z=curl*((u-.5)**2*4+.4*(v-.5)**2*4)*w*.25+.0009*wave*(math.sin(u*5+a)+math.sin(v*6+b)+math.sin((u+v)*7+c)); q=max(0,(u+v-1.45)/.55); z+=corner*q*q*w; P[i,j]=((u-.5)*w,(v-.5)*h,z)
+            u,v=i/nx,j/ny; z=.30*curl*((u-.5)**2*4+.4*(v-.5)**2*4)*w*.25+.00010*wave*(math.sin(u*5+a)+math.sin(v*6+b)+math.sin((u+v)*7+c)); q=max(0,(u+v-1.45)/.55); z+=.35*corner*q*q*w; P[i,j]=((u-.5)*w,(v-.5)*h,z)
     for i in range(nx):
         for j in range(ny): mb.quad([P[i,j],P[i+1,j],P[i+1,j+1],P[i,j+1]],m,[(i/nx,j/ny),((i+1)/nx,j/ny),((i+1)/nx,(j+1)/ny),(i/nx,(j+1)/ny)])
     mb.keepn=1; o=mb.obj(name,smooth=True); s=o.modifiers.new('s','SOLIDIFY'); s.thickness=thick; s.offset=-1; zmin=min(p[2] for p in P.values()); o.location=(loc[0],loc[1],loc[2]-zmin+thick); o.rotation_euler=(math.radians(tilt[0]),math.radians(tilt[1]),math.radians(rz))

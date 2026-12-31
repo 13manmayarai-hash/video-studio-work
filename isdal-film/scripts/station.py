@@ -1,5 +1,6 @@
 # Bergen station left luggage, 1970. SHOT: row (11), more to come for acts 2, 4 and 5.
-import sys; sys.path.insert(0,'/home/user/isdal/scripts')
+import sys,os; sys.path.insert(0,'/home/user/isdal/scripts')
+os.environ.setdefault('BLUR','.10')
 from cast import *
 ART=f'{ROOT}/art'
 def plate_mat():

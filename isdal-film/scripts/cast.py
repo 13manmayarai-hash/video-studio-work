@@ -6,7 +6,7 @@ C=f'{ROOT}/chars'; _pl=None
 def head_mesh(o,name):
     """swap in the shaped head made once by faces.py (chars/heads.blend)"""
     p=f'{C}/heads.blend'
-    if not os.path.exists(p) or os.environ.get('RAWHEAD'): return
+    if not os.path.exists(p) or not os.environ.get('SHAPED'): return
     if f'head_{name}' not in bpy.data.meshes:
         with bpy.data.libraries.load(p,link=False) as (a,b): b.meshes=[n for n in a.meshes if n==f'head_{name}']
     me=bpy.data.meshes.get(f'head_{name}')
@@ -14,6 +14,15 @@ def head_mesh(o,name):
     m=[x for x in o.data.materials]; me=me.copy(); me.materials.clear(); [me.materials.append(x) for x in m[:1]]; o.data=me
     for q in o.modifiers:
         if q.type=='SUBSURF': q.levels=q.render_levels=1
+def calm(o,it=24):
+    """same head, same shape: only the small dents and streaks on the front of the face are eased out"""
+    import numpy as np
+    me=o.data.copy(); o.data=me; n=len(me.vertices); V=np.empty(n*3); me.vertices.foreach_get('co',V); V=V.reshape(-1,3); E=np.empty(len(me.edges)*2,int); me.edges.foreach_get('vertices',E); E=E.reshape(-1,2); M=np.array(o.matrix_basis); W=V@M[:3,:3].T+M[:3,3]; top=W[:,2].max(); hd=W[:,2]>top-.24; cy=(W[hd,1].min()+W[hd,1].max())/2; cx=np.median(W[hd,0]); sm=lambda a,b,x: np.clip((x-a)/(b-a),0,1)**2*(3-2*np.clip((x-a)/(b-a),0,1))
+    k=sm(0,.035,cy-W[:,1])*sm(.074,.056,np.abs(W[:,0]-cx))*sm(top-.255,top-.225,W[:,2]); deg=np.bincount(E.ravel(),minlength=n).clip(1)[:,None]
+    for i in range(it):
+        for lam in (.6,-.30):
+            A=np.zeros_like(V); np.add.at(A,E[:,0],V[E[:,1]]); np.add.at(A,E[:,1],V[E[:,0]]); V=V+lam*k[:,None]*(A/deg-V)
+    me.vertices.foreach_set('co',V.ravel()); me.update(); print('CALM',o.name,n,round(float(k.sum())))
 def actor(name,loc=(0,0,0),rz=0,tag=None):
     """rz: 0 faces -y. returns the armature (its children are the clothes)"""
     with bpy.data.libraries.load(f'{C}/{name}.blend',link=False) as (a,b): b.objects=[n for n in a.objects if n not in('Floor','Wall') and not n.startswith('Turntable')]; 
@@ -27,12 +36,12 @@ def actor(name,loc=(0,0,0),rz=0,tag=None):
     if arm.animation_data: arm.animation_data_clear()
     global _pl
     try: _pl.name
-    except Exception: _pl=flat('plaster',(.40,.378,.350),.58,noise=.12,nscale=70,bump=.35,spec=.4)
+    except Exception: _pl=flat('plaster',(.50,.475,.445),.58,noise=.12,nscale=70,bump=.35,spec=.4)
     for o in obs:
         if o.type=='MESH' and any(k in o.name for k in('Head and neck','Hand L','Hand R')) and not any('lov' in m.name.lower() for m in o.data.materials if m):
             for i in range(len(o.data.materials)): o.data.materials[i]=_pl
     for o in obs:
-        if o.type=='MESH' and 'Head and neck' in o.name: head_mesh(o,name)
+        if o.type=='MESH' and 'Head and neck' in o.name: head_mesh(o,name); calm(o)
     for p in arm.pose.bones: p.rotation_mode='XYZ'
     for o in obs:                                                  # stockings must stay inside the boots
         if o.type=='MESH' and 'socks' in o.name.lower():

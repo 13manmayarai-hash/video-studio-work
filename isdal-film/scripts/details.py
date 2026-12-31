@@ -1,5 +1,6 @@
 # Clothing and evidence close-ups. SHOT: row (25) glasses (34) finger (35) lining, neck, tongue (36) seam (37)
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+os.environ.setdefault('BLUR','.10')
 import desk; from desk import *
 ART=f'{ROOT}/art'
 def knit(col,scale=46,key='knit'):
@@ -140,7 +141,7 @@ if __name__=='__main__':
         for i in range(n):
             for j in range(n): f=lambda u,v:(c_[0]+(u-.5)*w_,c_[1]+(v-.5)*h_,zt+.0009); mb.quad([f(i/n,j/n),f((i+1)/n,j/n),f((i+1)/n,(j+1)/n),f(i/n,(j+1)/n)],pm,[(i/n,j/n),((i+1)/n,j/n),((i+1)/n,(j+1)/n),(i/n,(j+1)/n)])
         o=mb.obj('Powder print'); o.parent=e
-        go([(1,(-.070,-.285,.185),(.016,-.066,.034)),(84,(.050,-.262,.160),(.030,-.066,.036))],62,3.2,[(1,(.03,-.075,.035)),(84,(.036,-.075,.035))])
+        bpy.context.view_layer.update(); P0=sum((o.matrix_world@v.co for v in o.data.vertices),Vector())/len(o.data.vertices); nn=(o.matrix_world.to_3x3()@o.data.polygons[0].normal).normalized(); nn=nn if nn.y<0 else -nn; print('PRINT',P0[:],nn[:]); q=lambda x,y,z:(P0.x+x,P0.y+y,P0.z+z); go([(1,q(-.085,-.150,.085),q(.010,0,-.002)),(84,q(.000,-.150,.070),q(.004,0,-.001))],62,6.3,[(1,q(0,0,0)),(84,q(0,0,0))])
     elif SHOT=='finger':   # 35: the print card under the lamp; the name line is empty
         table('dark_wood',.9,(.40,.36,.34),.55); folder((-.03,.03,0),4,.36,.27); sheet(f'{ART}/fingerprint.jpg',.225,.150,(0,0,.0045),-3,.05,.10,3,name='Print card',wave=1.4); ip=flat('padtin',(.05,.055,.06),.4,.8,noise=.4); mb=MB(); mb.box((.150,-.035,0),(.250,.035,.010),ip,2); mb.obj('Pad tin',bevel=.003); mb=MB(); mb.box((.156,-.029,.0098),(.244,.029,.0106),flat('padink',(.006,.006,.010),.35,bump=.8,nscale=500)); mb.obj('Ink pad'); asset('magnifying_glass_01',(-.165,-.045,.004),38); pencil((.13,-.110,0),14); sheet(f'{ART}/note_h0.jpg',.0001,.0001,(5,5,0))
         lamplight((-.42,.26,.40),(0,0,0),EV('KEY',20.),48,(1,.72,.42)); area((.6,.1,.4),(0,0,0),2.0,.35,(.40,.62,1)); dustfog(.16)

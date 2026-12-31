@@ -94,6 +94,7 @@ def dry(e,tint,val=1.0):
                 L.new(t.outputs['Color'],bw.inputs['Color'])
     return e
 ROCKS=['namaqualand_boulder_02','namaqualand_boulder_04','namaqualand_boulder_05','namaqualand_boulder_06','boulder_01','rock_07','rock_09']
+if SHOT in('edge','fogpush'): ROCKS=[r for r in ROCKS if r!='namaqualand_boulder_05']
 def rock(x,y,size,name=None,rz=None,sink=.22,tilt=12):
     e=asset(name or random.choice(ROCKS),(0,0,0),0); s=size/max(e['dim']); e.scale=(s,s,s*random.uniform(.8,1.15)); q=.25+size*.3; n_=Vector((-(h(x+q,y)-h(x-q,y))/(2*q),-(h(x,y+q)-h(x,y-q))/(2*q),1)).normalized()      # the scan's cut base lies along the slope
     e.location=Vector((x,y,min(h(x,y),(h(x+q,y)+h(x-q,y)+h(x,y+q)+h(x,y-q))/4)))-n_*sink*size*.6; e.rotation_mode='QUATERNION'; e.rotation_quaternion=Vector((0,0,1)).rotation_difference(n_)@Euler((math.radians(random.uniform(-tilt,tilt)*.6),math.radians(random.uniform(-tilt,tilt)*.6),math.radians(rz if rz is not None else random.uniform(0,360)))).to_quaternion(); return wet(e)
@@ -116,7 +117,7 @@ def dress(n_rock=70,n_grass=900,n_fern=150,yr=(-6,26)):
             e=asset('fern_02',(x,y,h(x,y)-.03),random.random()*360,random.uniform(.5,1.0),pick=random.randrange(3)); dry(e,(.42,.24,.12),.85)
     for _ in range(EV('TREES',16)):
         y=random.uniform(5,yr[1]); x=float(tx(y))+random.choice([1,-1])*random.uniform(2.6,7)
-        if clear(x,y,.5): e=asset('tree_small_02',(x,y,h(x,y)-.1),random.random()*360,random.uniform(.55,1.1)); strip(e)
+        if clear(x,y,.5) and not(SHOT in('edge','fogpush') and y<9): e=asset('tree_small_02',(x,y,h(x,y)-.1),random.random()*360,random.uniform(.55,1.1)); strip(e)
 def strip(e):
     for o in list(e.children):
         if any(k in o.name.lower() for k in('leaves','leaf')): bpy.data.objects.remove(o,do_unlink=True); continue
@@ -223,7 +224,7 @@ def flag(loc,tgt,w=1.5,h_=1.6):
     m=bpy.data.materials.get('flag') or flat('flag',(.004,.004,.004),1,spec=0); q=MB(); q.quad([(-w/2,-h_/2,0),(w/2,-h_/2,0),(w/2,h_/2,0),(-w/2,h_/2,0)],m); o=q.obj('Flag'); o.location=loc; aim(o,tgt); o.visible_camera=False; o.visible_volume_scatter=False; o.visible_glossy=False; return o
 def melted_bottle(loc,rz):
     """a plastic bottle slumped by heat"""
-    import mathutils; prof=[(0,.0),(.0,.036),(.05,.04),(.12,.04),(.165,.034),(.185,.016),(.205,.0145),(.205,.0)]; mb=MB(); n=48; m=bpy.data.materials.new('melt'); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(.34,.36,.33,1); b.inputs['Roughness'].default_value=.32; b.inputs['Transmission Weight'].default_value=.35; b.inputs['Coat Weight'].default_value=.3
+    import mathutils; prof=[(0,.0),(.0,.036),(.05,.04),(.12,.04),(.165,.034),(.185,.016),(.205,.0145),(.205,.0)]; mb=MB(); n=48; m=bpy.data.materials.new('melt'); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(.34,.36,.33,1); b.inputs['Roughness'].default_value=.46; b.inputs['Subsurface Weight'].default_value=.5; b.inputs['Subsurface Radius'].default_value=(.012,.012,.010); b.inputs['Transmission Weight'].default_value=.12; b.inputs['Coat Weight'].default_value=.3
     N=m.node_tree.nodes; L=m.node_tree.links; ns=N.new('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value=14; ns.inputs['Detail'].default_value=8; tc=N.new('ShaderNodeTexCoord'); L.new(tc.outputs['Object'],ns.inputs['Vector']); cr=N.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position=.42; cr.color_ramp.elements[0].color=(.01,.009,.008,1); cr.color_ramp.elements[1].position=.62; cr.color_ramp.elements[1].color=(.36,.37,.33,1); L.new(ns.outputs[0],cr.inputs[0]); L.new(cr.outputs[0],b.inputs['Base Color'])
     pts=[]
     for i in range(41):
@@ -285,7 +286,7 @@ elif SHOT=='face':     # 7: the father's face, three-quarter; his arm comes out 
     HOT+=[(0,0,1.1),(.5,-1.2,.9)]; terrain(); rock(-1.9,1.2,2.6,'namaqualand_boulder_04',200); rock(.9,2.6,2.6,'namaqualand_boulder_05',70); dress(); mist(1.3,.2)
     a=stand('father',0,0,0); b=stand('daughter_older',-.52,.12,-8); 
     bone(a,'head',2,0,10,1); bone(a,'head',9,0,-2,43); bone(a,'uarm.R',10,-12,0,1); bone(a,'uarm.R',-32,-42,0,34); bone(a,'farm.R',-12,0,0,1); bone(a,'farm.R',-30,0,0,34); bone(a,'chest',4,0,0); bone(b,'head',6,0,-10)
-    rim((-1.9,-.25,2.05),(0,0,1.6),EV('K1',150.),1.0,objs=[a,b]); rim((1.5,1.6,2.3),(0,0,1.6),90,.8,objs=[a,b]); z_=h(0,0)+1.62; flag((.95,-.35,z_),(0,0,z_)); flag((.35,-1.35,z_-.1),(0,0,z_),1.2,1.5)
+    rim((-2.1,1.2,2.5),(0,0,1.6),240,1.0,objs=[a,b]); rim((1.9,-.9,2.0),(0,0,1.6),26,1.4,objs=[a,b])
     go([(1,P(.62,-1.02,1.50),P(-.05,0,1.60)),(43,P(.52,-.86,1.52),P(-.06,0,1.61))],62,1.8,[(1,P(.02,-.1,1.62))],43)
 elif SHOT=='shoulder': # 8: over his shoulder, fog thins over the burnt place between the boulders
     os.environ['BURNT']='1'; HOT+=[(BURN[0],BURN[1],1.25),(.75,1.2,.9),(1.1,2.6,.8)]; terrain(); rock(BURN[0]-1.75,BURN[1]+1.0,1.8,'namaqualand_boulder_04',20); rock(BURN[0]+1.6,BURN[1]+.7,2.2,'namaqualand_boulder_05',150,sink=.45); rock(BURN[0]+.1,BURN[1]+2.1,2.4,'namaqualand_boulder_06',90,sink=.5); rock(BURN[0]+1.3,BURN[1]-1.3,.9,'boulder_01'); dress(); burnt_props()
@@ -313,7 +314,7 @@ elif SHOT=='torch':    # 21: beside them at knee height, wet heather sliding pas
 elif SHOT=='detface':  # 22: the older detective, three-quarter, fog behind
     HOT+=[(0,0,1.1),(.5,-1.2,.9)]; terrain(); rock(-2.2,1.6,2.6,'namaqualand_boulder_06',20); rock(1.7,2.4,2.4,'namaqualand_boulder_04',150); dress(); mist(1.6,.2)
     a=stand('detective_older',0,0,14); b=stand('constable',.95,1.35,-30); breathe(a,77); bone(a,'head',7,4,-6,1); bone(a,'head',-2,2,8,77)
-    rim((1.75,-.85,1.95),(0,0,1.62),EV('K1',85.),.5,objs=[a,b]); rim((-1.5,1.7,2.3),(0,0,1.6),90,.8,objs=[a,b]); z_=h(0,0)+1.62; flag((-1.0,-.25,z_),(0,0,z_)); flag((-.55,-1.45,z_-.1),(0,0,z_),1.3,1.5); flag((0,-.45,z_-.75),(0,0,z_),1.4,1.2)
+    rim((-2.0,1.4,2.5),(0,0,1.6),230,1.0,objs=[a,b]); rim((1.55,-1.15,1.75),(0,0,1.60),EV('K1',62.),1.7,objs=[a,b])      # soft light all round the face, no hard half shadow
     go([(1,P(-.66,-1.12,1.56),P(.06,0,1.60)),(77,P(-.52,-.90,1.57),P(.05,0,1.61))],62,1.8,[(1,P(0,-.1,1.62))],77)
 elif SHOT=='label':    # 18, 19: ONE / THE ERASURE woven into a label on the scorched ground
     os.environ['BURNT']='1'; bx,by=BURN; HOT+=[(bx,by,1.2)]; terrain(xr=(-4,7),yr=(0,9),res=.02); rock(bx+1.0,by+1.1,1.6,'namaqualand_boulder_04',20); dress(n_rock=20,n_grass=260,n_fern=40,yr=(1,9)); burnt_props(60)
@@ -354,10 +355,10 @@ elif SHOT=='twig':     # 27: a bare twig heavy with fog water; the valley is onl
     HOT+=[(0,0,1.4)]; terrain(); rock(-1.6,3.0,2.2,'namaqualand_boulder_04',60); rock(2.2,3.8,2.6,'namaqualand_boulder_06',140); dress(); import desk_label as DL; z_=h(0,0)+.85; DL.twig((0,0,z_)); area((.5,.7,z_+.5),(0,0,z_),16,.5,(.94,.97,1)); area((-.5,-.2,z_+.3),(0,0,z_),1.6,.3,(1,.88,.74)); mist(2.0,.2)
     go([(1,(-.035,-.30,z_+.004),(-.018,0,z_-.012)),(60,(.020,-.28,z_-.004),(.012,0,z_-.014))],80,3.2,[(1,(-.03,-.002,z_)),(60,(.01,-.002,z_))],60,shake=.0012,back=1000)
 elif SHOT=='fogpush':  # 26: slow push up the empty trail between two boulders into rolling fog
-    HOT+=[(float(tx(y_)),y_,.7) for y_ in np.arange(-3,6,.8)]; terrain(); rock(tx(1.6)-1.85,1.6,1.9,'namaqualand_boulder_04',140); rock(tx(2.6)+1.75,2.6,1.9,'namaqualand_boulder_05',120); dress(); mist(2.6,.26,vy=.9); mist(5.0,.35,vy=.9)
+    HOT+=[(float(tx(y_)),y_,.7) for y_ in np.arange(-3,6,.8)]; terrain(); rock(tx(1.6)-1.85,1.6,1.9,'namaqualand_boulder_04',140); rock(tx(2.6)+1.75,2.6,1.7,'namaqualand_boulder_04',20,sink=.42); dress(); mist(2.6,.26,vy=.9); mist(5.0,.35,vy=.9)
     go([(1,P(tx(-2.2),-2.2,.62),P(tx(3.)+.1,3.,.95)),(80,P(tx(-1.3),-1.3,.55),P(tx(3.)+.1,3.,1.0))],30,2.8,[(1,P(tx(.6)-.9,.4,.6)),(80,P(tx(1.)-.9,.6,.6))],80,back=1000)
 elif SHOT=='edge':     # 39: ground level, fog rolls over a boulder's edge toward the lens
-    HOT+=[(float(tx(y_)),y_,.6) for y_ in np.arange(-3,3,.6)]; terrain(); rock(tx(.2)-.55,.15,1.5,'namaqualand_boulder_04',140); rock(tx(1.9)+1.6,2.0,2.0,'namaqualand_boulder_05',120); dress(); mist(-.55,.30,vy=1.1); mist(1.5,.35,vy=1.1); mist(2.2,.75,vy=1.1,lo=.30,hi=.62)
+    HOT+=[(float(tx(y_)),y_,.6) for y_ in np.arange(-3,3,.6)]; terrain(); rock(tx(.2)-.55,.15,1.5,'namaqualand_boulder_04',140); rock(tx(1.9)+1.6,2.0,1.8,'namaqualand_boulder_04',20,sink=.42); dress(); mist(-.55,.30,vy=1.1); mist(1.5,.35,vy=1.1); mist(2.2,.75,vy=1.1,lo=.30,hi=.62)
     go([(1,P(tx(-1.9)+.20,-1.9,.16),P(tx(.4)-.05,.3,.55)),(86,P(tx(-1.7)+.02,-1.65,.20),P(tx(.4)-.05,.3,.62))],32,2.6,[(1,P(tx(.2)-.4,-.35,.5)),(86,P(tx(.2)-.4,-.35,.5))],86,back=1000)
 elif SHOT=='crane':    # 38: high over the trail, dropping slowly between the slopes as fog rolls below
     HOT+=[(float(tx(y_)),y_,.8) for y_ in np.arange(-5,9,1.)]; os.environ.setdefault('FOGY','-1.0'); terrain(); rock(tx(.2)-1.7,.2,2.2,'namaqualand_boulder_05',10); rock(tx(1.7)+1.8,1.7,2.4,'namaqualand_boulder_04',160); rock(tx(3.6)-1.5,3.6,1.8,'namaqualand_boulder_06',60); dress(); mist(1.6,.35,vy=.9); mist(4.2,.4,vy=.9); os.environ.setdefault('EXPO','.75')
