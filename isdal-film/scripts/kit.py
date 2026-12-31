@@ -149,7 +149,12 @@ def fog(lo,hi,dens,col=(.8,.85,.9),aniso=.5,noise=None,name='Fog',animate=0):
     v=N.new('ShaderNodeVolumeScatter'); v.inputs['Color'].default_value=(*col,1); v.inputs['Density'].default_value=dens; v.inputs['Anisotropy'].default_value=aniso; L.new(v.outputs[0],N['Material Output'].inputs['Volume'])
     if noise:
         tc=N.new('ShaderNodeTexCoord'); mp=N.new('ShaderNodeMapping'); n=N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=noise[0]; n.inputs['Detail'].default_value=3; r=N.new('ShaderNodeMapRange'); r.inputs[1].default_value=noise[1]; r.inputs[2].default_value=noise[2]; r.inputs[4].default_value=dens
-        L.new(tc.outputs['Object'],mp.inputs[0]); L.new(mp.outputs[0],n.inputs['Vector']); L.new(n.outputs[0],r.inputs[0]); L.new(r.outputs[0],v.inputs['Density'])
+        L.new(tc.outputs['Object'],mp.inputs[0]); L.new(mp.outputs[0],n.inputs['Vector']); L.new(n.outputs[0],r.inputs[0])
+        # fade to nothing at the walls of the box so its edges never show
+        sp=N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Generated'],sp.inputs[0]); acc=r.outputs[0]
+        for ax in range(3):
+            pp=N.new('ShaderNodeMath'); pp.operation='PINGPONG'; pp.inputs[1].default_value=.5; L.new(sp.outputs[ax],pp.inputs[0]); ss=N.new('ShaderNodeMapRange'); ss.interpolation_type='SMOOTHSTEP'; ss.inputs[2].default_value=.30; L.new(pp.outputs[0],ss.inputs[0]); mu=N.new('ShaderNodeMath'); mu.operation='MULTIPLY'; L.new(acc,mu.inputs[0]); L.new(ss.outputs[0],mu.inputs[1]); acc=mu.outputs[0]
+        L.new(acc,v.inputs['Density'])
         if animate:
             mp.inputs['Location'].default_value=(0,0,0); mp.inputs['Location'].keyframe_insert('default_value',frame=1); mp.inputs['Location'].default_value=(animate,animate*.3,-animate*.2); mp.inputs['Location'].keyframe_insert('default_value',frame=101); linear(mt.node_tree)
     return o
@@ -195,7 +200,7 @@ def gpu():
             sc().cycles.device='GPU'; print('GPU devices',[d.name for d in ds],flush=True); return True
     print('CPU render'); return False
 def setup(w,h,spp,expo=0.0,look='AgX - Medium High Contrast',blur=.5,noise=.02,bounces=6,vol=1.0):
-    s=sc(); s.render.engine='CYCLES'; r=s.render; r.resolution_x=w; r.resolution_y=h; r.resolution_percentage=100; r.fps=24; c=s.cycles; c.samples=spp; c.use_adaptive_sampling=True; c.adaptive_threshold=noise; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='ACCURATE'
+    s=sc(); s.render.engine='CYCLES'; r=s.render; r.resolution_x=w; r.resolution_y=h; r.resolution_percentage=100; r.fps=24; c=s.cycles; c.samples=spp; c.use_adaptive_sampling=True; c.adaptive_threshold=noise; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='FAST'; c.denoising_use_gpu=True
     c.max_bounces=bounces; c.diffuse_bounces=3; c.glossy_bounces=4; c.transmission_bounces=4; c.volume_bounces=0; c.transparent_max_bounces=12; c.sample_clamp_indirect=4; c.sample_clamp_direct=0; c.caustics_reflective=False; c.caustics_refractive=False; c.use_light_tree=True; c.blur_glossy=.5
     try: c.volume_biased=True; c.volume_step_rate=vol
     except Exception: pass
@@ -203,7 +208,14 @@ def setup(w,h,spp,expo=0.0,look='AgX - Medium High Contrast',blur=.5,noise=.02,b
     s.view_settings.view_transform='AgX'
     try: s.view_settings.look=look
     except TypeError as e: print(e)
-    s.view_settings.exposure=expo; r.use_motion_blur=blur>0; r.motion_blur_shutter=blur; r.image_settings.file_format='PNG'; r.use_persistent_data=True; r.film_transparent=False; gpu()
+    s.view_settings.exposure=expo; r.use_motion_blur=blur>0; r.motion_blur_shutter=blur; r.image_settings.file_format='PNG'; r.use_persistent_data=True; r.film_transparent=False; gpu(); prof()
+def prof():
+    if os.environ.get('PROF'):
+        import time; st={'t':time.time(),'k':''}
+        def h_(stats,*a):
+            k=str(stats).split('|')[-1].strip()[:46]; k=''.join(ch for ch in k if not ch.isdigit())
+            if k!=st['k']: print(f"PROF {time.time()-st['t']:.2f} {st['k']}",flush=True); st['t']=time.time(); st['k']=k
+        bpy.app.handlers.render_stats.append(h_)
 def render(out,frames):
     s=sc()
     for f in frames:

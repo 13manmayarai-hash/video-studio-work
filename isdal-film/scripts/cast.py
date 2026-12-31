@@ -20,6 +20,13 @@ def actor(name,loc=(0,0,0),rz=0,tag=None):
         if o.type=='MESH' and any(k in o.name for k in('Head and neck','Hand L','Hand R')) and not any('lov' in m.name.lower() for m in o.data.materials if m):
             for i in range(len(o.data.materials)): o.data.materials[i]=_pl
     for p in arm.pose.bones: p.rotation_mode='XYZ'
+    for o in obs:                                                  # stockings must stay inside the boots
+        if o.type=='MESH' and 'socks' in o.name.lower():
+            top=max((v.co.z for q in obs if q.type=='MESH' and q.name.startswith('Shoe') for v in q.data.vertices),default=0)-.025
+            for sg in (1,-1):
+                vs=[v for v in o.data.vertices if v.co.x*sg>0 and v.co.z<top]
+                for v in vs:
+                    k=min(1,(top-v.co.z)/.03)*.30; nb=[w.co for w in vs if abs(w.co.z-v.co.z)<.012]; cx=sum(c.x for c in nb)/len(nb); cy=sum(c.y for c in nb)/len(nb); v.co.x+=(cx-v.co.x)*k; v.co.y+=(cy-v.co.y)*k
     return arm
 def bone(arm,b,x=0,y=0,z=0,frame=None):
     p=arm.pose.bones.get(b)

@@ -1,32 +1,5 @@
 [
  {
-  "id": "s15",
-  "script": "shot15.py",
-  "frames": [
-   30,
-   60
-  ],
-  "spp": 128,
-  "env": {
-   "CD": 4.35,
-   "LENS": 48,
-   "CZ": 0.72,
-   "TZ": 0.93,
-   "CX": -0.55,
-   "TX": 0.12,
-   "FOG": 0.03,
-   "EXPO": -0.25,
-   "BACK": 300,
-   "SKY": 0.07,
-   "RIM": 120,
-   "RC": 420,
-   "RW": 300,
-   "KEY": 45,
-   "CV": 2.0,
-   "YB": -24
-  }
- },
- {
   "id": "s02_push",
   "script": "valley8.py",
   "frames": [
@@ -35,6 +8,9 @@
   "spp": 96,
   "env": {
    "SHOT": "push"
+  },
+  "grade": {
+   "con": 1.12
   }
  },
  {
@@ -46,6 +22,9 @@
   "spp": 96,
   "env": {
    "SHOT": "boulder"
+  },
+  "grade": {
+   "con": 1.12
   }
  },
  {
@@ -57,17 +36,9 @@
   "spp": 96,
   "env": {
    "SHOT": "boots"
-  }
- },
- {
-  "id": "s05_turn",
-  "script": "valley8.py",
-  "frames": [
-   26
-  ],
-  "spp": 96,
-  "env": {
-   "SHOT": "turn"
+  },
+  "grade": {
+   "con": 1.12
   }
  },
  {
@@ -79,6 +50,9 @@
   "spp": 96,
   "env": {
    "SHOT": "stop"
+  },
+  "grade": {
+   "con": 1.12
   }
  },
  {
@@ -90,6 +64,9 @@
   "spp": 96,
   "env": {
    "SHOT": "face"
+  },
+  "grade": {
+   "con": 1.12
   }
  },
  {
@@ -101,6 +78,9 @@
   "spp": 96,
   "env": {
    "SHOT": "shoulder"
+  },
+  "grade": {
+   "con": 1.12
   }
  },
  {
@@ -112,31 +92,119 @@
   "spp": 96,
   "env": {
    "SHOT": "macro"
+  },
+  "grade": {
+   "con": 1.12
   }
  },
  {
-  "id": "time_v",
+  "id": "s16_title",
+  "script": "valley8.py",
+  "frames": [
+   45
+  ],
+  "spp": 96,
+  "env": {
+   "SHOT": "title"
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s17_titleW",
+  "script": "valley8.py",
+  "frames": [
+   36
+  ],
+  "spp": 96,
+  "env": {
+   "SHOT": "titleW"
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s10_collar",
+  "script": "desk.py",
+  "frames": [
+   45
+  ],
+  "spp": 160,
+  "env": {
+   "SHOT": "collar"
+  }
+ },
+ {
+  "id": "s12_map",
+  "script": "desk.py",
+  "frames": [
+   85
+  ],
+  "spp": 160,
+  "env": {
+   "SHOT": "map"
+  }
+ },
+ {
+  "id": "s13_evidence",
+  "script": "desk.py",
+  "frames": [
+   50
+  ],
+  "spp": 160,
+  "env": {
+   "SHOT": "evidence"
+  }
+ },
+ {
+  "id": "s14_idcard",
+  "script": "desk.py",
+  "frames": [
+   60
+  ],
+  "spp": 160,
+  "env": {
+   "SHOT": "idcard"
+  }
+ },
+ {
+  "id": "s11_row",
+  "script": "station.py",
+  "frames": [
+   60
+  ],
+  "spp": 128,
+  "env": {
+   "SHOT": "row"
+  }
+ },
+ {
+  "id": "prof_v",
   "script": "valley8.py",
   "frames": [
    1,
-   8
+   3
   ],
   "range": 1,
   "spp": 32,
   "env": {
-   "SHOT": "boots"
+   "SHOT": "boots",
+   "PROF": 1
   }
  },
  {
-  "id": "time_s",
+  "id": "prof_s",
   "script": "shot15.py",
   "frames": [
    1,
-   8
+   2
   ],
   "range": 1,
   "spp": 32,
   "env": {
+   "PROF": 1,
    "CD": 4.35,
    "LENS": 48,
    "CZ": 0.72,

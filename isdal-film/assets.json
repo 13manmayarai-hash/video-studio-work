@@ -1,9 +1,11 @@
 {
  "models": [
   "boulder_01",
+  "clipboard",
   "dry_branches_medium_01",
   "fern_02",
   "grass_medium_01",
+  "magnifying_glass_01",
   "metal_trash_can",
   "namaqualand_boulder_02",
   "namaqualand_boulder_04",
@@ -12,8 +14,11 @@
   "potted_plant_04",
   "rock_07",
   "rock_09",
+  "round_spectacles",
   "street_lamp_02",
+  "tea_set_01",
   "tree_small_02",
+  "vintage_suitcase",
   "wine_barrel_01",
   "wooden_bucket_02",
   "wooden_crate_01"
@@ -23,13 +28,20 @@
   "burned_ground_01",
   "castle_brick_07",
   "cobblestone_floor_08",
+  "concrete_wall_006",
+  "dark_wood",
   "denim_fabric",
+  "green_metal_rust",
   "mossy_cobblestone",
   "old_stone_wall",
+  "painted_plaster_wall",
+  "quatrefoil_jacquard_fabric",
   "rock_ground_02",
   "roof_slates_02",
+  "terrazzo_tiles",
   "white_planks_clean",
-  "wood_plank_wall"
+  "wood_plank_wall",
+  "wood_table_worn"
  ],
  "hdri": [
   "overcast_soil_puresky"
