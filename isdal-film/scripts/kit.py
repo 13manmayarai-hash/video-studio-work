@@ -200,8 +200,8 @@ def gpu():
             sc().cycles.device='GPU'; print('GPU devices',[d.name for d in ds],flush=True); return True
     print('CPU render'); return False
 def setup(w,h,spp,expo=0.0,look='AgX - Medium High Contrast',blur=.5,noise=.02,bounces=6,vol=1.0):
-    s=sc(); s.render.engine='CYCLES'; r=s.render; r.resolution_x=w; r.resolution_y=h; r.resolution_percentage=100; r.fps=24; c=s.cycles; c.samples=spp; c.use_adaptive_sampling=True; c.adaptive_threshold=noise; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='FAST'; c.denoising_use_gpu=True
-    c.max_bounces=bounces; c.diffuse_bounces=3; c.glossy_bounces=4; c.transmission_bounces=4; c.volume_bounces=0; c.transparent_max_bounces=12; c.sample_clamp_indirect=4; c.sample_clamp_direct=0; c.caustics_reflective=False; c.caustics_refractive=False; c.use_light_tree=True; c.blur_glossy=.5
+    s=sc(); s.render.engine='CYCLES'; r=s.render; r.resolution_x=w; r.resolution_y=h; r.resolution_percentage=100; r.fps=24; c=s.cycles; c.samples=spp; c.use_adaptive_sampling=True; c.adaptive_threshold=float(os.environ.get('NOISE',noise)); c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='FAST'; c.denoising_use_gpu=True
+    bounces=int(os.environ.get('BOUNCE',bounces)); blur=float(os.environ.get('BLUR',blur)); c.max_bounces=bounces; c.diffuse_bounces=3; c.glossy_bounces=4; c.transmission_bounces=4; c.volume_bounces=0; c.transparent_max_bounces=12; c.sample_clamp_indirect=4; c.sample_clamp_direct=0; c.caustics_reflective=False; c.caustics_refractive=False; c.use_light_tree=True; c.blur_glossy=.5
     try: c.volume_biased=True; c.volume_step_rate=vol
     except Exception: pass
     r.use_simplify=True; r.simplify_subdivision_render=2; c.texture_limit_render=os.environ.get('TEXLIM','2048'); c.texture_limit=os.environ.get('TEXLIM','2048')

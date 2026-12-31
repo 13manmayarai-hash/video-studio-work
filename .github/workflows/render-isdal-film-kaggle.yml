@@ -18,6 +18,8 @@ jobs:
       - uses: actions/checkout@v4
         with: {sparse-checkout: 'isdal-film/kaggle'}
       - run: pip install -q kaggle
+      - name: Show what is left of this week's free allowance
+        run: kaggle quota || true
       - name: Start the render as a private GPU notebook
         run: |
           mkdir k && cp isdal-film/kaggle/run_kaggle.py k/
@@ -36,6 +38,9 @@ jobs:
       - name: Fetch the pictures and logs
         if: always()
         run: mkdir -p out && kaggle kernels output "${KAGGLE_USERNAME}/isdal-film-render" -p out || true; ls -R out | head -80
+      - name: Allowance after this run
+        if: always()
+        run: mkdir -p out && (kaggle quota || true) | tee out/quota.log
       - name: Push them to the render-output-isdal-film branch
         if: always()
         run: |

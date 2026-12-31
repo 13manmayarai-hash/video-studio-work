@@ -74,7 +74,7 @@ def drape(loc,size=(.5,.42),mat=None,bumps=((0,0,.05),),rz=0,n=110,frames=46,see
     s=sc(); cur=s.frame_current; mb=MB(); w,h_=size; nx=n; ny=int(n*h_/w)
     for i in range(nx):
         for j in range(ny): u0,u1,v0,v1=i/nx,(i+1)/nx,j/ny,(j+1)/ny; f=lambda u,v:((u-.5)*w,(v-.5)*h_,.0+.012*math.sin(u*9+seed)*math.cos(v*7)); mb.quad([f(u0,v0),f(u1,v0),f(u1,v1),f(u0,v1)],mat,[(a+.031,b_+.043) for a,b_ in ((u0*w,v0*h_),(u1*w,v0*h_),(u1*w,v1*h_),(u0*w,v1*h_))])
-    o=mb.obj(name,smooth=True); import bmesh; bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-6); bm.to_mesh(o.data); bm.free(); o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons))
+    mb.keepn=1; o=mb.obj(name,smooth=True); import bmesh; bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-6); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free(); o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons))
     top=max(b[2] for b in bumps)+.05; o.location=(loc[0],loc[1],loc[2]+top); o.rotation_euler=(.12,.1,math.radians(rz)); cs=[]
     fl=MB(); fl.box((-1,-1,-.2),(1,1,0),mat); q=fl.obj('cfloor'); q.location=loc; cs.append(q)
     for bx,by,bh in bumps: bpy.ops.mesh.primitive_uv_sphere_add(radius=bh,location=(loc[0]+bx,loc[1]+by,loc[2]+bh*.2)); cs.append(bpy.context.object)
@@ -98,7 +98,7 @@ if __name__=='__main__':
         for i,(x,y,r) in enumerate([(.15,-.005,-24),(.205,-.035,-8),(.170,-.080,11),(.255,.005,30),(.235,-.100,-34)]): sheet(f'{ART}/note_{i}.jpg',.150,.075,(x,y,.0008+i*.0030),r,.012,.03*(i%2),i+3,name=f'Note{i}',wave=.6)
         book((f'{ART}/notebook_0.jpg',f'{ART}/notebook_1.jpg'),(-.060,-.085,0),13); asset('round_spectacles',(.06,-.185,.0),-150); pencil((-.20,-.165,0),-20)
         lamplight((-.55,.10,.52),(.02,-.03,0),EV('KEY',30.),50,(1,.72,.42)); area((.7,.35,.45),(0,0,0),3.0,.35,(.40,.62,1)); dustfog(.16)
-        go([(1,(.16,-.52,.40),(.030,.035,.05)),(92,(-.02,-.47,.36),(.025,.030,.05))],36,3.2,[(1,(.02,-.10,.01)),(92,(-.02,-.09,.01))])
+        go([(1,(.16,-.52,.40),(.030,.055,.085)),(92,(-.02,-.47,.36),(.025,.050,.082))],33,3.2,[(1,(.02,-.10,.01)),(92,(-.02,-.09,.01))])
     elif SHOT=='map':      # 12: nine cards fan out from Bergen on a dark printed map
         W,H=1.44,1.08; J=json_=__import__('json').load(open(f'{ART}/map_europe.json')); 
         def pos(lon,lat):
@@ -138,7 +138,7 @@ if __name__=='__main__':
             for sgn in (-1,1): p,nr=drop((i/16-.5)*lw,sgn*lh/2); tuft(p+Vector((0,0,.002)),nr,random.choice([1,2,3]))
         for j in range(7):
             for sgn in (-1,1): p,nr=drop(sgn*lw/2,(j/6-.5)*lh); tuft(p+Vector((0,0,.002)),nr,random.choice([1,2,2]))
-        mb=MB(); g=8                                                       # one corner of the label the scissors missed
+        mb=MB(); g=22; mb.keepn=1                                                       # one corner of the label the scissors missed
         for i in range(g):
             for j in range(g):
                 if (i+j)/g>.95+.12*math.sin(i*2.1): continue
