@@ -1,153 +1,63 @@
 [
  {
-  "id": "spd_a",
-  "script": "shot15.py",
-  "frames": [
-   58,
-   61
-  ],
-  "range": 1,
-  "spp": 24,
-  "env": {
-   "PROF": 1,
-   "CD": 4.35,
-   "LENS": 48,
-   "CZ": 0.72,
-   "TZ": 0.93,
-   "CX": -0.55,
-   "TX": 0.12,
-   "FOG": 0.03,
-   "EXPO": -0.25,
-   "BACK": 300,
-   "SKY": 0.07,
-   "RIM": 120,
-   "RC": 420,
-   "RW": 300,
-   "KEY": 45,
-   "CV": 2.0,
-   "YB": -24,
-   "NOISE": 0.05
-  }
- },
- {
-  "id": "spd_b",
-  "script": "shot15.py",
-  "frames": [
-   58,
-   61
-  ],
-  "range": 1,
-  "spp": 16,
-  "env": {
-   "PROF": 1,
-   "CD": 4.35,
-   "LENS": 48,
-   "CZ": 0.72,
-   "TZ": 0.93,
-   "CX": -0.55,
-   "TX": 0.12,
-   "FOG": 0.03,
-   "EXPO": -0.25,
-   "BACK": 300,
-   "SKY": 0.07,
-   "RIM": 120,
-   "RC": 420,
-   "RW": 300,
-   "KEY": 45,
-   "CV": 2.0,
-   "YB": -24,
-   "NOISE": 0.08
-  }
- },
- {
-  "id": "spd_c",
-  "script": "shot15.py",
-  "frames": [
-   58,
-   61
-  ],
-  "range": 1,
-  "spp": 16,
-  "env": {
-   "PROF": 1,
-   "CD": 4.35,
-   "LENS": 48,
-   "CZ": 0.72,
-   "TZ": 0.93,
-   "CX": -0.55,
-   "TX": 0.12,
-   "FOG": 0.03,
-   "EXPO": -0.25,
-   "BACK": 300,
-   "SKY": 0.07,
-   "RIM": 120,
-   "RC": 420,
-   "RW": 300,
-   "KEY": 45,
-   "CV": 2.0,
-   "YB": -24,
-   "NOISE": 0.08,
-   "BLUR": 0,
-   "BOUNCE": 4
-  }
- },
- {
-  "id": "spd_v",
-  "script": "valley8.py",
-  "frames": [
-   18,
-   21
-  ],
-  "range": 1,
-  "spp": 20,
-  "env": {
-   "PROF": 1,
-   "SHOT": "boots",
-   "NOISE": 0.06
-  },
-  "grade": {
-   "con": 1.12
-  }
- },
- {
-  "id": "spd_d",
-  "script": "desk.py",
-  "frames": [
-   58,
-   61
-  ],
-  "range": 1,
-  "spp": 48,
-  "env": {
-   "PROF": 1,
-   "SHOT": "idcard",
-   "NOISE": 0.04
-  }
- },
- {
   "id": "s02_push",
   "script": "valley8.py",
   "frames": [
    30
   ],
-  "spp": 96,
+  "spp": 32,
   "env": {
-   "SHOT": "push"
+   "SHOT": "push",
+   "PROF": 1,
+   "NOISE": 0.05
   },
   "grade": {
    "con": 1.12
   }
  },
  {
-  "id": "s03_boulder",
+  "id": "s04_boots",
   "script": "valley8.py",
   "frames": [
-   30
+   20
   ],
-  "spp": 96,
+  "spp": 32,
   "env": {
-   "SHOT": "boulder",
-   "EXPO": 0.8
+   "SHOT": "boots",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s05_turn",
+  "script": "valley8.py",
+  "frames": [
+   20
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "turn",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s06_stop",
+  "script": "valley8.py",
+  "frames": [
+   24
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "stop",
+   "PROF": 1,
+   "NOISE": 0.05
   },
   "grade": {
    "con": 1.12
@@ -157,41 +67,13 @@
   "id": "s07_face",
   "script": "valley8.py",
   "frames": [
-   36
+   24
   ],
-  "spp": 96,
+  "spp": 32,
   "env": {
-   "SHOT": "face"
-  },
-  "grade": {
-   "con": 1.12
-  }
- },
- {
-  "id": "s08_shoulder",
-  "script": "valley8.py",
-  "frames": [
-   38
-  ],
-  "spp": 96,
-  "env": {
-   "SHOT": "shoulder",
-   "DEN": 0.1,
-   "EXPO": 0.3
-  },
-  "grade": {
-   "con": 1.12
-  }
- },
- {
-  "id": "s09_macro",
-  "script": "valley8.py",
-  "frames": [
-   40
-  ],
-  "spp": 96,
-  "env": {
-   "SHOT": "macro"
+   "SHOT": "face",
+   "PROF": 1,
+   "NOISE": 0.05
   },
   "grade": {
    "con": 1.12
@@ -203,9 +85,11 @@
   "frames": [
    45
   ],
-  "spp": 96,
+  "spp": 32,
   "env": {
-   "SHOT": "title"
+   "SHOT": "title",
+   "PROF": 1,
+   "NOISE": 0.05
   },
   "grade": {
    "con": 1.12
@@ -215,36 +99,16 @@
   "id": "s17_titleW",
   "script": "valley8.py",
   "frames": [
-   36
+   40
   ],
-  "spp": 96,
+  "spp": 32,
   "env": {
-   "SHOT": "titleW"
+   "SHOT": "titleW",
+   "PROF": 1,
+   "NOISE": 0.05
   },
   "grade": {
    "con": 1.12
-  }
- },
- {
-  "id": "s10_collar",
-  "script": "desk.py",
-  "frames": [
-   45
-  ],
-  "spp": 160,
-  "env": {
-   "SHOT": "collar"
-  }
- },
- {
-  "id": "s13_evidence",
-  "script": "desk.py",
-  "frames": [
-   50
-  ],
-  "spp": 160,
-  "env": {
-   "SHOT": "evidence"
   }
  }
 ]

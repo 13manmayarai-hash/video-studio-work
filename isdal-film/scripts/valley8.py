@@ -126,8 +126,8 @@ def strip(e):
     return dry(e,(.5,.47,.44),.6)
 def atmosphere(den=.055,sky=.55,back=700,near=.8,sunE=2.0):
     world((.80,.90,1.0),sky,'overcast_soil_puresky',EV('SKYROT',90.))
-    y0=EV('FOGY',1.5)
-    fog((-25,-9,-3),(25,y0,48),den*.25,(.86,.92,1),.45,name='FogNear'); fog((-25,y0+.01,-3),(25,34,48),den,(.86,.92,1),.55,name='FogFar')
+    y0=EV('FOGY',1.5); fx=EV('FX',25.); fz=EV('FZ',48. if SHOT in('boulder','shoulder') else 16.)
+    fog((-fx,-9,-3),(fx,y0,fz),den*.25,(.86,.92,1),.45,name='FogNear'); fog((-fx,y0+.01,-3),(fx,34,fz),den,(.86,.92,1),.55,name='FogFar')
     s=bpy.data.lights.new('Sun','SUN'); s.energy=sunE; s.angle=math.radians(9); s.color=(1,.95,.88); o=link(bpy.data.objects.new('Sun',s)); o.location=(-6,24,16); aim(o,(0,2,0))
     area((EV('BX',-1.),27,9),(0,0,1),back,9,(.93,.97,1),name='FogGlow')
 BURN=(1.75,4.1)
@@ -166,7 +166,18 @@ def go(cam_keys,lens,fs,focus,nf,den=.055,sky=.55,back=700,sunE=2.0,expo=0.0,sha
         sys.exit()
     print('objects',len(sc().objects)); render(out,FR)
 P=lambda x,y,z: (float(x),float(y),h(x,y)+z)
-def mist(y,den=.25,scale=.55,lo=.48,hi=.75,vy=.5): return fog((-4,y,-1),(4,y+1.6,3),den,(.9,.94,1),.5,(scale,lo,hi),name='Wisp',animate=vy)
+def mist(y,den=.25,scale=.55,lo=.48,hi=.75,vy=.5):
+    if EV("NOMIST",0): return
+    """drifting wisps: soft sheets of haze facing the lens. Quick to render and they never show an edge"""
+    for k,(dy,a_) in enumerate(((0,.62),(.8,.8))):
+        m=bpy.data.materials.new('Wisp'); m.use_nodes=True; N=m.node_tree.nodes; L=m.node_tree.links; N.remove(N['Principled BSDF']); tc=N.new('ShaderNodeTexCoord'); mp=N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1,1,1.7); n=N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=scale*1.5; n.inputs['Detail'].default_value=5; n.inputs['Roughness'].default_value=.55; n.inputs['Distortion'].default_value=.6
+        L.new(tc.outputs['Object'],mp.inputs[0]); L.new(mp.outputs[0],n.inputs['Vector']); r=N.new('ShaderNodeMapRange'); r.interpolation_type='SMOOTHSTEP'; r.inputs[1].default_value=lo-.04; r.inputs[2].default_value=hi; r.inputs[4].default_value=min(.45,den*1.5*a_); L.new(n.outputs[0],r.inputs[0])
+        sp=N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Generated'],sp.inputs[0]); acc=r.outputs[0]
+        for ax in (0,2):
+            pp=N.new('ShaderNodeMath'); pp.operation='PINGPONG'; pp.inputs[1].default_value=.5; L.new(sp.outputs[ax],pp.inputs[0]); ss=N.new('ShaderNodeMapRange'); ss.interpolation_type='SMOOTHSTEP'; ss.inputs[2].default_value=.42; L.new(pp.outputs[0],ss.inputs[0]); mu=N.new('ShaderNodeMath'); mu.operation='MULTIPLY'; L.new(acc,mu.inputs[0]); L.new(ss.outputs[0],mu.inputs[1]); acc=mu.outputs[0]
+        t=N.new('ShaderNodeBsdfTransparent'); e=N.new('ShaderNodeEmission'); e.inputs[0].default_value=(.80,.86,.92,1); e.inputs[1].default_value=EV('WISPE',.34); x=N.new('ShaderNodeMixShader'); L.new(acc,x.inputs[0]); L.new(t.outputs[0],x.inputs[1]); L.new(e.outputs[0],x.inputs[2]); L.new(x.outputs[0],N['Material Output'].inputs['Surface'])
+        for f,v in ((1,0),(101,vy)): mp.inputs['Location'].default_value=(v+k*3,k*5,-v*.25); mp.inputs['Location'].keyframe_insert('default_value',frame=f)
+        linear(m.node_tree); q=MB(); g=float(hz(0,y+dy)); q.quad([(-5,y+dy,g-.6),(5,y+dy,g-.6),(5,y+dy,g+3.4),(-5,y+dy,g+3.4)],m); o=q.obj('Wisp'); o.visible_shadow=False; o.visible_diffuse=False; o.visible_glossy=False
 
 def heading(y,d=.6): return math.atan2(d,float(tx(y+d)-tx(y)))
 def family(yf,nf,girls=True,off=0.0,T=2.6,gy=(1.0,1.45),gx=(-.42,.34),hd=None,ph=0.0):
@@ -261,7 +272,7 @@ elif SHOT=='macro':    # 9: slide over scorched ground: melted bottle, charred c
     go([(1,(bx-.42,by-.62,h(bx,by)+.24),(bx-.1,by-.05,h(bx,by)+.03)),(77,(bx-.12,by-.60,h(bx,by)+.20),(bx+.14,by+.02,h(bx,by)+.03))],60,3.2,[(1,(bx-.05,by-.10,h(bx,by)+.05)),(77,(bx+.2,by+.06,h(bx,by)+.04))],77,den=.03,shake=.002)
 
 elif SHOT in('title','titleW'):   # 16, 17: ISDAL | WOMAN stand in the fog as mossy stone; she walks through the gap
-    HOT+=[(0,y_,1.35) for y_ in np.arange(-8,14,1.)]+[(x_,4.2,.8) for x_ in np.arange(-6.5,6.6,1.)]
+    HOT+=[(0,y_,1.35) for y_ in np.arange(-8,14,1.)]+[(x_,4.2,.8) for x_ in np.arange(-6.5,6.6,1.)]+[(x_,y_,1.1) for x_ in np.arange(-6.5,-.9,1.) for y_ in (.6,2.,3.2)]
     terrain(); dress(n_rock=60,n_grass=300); m=stone()
     for _ in range(46):
         x_=random.choice([1,-1])*random.uniform(1.1,6.5); y_=random.uniform(-4.5,3.2); (x_<-.9 and y_>-1.9) or rock(x_,min(y_,.6),random.uniform(.25,1.0)*(.55+abs(x_)*.12)*(1 if y_<-1.6 else .42),sink=.3)
@@ -272,7 +283,7 @@ elif SHOT in('title','titleW'):   # 16, 17: ISDAL | WOMAN stand in the fog as mo
     bpy.context.view_layer.update(); d1,d2=L1.dimensions.x,L2.dimensions.x; print('widths',d1,d2); L3.location=(-.78-d1+.02,4.2,1.535); mist(2.2,.22); mist(5.6,.3)
     for o in (L1,L2):                                                  # letters bed into the slope they stand on
         o.location.z=.10
-    os.environ.setdefault('DEN','.042'); clip=her_walks(EV('HY',1.9 if SHOT=='title' else 3.5),.45,30.)
+    os.environ.setdefault('DEN','.050'); clip=her_walks(EV('HY',1.9 if SHOT=='title' else 3.5),.45,30.)
     rim((3.8,7.5,4.2),(1.5,4.2,.8),500,2.0,objs=None); rim((-3.6,1.2,2.8),(0,3,1.2),120,1.2)
     L3.location.x=-.78-L1.dimensions.x+.04; print('w',L1.dimensions.x,L2.dimensions.x)
     if SHOT=='titleW': rim((-1.2,1.6,2.6),(1.6,4.0,.8),90,.9); rim((-2.6,6.2,2.4),(0,4.6,1.2),110,1.0)
