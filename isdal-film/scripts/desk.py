@@ -95,11 +95,11 @@ if __name__=='__main__':
         go([(1,(-.075,-.285,.185),(-.020,-.032,.0)),(87,(-.010,-.235,.150),(.018,-.036,.0))],50,3.6,[(1,(-.035,-.02,.008)),(34,(-.030,-.02,.008)),(66,(.028,-.045,.008)),(87,(.028,-.045,.008))])
     elif SHOT=='evidence': # 13: what the suitcases held: her wig on its stand, money, coded notebook
         import money
-        table('dark_wood',.9,(.40,.36,.34),.55); money.stand((-.115,.150,0)); p=wig((-.115,.150,.062),205); drape((.06,.27,0),(.62,.34),pbr('quatrefoil_jacquard_fabric',3.2,(.16,.05,.05),rough=.7,key='scarf'),((-.10,.03,.045),(.16,.0,.045)),12,70)
+        table('dark_wood',.9,(.40,.36,.34),.55); money.stand((-.115,.150,0)); p=wig((-.115,.150,.062),205);
         money.loose(0,(.130,-.120,.0006),17,3,dog=2); money.loose(4,(.225,-.075,.0008),-38,7,cup=.009); money.loose(1,(.235,.030,.0008),58,6,dog=3); money.bundle([2,2,0,2,2,1,2],(.150,-.038,.0075),-14,4)
         book((f'{ART}/notebook_0.jpg',f'{ART}/notebook_1.jpg'),(-.095,-.090,0),12); asset('round_spectacles',(-.005,-.190,.0),-155); pencil((-.235,-.150,0),-24)
         lamplight((-.55,.02,.50),(.04,.00,.02),EV('KEY',34.),56,(1,.72,.42)); area((.7,.35,.45),(0,0,0),3.4,.35,(.40,.62,1)); dustfog(.16)
-        c_=asset('vintage_suitcase',(.50,.80,0),-24,1.0); area((1.15,.35,.65),(.48,.75,.2),14,.3,(.55,.72,1))
+        c_=asset('vintage_suitcase',(.50,1.15,0),-22,.8); print('CASE',c_.location[:],[round(v,2) for v in c_.dimensions]); area((1.2,.40,.80),(.50,1.0,.2),40,.3,(.55,.72,1))
         go([(1,(.17,-.62,.36),(.035,.060,.112)),(92,(.02,-.57,.32),(.030,.055,.110))],29,3.2,[(1,(.08,-.06,.012)),(92,(.05,-.05,.012))])
     elif SHOT=='map':      # 12: nine cards fan out from Bergen on a dark printed map
         W,H=1.44,1.08; J=json_=__import__('json').load(open(f'{ART}/map_europe.json')); 

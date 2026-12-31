@@ -76,7 +76,7 @@ if __name__=='__main__':
         rr=random.Random(3); b0=Vector((berg.x,berg.y,berg.z))
         for k,(an,L_) in enumerate(((200,.17),(248,.13),(150,.15),(338,.20),(290,.15),(40,.13))):       # cut threads lying slack on the paper
             m=bpy.data.materials['thread']; P=[]; a_=math.radians(an); n=46
-            for q in range(n+1): t=q/n; w_=.012*math.sin(t*5+k)*t; P.append(b0+Vector((math.cos(a_)*L_*t-math.sin(a_)*w_,math.sin(a_)*L_*t+math.cos(a_)*w_,0))); P[-1].z=max(.0055+.0012*math.sin(t*9+k),b0.z*(1-t*2.6)+.0055)
+            for q in range(n+1): t=q/n; w_=.012*math.sin(t*5+k)*t; P.append(b0+Vector((math.cos(a_)*L_*t-math.sin(a_)*w_,math.sin(a_)*L_*t+math.cos(a_)*w_,0))); _r=sc().ray_cast(bpy.context.evaluated_depsgraph_get(),Vector((P[-1].x,P[-1].y,.004)),Vector((0,0,-1))); g_=_r[1].z if _r[0] else .0; P[-1].z=max(g_+.0008+.0006*abs(math.sin(t*9+k)),b0.z*(1-t*2.6)+.0010)
             for fr_ in range(6):
                 c=bpy.data.curves.new('Loose','CURVE'); c.dimensions='3D'; c.bevel_depth=.0006 if fr_==0 else .00016; sp=c.splines.new('POLY'); e_=P[-1]; pts=P if fr_==0 else [e_+Vector((math.cos(a_+u)*L2*j/5,math.sin(a_+u)*L2*j/5,.0012*j/5)) for u,L2 in [(rr.uniform(-.7,.7),rr.uniform(.004,.010))] for j in range(6)]; sp.points.add(len(pts)-1)
                 for a,q in zip(sp.points,pts): a.co=(*q,1)
