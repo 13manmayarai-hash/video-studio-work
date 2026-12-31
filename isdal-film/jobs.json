@@ -16,6 +16,22 @@
   }
  },
  {
+  "id": "s03_boulder",
+  "script": "valley8.py",
+  "frames": [
+   30
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "boulder",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
   "id": "s04_boots",
   "script": "valley8.py",
   "frames": [
@@ -80,6 +96,22 @@
   }
  },
  {
+  "id": "s08_shoulder",
+  "script": "valley8.py",
+  "frames": [
+   30
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "shoulder",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
   "id": "s16_title",
   "script": "valley8.py",
   "frames": [
@@ -104,6 +136,54 @@
   "spp": 32,
   "env": {
    "SHOT": "titleW",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s18_label",
+  "script": "valley8.py",
+  "frames": [
+   12
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "label",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s20_pboots",
+  "script": "valley8.py",
+  "frames": [
+   20
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "pboots",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s22_detface",
+  "script": "valley8.py",
+  "frames": [
+   30
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "detface",
    "PROF": 1,
    "NOISE": 0.05
   },
