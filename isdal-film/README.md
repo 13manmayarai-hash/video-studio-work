@@ -6,4 +6,6 @@ Poly Haven models and textures (CC0) are downloaded at render time by `scripts/f
 ## Credit needed wherever these files or the film are shared
 "Hand Topology Study" (https://sketchfab.com/3d-models/hand-topology-study-de4f151a05494152b4c213ccafc4f646) by Johnson Martin, licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Modified: resized, posed, mirrored and joined to the mannequins.
 
+Archive photos on the evidence board: Bergen Byarkiv, CC BY 4.0. Every credit line is in `credits/board_photos.md`.
+
 No credit needed: MakeHuman base body (CC0), Poly Haven models and textures (CC0). Walks come from the CMU Graphics Lab Motion Capture Database (free to use; the raw recordings may not be resold). More detail in `credits/`.

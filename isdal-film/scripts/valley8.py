@@ -3,6 +3,8 @@
 import sys; sys.path.insert(0,'/home/user/isdal/scripts')
 from cast import *
 import numpy as np
+import cast
+from mathutils import Matrix
 O=sys.argv[sys.argv.index('--')+1:]; out,W_,H_,SPP=O[0],int(O[1]),int(O[2]),int(O[3]); FR=[int(x) for x in O[4].split(',')]
 SHOT=os.environ.get('SHOT','push'); EV=lambda k,d: type(d)(os.environ.get(k,d))
 if SHOT in('title','titleW','ribbon','low','climb'):
@@ -12,7 +14,8 @@ if SHOT in('title','titleW','ribbon','low','climb'):
             for m in o.data.materials:
                 b=next(x for x in m.node_tree.nodes if x.type=='BSDF_PRINCIPLED'); i=b.inputs['Base Color']
                 for l in list(i.links): m.node_tree.links.remove(l)
-                i.default_value=(.018,.05,.15,1); b.inputs['Roughness'].default_value=.55
+                i.default_value=(.030,.062,.150,1); b.inputs['Roughness'].default_value=.36; b.inputs['Sheen Weight'].default_value=.5; b.inputs['Sheen Tint'].default_value=(.45,.6,1,1); b.inputs['Anisotropic'].default_value=.6
+                N_=m.node_tree.nodes; L_=m.node_tree.links; tc=N_.new('ShaderNodeTexCoord'); w1=N_.new('ShaderNodeTexWave'); w1.inputs['Scale'].default_value=420; w1.bands_direction='Z'; n1=N_.new('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value=55; n1.inputs['Detail'].default_value=5; L_.new(tc.outputs['Object'],w1.inputs['Vector']); L_.new(tc.outputs['Object'],n1.inputs['Vector']); mm=N_.new('ShaderNodeMath'); mm.operation='MULTIPLY_ADD'; mm.inputs[1].default_value=5.; L_.new(n1.outputs[0],mm.inputs[0]); L_.new(w1.outputs[1],mm.inputs[2]); bp=N_.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.5; bp.inputs['Distance'].default_value=.0012; L_.new(mm.outputs[0],bp.inputs['Height']); L_.new(bp.outputs[0],b.inputs['Normal'])
 else: bpy.ops.wm.read_factory_settings(use_empty=True)
 random.seed(11)
 rng=np.random.default_rng(7)
@@ -313,12 +316,66 @@ elif SHOT=='label':    # 18, 19: ONE / THE ERASURE woven into a label on the sco
 elif SHOT in('ribbon','low'):   # 30, 31: her from behind, dark hair tied with the blue ribbon; then from low at her side
     HOT+=[(0,y_,1.3) for y_ in np.arange(-8,14,1.)]; terrain(); rock(-2.4,2.6,2.2,'namaqualand_boulder_06',40); rock(2.6,3.6,2.4,'namaqualand_boulder_04',10); dress(); mist(3.2,.2)
     os.environ.setdefault('DEN','.050'); clip=her_walks(0.,.30,30.)
+    bow=next(o for o in HER[3] if 'bow' in o.name)
+    def at(f):
+        c=clip(f); sc().frame_set(int(c)); dg=bpy.context.evaluated_depsgraph_get(); ev=bow.evaluated_get(dg); return sum((ev.matrix_world@Vector(q) for q in ev.bound_box),Vector())/8
+    n=54 if SHOT=='ribbon' else 70; A,B=at(1),at(n); print('BOW',A[:],B[:]); V3=lambda v,x,y,z:(v.x+x,v.y+y,v.z+z)
+    os.environ.setdefault('BLUR','.08')
+    sc().frame_set(int(clip(1))); bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=32,ring_count=20); kn=bpy.context.object; kn.data.materials.append(bow.data.materials[0]); bpy.ops.object.shade_smooth()
+    for v in kn.data.vertices: a_=math.atan2(v.co.x,v.co.z); v.co*=1+.05*math.sin(a_*7+v.co.y*2)
+    bpy.context.view_layer.update(); kn.parent=HER[1]; kn.parent_type='BONE'; kn.parent_bone='head'; bpy.context.view_layer.update(); kn.matrix_world=Matrix.Translation(V3(A,0,-.012,0))@Matrix.Diagonal((.011,.012,.017,1))
     if SHOT=='ribbon':
-        rim((1.9,1.9,2.5),(0,.1,1.6),130,.9); rim((-1.5,-1.0,2.2),(0,.1,1.6),24,.8)
-        go_her([(1,(-.34,-.80,1.60),(-.02,.1,1.60)),(54,(-.27,-.50,1.60),(-.02,.36,1.60))],62,2.0,[(1,(0,.02,1.62)),(54,(0,.28,1.62))],54,clip)
+        rim(V3(A,1.7,1.9,.9),V3(A,0,.1,0),120,.9); rim(V3(A,-1.3,-1.2,.6),V3(A,0,.1,0),20,.8)
+        go_her([(1,V3(A,-.34,-.74,.07),V3(A,.05,.1,.0)),(n,V3(B,-.20,-.56,.05),V3(B,.035,.1,.0))],65,2.8,[(1,V3(A,0,-.01,0)),(n,V3(B,0,-.01,0))],n,clip,shake=.003)
     else:
-        rim((-1.9,1.5,2.4),(0,.1,1.5),130,.9); rim((1.8,-.9,1.4),(0,.1,1.5),22,.8)
-        go_her([(1,(.98,.02,.98),(-.02,.12,1.50)),(70,(.90,.42,1.0),(-.02,.42,1.50))],55,2.2,[(1,(.05,.1,1.5)),(70,(.05,.4,1.5))],70,clip)
+        rim(V3(A,-1.7,1.5,.9),V3(A,0,.1,0),130,.9); rim(V3(A,1.6,-.9,.1),V3(A,0,.1,0),26,.8)
+        go_her([(1,V3(A,.62,-.42,-.40),V3(A,.0,.12,.0)),(n,V3(B,.66,-.22,-.36),V3(B,.0,.12,.0))],50,2.8,[(1,V3(A,.02,.02,0)),(n,V3(B,.02,.02,0))],n,clip,shake=.003)
+elif SHOT=='edge':     # 39: ground level, fog rolls over a boulder's edge toward the lens
+    HOT+=[(float(tx(y_)),y_,.6) for y_ in np.arange(-3,3,.6)]; terrain(); rock(tx(.2)-.55,.15,1.5,'namaqualand_boulder_04',140); rock(tx(1.9)+1.5,2.0,2.1,'namaqualand_boulder_06',20); dress(); mist(-.55,.30,vy=1.1); mist(1.5,.35,vy=1.1)
+    go([(1,P(tx(-1.9)+.20,-1.9,.16),P(tx(.4)-.05,.3,.55)),(86,P(tx(-1.7)+.02,-1.65,.20),P(tx(.4)-.05,.3,.62))],32,2.6,[(1,P(tx(.2)-.4,-.35,.5)),(86,P(tx(.2)-.4,-.35,.5))],86,back=1000)
+elif SHOT=='crane':    # 38: high over the trail, dropping slowly between the slopes as fog rolls below
+    HOT+=[(float(tx(y_)),y_,.8) for y_ in np.arange(-5,9,1.)]; os.environ.setdefault('FOGY','-1.0'); terrain(); rock(tx(.2)-1.7,.2,2.2,'namaqualand_boulder_05',10); rock(tx(1.7)+1.8,1.7,2.4,'namaqualand_boulder_04',160); rock(tx(3.6)-1.5,3.6,1.8,'namaqualand_boulder_06',60); dress(); mist(1.6,.35,vy=.9); mist(4.2,.4,vy=.9); os.environ.setdefault('EXPO','.75')
+    go([(1,P(tx(-4.4)+.5,-4.6,3.5),P(tx(2.2),2.2,.3)),(67,P(tx(-4.0)+.3,-4.1,2.5),P(tx(2.4),2.4,.35))],30,4.0,[(1,P(tx(.6),.6,.3)),(67,P(tx(.6),.6,.3))],67,back=1100)
+elif SHOT in('crouch','tweez'):   # 24: officers bent over the roped-off place; 23: gloved hands lift a burnt scrap with tweezers
+    os.environ['BURNT']='1'; bx,by=BURN; HOT+=[(bx,by,1.5),(.75,1.2,.9),(1.1,2.6,.8),(bx,by-1.7,1.2)]; terrain(); rock(bx-2.2,by+1.4,1.9,'namaqualand_boulder_04',20); rock(bx+2.0,by+1.5,2.3,'namaqualand_boulder_05',150,sink=.45); dress(); burnt_props(50)
+    wd=pbr('wood_table_worn',2,(.45,.38,.30),key='stake'); rp=flat('Rope',(.42,.35,.24),.9,noise=.4,nscale=500,bump=.6); Q=[(bx-1.35,by-1.05),(bx+1.35,by-1.0),(bx+1.45,by+.95),(bx-1.3,by+1.0)]; tp=[]
+    for x_,y_ in Q: g=h(x_,y_); mb=MB(); mb.cyl((x_,y_,g-.1),(x_+.02,y_,g+.62),.017,wd,10); mb.obj('Stake'); tp.append(Vector((x_+.018,y_,g+.55)))
+    for k in range(4):
+        a_,b_=tp[k],tp[(k+1)%4]; c=bpy.data.curves.new('Rope','CURVE'); c.dimensions='3D'; c.bevel_depth=.0055; q=c.splines.new('POLY'); q.points.add(24)
+        for i in range(25): t=i/24; v=a_.lerp(b_,t); v.z-=.16*4*t*(1-t); q.points[i].co=(*v,1)
+        c.materials.append(rp); link(bpy.data.objects.new('Rope',c))
+    def crouch(name,x,y,rz,dz,back,hd,spread=.10,fwd=(.10,-.16)):
+        """hips sink, feet stay planted: legs solved to the feet, knees forward"""
+        a=stand(name,x,y,rz); bpy.context.view_layer.update(); M=a.matrix_world.copy(); R=M.to_3x3()
+        for k,sd in enumerate('LR'):
+            sg=1 if sd=='L' else -1; fb=a.data.bones[f'foot.{sd}']; p=M@fb.head_local+R@Vector((sg*spread*.5,-fwd[k],0)); p.z=h(p.x,p.y)+.09
+            t=link(bpy.data.objects.new(f'{a.name}f{sd}',None)); t.location=p; pl=link(bpy.data.objects.new(f'{a.name}k{sd}',None)); pl.location=M@Vector((sg*(.12+spread*2.2),-1.6,.75))
+            c=a.pose.bones[f'shin.{sd}'].constraints.new('IK'); c.target=t; c.chain_count=2; c.pole_target=pl; c.pole_angle=math.radians(-90)
+            r=link(bpy.data.objects.new(f'{a.name}r{sd}',None)); r.rotation_mode='QUATERNION'; r.rotation_quaternion=(M@fb.matrix_local).to_quaternion(); q=a.pose.bones[f'foot.{sd}'].constraints.new('COPY_ROTATION'); q.target=r
+        a.location.z-=dz; bone(a,'hips',back*.35,0,0); bone(a,'spine',back*.3,0,0); bone(a,'chest',back*.35,0,0); bone(a,'neck',hd*.4,0,0); bone(a,'head',hd*.6,0,0); bpy.context.view_layer.update(); return a
+    if SHOT=='tweez':
+        C0=Vector((bx-.02,by-.06,h(bx-.02,by-.06))); b=crouch('constable',bx+.02,by+.52,0,.56,40,-6,.16); tip=C0+Vector((.0,-.005,.135)); TR=cast.reach(b,'R',tuple(tip+Vector((-.050,.070,.078))),hand_rot=(EV('RX',-35.),EV('RY',0.),EV('RZ',20.))); cast.reach(b,'L',tuple(C0+Vector((.17,.09,.15))),hand_rot=(EV('LX',-60.),EV('LY',0.),EV('LZ',-40.))); bpy.context.view_layer.update()
+        dg=bpy.context.evaluated_depsgraph_get(); hp=[o for o in b.children if o.name.startswith('Hand R')][0].evaluated_get(dg); pts=[hp.matrix_world@v.co for v in hp.data.vertices]; low=sorted(pts,key=lambda q:(q-tip).length)[:40]; g_=sum(low,Vector())/len(low); print('HANDR',g_[:],tip[:],[round(min(q[i] for q in pts),3) for i in range(3)],[round(max(q[i] for q in pts),3) for i in range(3)])
+        stl=flat('TwSteel',(.50,.50,.49),.25,1,noise=.0); d=(g_-tip); L_=d.length+.05; d.normalize(); sd=d.cross(Vector((0,0,1))).normalized(); 
+        for s_ in (1,-1):                                          # tweezers: two steel legs that meet at the scrap
+            cu=bpy.data.curves.new('tw','CURVE'); cu.dimensions='3D'; cu.bevel_depth=.0011; cu.extrude=.0016; q=cu.splines.new('BEZIER'); q.bezier_points.add(3)
+            for bp,(t_,o_) in zip(q.bezier_points,((0,.0004),(.35,.0045),(.75,.0055),(1,.0008))): bp.co=tip+d*L_*t_+sd*o_*s_; bp.handle_left_type=bp.handle_right_type='AUTO'
+            cu.materials.append(stl); link(bpy.data.objects.new('Tweezers',cu))
+        o=charred_cloth(bx,by,.085,.070,.3,pbr('fabric_pattern_07',14,(.13,.11,.10),rough=1,bump=1.6,key='scrap')); me=o.data; top=max(v.co.y for v in me.vertices); yc=[v.co.y for v in me.vertices]; xm=sum(v.co.x for v in me.vertices)/len(me.vertices); zm=min(v.co.z for v in me.vertices)
+        for v in me.vertices: a_=(v.co.x-xm); b_=(top-v.co.y); v.co=Vector((a_*(1.5-.95*math.exp(-b_*22))+.004*math.sin(b_*60),(v.co.z-zm)*.35+.007*math.sin(a_*46)*min(1,b_*18)+.004*math.sin(b_*40),-b_))   # hangs from the tip in folds
+        o.location=tuple(tip+Vector((0,0,.004))); o.rotation_euler=(.06,.10,.5); o.name='Scrap'
+        env=MB(); pm=flat('Envelope',(.50,.42,.28),.85,noise=.25,nscale=40,bump=.3); E=C0+Vector((.10,.05,.085)); R_=Matrix.Rotation(.5,3,'Z')@Matrix.Rotation(-.9,3,'X'); f=lambda x,y,z: tuple(E+R_@Vector((x,y,z)))
+        for s_,z_ in ((-.0012,0),(.0065,1)): env.quad([f(-.075,-.05,0),f(.075,-.05,0),f(.075,.05-.012*z_,s_*(1+2.4*z_)),f(-.075,.05-.012*z_,s_*(1+2.4*z_))],pm)
+        o=env.obj('Envelope'); so=o.modifiers.new('s','SOLIDIFY'); so.thickness=.0005
+        rim((bx+.9,by+1.3,C0.z+.9),tuple(tip),75,.6); rim((bx-1.0,by-.5,C0.z+.7),tuple(tip),26,.5,(1,.90,.76)); mist(by+1.2,.2)
+        go([(1,tuple(tip+Vector((-.20,-.50,.12))),tuple(tip+Vector((.004,.02,.022)))),(77,tuple(tip+Vector((-.10,-.45,.09))),tuple(tip+Vector((.004,.02,.018))))],50,2.8,[(1,tuple(tip)),(77,tuple(tip))],77,shake=.003)
+    SG=EV('SG',1.)
+    if SHOT=='crouch':
+        fa=lambda x,y: math.degrees(math.atan2(bx-x,-(by-y)))
+        a=crouch('detective_younger',bx-.72,by+.42,fa(bx-.72,by+.42),.47,34*SG,-14*SG); cast.reach(a,'R',(bx-.22,by+.10,h(bx-.22,by+.1)+.16)); cast.reach(a,'L',(bx-.42,by-.02,h(bx-.4,by)+.46))
+        b=crouch('constable',bx+.62,by+.62,fa(bx+.62,by+.62),.10,46*SG,-18*SG,.12); cast.reach(b,'L',(bx+.55,by+.18,h(bx+.5,by+.2)+.62)); cast.reach(b,'R',(bx+.30,by+.30,h(bx+.3,by+.3)+.60))
+        rim((bx+.4,by+3.2,h(bx,by)+3.0),(bx,by,h(bx,by)+.6),360,1.2,objs=[a,b]); rim((bx-2.6,by-1.4,h(bx,by)+1.6),(bx,by,h(bx,by)+.6),50,1.0,objs=[a,b]); mist(by+1.6,.2)
+        go([(1,(bx-1.05,by-2.05,h(bx-1.05,by-2.05)+.42),(bx+.02,by+.25,h(bx,by)+.62)),(77,(bx-.70,by-1.95,h(bx-.7,by-1.95)+.38),(bx+.02,by+.25,h(bx,by)+.64))],38,2.4,[(1,(bx-.5,by+.2,h(bx,by)+.6)),(77,(bx-.5,by+.2,h(bx,by)+.6))],77)
 elif SHOT in('title','titleW'):   # 16, 17: ISDAL | WOMAN stand in the fog as mossy stone; she walks through the gap
     HOT+=[(0,y_,1.35) for y_ in np.arange(-8,14,1.)]+[(x_,4.2,.8) for x_ in np.arange(-6.5,6.6,1.)]+[(x_,y_,1.1) for x_ in np.arange(-6.5,-.9,1.) for y_ in (.6,2.,3.2)]
     terrain(); dress(n_rock=60,n_grass=300); m=stone()
@@ -333,7 +390,7 @@ elif SHOT in('title','titleW'):   # 16, 17: ISDAL | WOMAN stand in the fog as mo
     for o in (L1,L2):                                                  # letters bed into the slope they stand on
         o.location.z=.10
     os.environ.setdefault('FOGY','4.7'); os.environ.setdefault('DEN','.065'); clip=her_walks(EV('HY',1.9 if SHOT=='title' else 3.5),.45,30.)
-    rim((3.8,7.5,4.2),(1.5,4.2,.8),500,2.0,objs=None); rim((-3.6,1.2,2.8),(0,3,1.2),120,1.2); only([rim((-5.6,2.2,3.4),(-2.5,4.2,.8),130,.8,(1,.93,.82))],[L1,L3],'keyL'); only([rim((-1.6,1.8,3.2),(3.0,4.2,.8),130,.8,(1,.93,.82))],[L2],'keyR')
+    rim((3.8,7.5,4.2),(1.5,4.2,.8),500,2.0,objs=None); rim((-3.6,1.2,2.8),(0,3,1.2),120,1.2); only([rim((-5.6,2.2,3.4),(-2.5,4.2,.8),EV('KL',14.),.8,(1,.93,.82))],[L1,L3],'keyL'); only([rim((-1.6,1.8,3.2),(3.0,4.2,.8),130,.8,(1,.93,.82))],[L2],'keyR')
     L3.location.x=-.78-L1.dimensions.x+.04; L3.location.z=1.10; print('w',L1.dimensions.x,L2.dimensions.x)
     if SHOT=='titleW': rim((-1.2,1.6,2.6),(1.6,4.0,.8),90,.9); rim((-2.6,6.2,2.4),(0,4.6,1.2),110,1.0)
     if SHOT=='title': go_her([(1,(.15,-6.0,.80),(.15,4.2,1.25)),(94,(.15,-5.0,.76),(.15,4.2,1.20))],EV('LENS',25.),2.8,[(1,(0,2.6,1.1)),(94,(0,3.6,1.1))],94,clip)

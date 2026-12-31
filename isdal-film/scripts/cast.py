@@ -1,7 +1,19 @@
+import os
 # Bring any cast member into a set, pose or walk it.
 from kit import *
 import gait
 C=f'{ROOT}/chars'; _pl=None
+def head_mesh(o,name):
+    """swap in the shaped head made once by faces.py (chars/heads.blend)"""
+    p=f'{C}/heads.blend'
+    if not os.path.exists(p) or os.environ.get('RAWHEAD'): return
+    if f'head_{name}' not in bpy.data.meshes:
+        with bpy.data.libraries.load(p,link=False) as (a,b): b.meshes=[n for n in a.meshes if n==f'head_{name}']
+    me=bpy.data.meshes.get(f'head_{name}')
+    if not me: print('no shaped head for',name); return
+    m=[x for x in o.data.materials]; me=me.copy(); me.materials.clear(); [me.materials.append(x) for x in m[:1]]; o.data=me
+    for q in o.modifiers:
+        if q.type=='SUBSURF': q.levels=q.render_levels=1
 def actor(name,loc=(0,0,0),rz=0,tag=None):
     """rz: 0 faces -y. returns the armature (its children are the clothes)"""
     with bpy.data.libraries.load(f'{C}/{name}.blend',link=False) as (a,b): b.objects=[n for n in a.objects if n not in('Floor','Wall') and not n.startswith('Turntable')]; 
@@ -19,6 +31,8 @@ def actor(name,loc=(0,0,0),rz=0,tag=None):
     for o in obs:
         if o.type=='MESH' and any(k in o.name for k in('Head and neck','Hand L','Hand R')) and not any('lov' in m.name.lower() for m in o.data.materials if m):
             for i in range(len(o.data.materials)): o.data.materials[i]=_pl
+    for o in obs:
+        if o.type=='MESH' and 'Head and neck' in o.name: head_mesh(o,name)
     for p in arm.pose.bones: p.rotation_mode='XYZ'
     for o in obs:                                                  # stockings must stay inside the boots
         if o.type=='MESH' and 'socks' in o.name.lower():

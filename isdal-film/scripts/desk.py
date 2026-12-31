@@ -93,12 +93,14 @@ if __name__=='__main__':
         pencil((-.19,-.20,0),62); ashtray((.235,.12,0)); asset('magnifying_glass_01',(-.215,.06,.012),(90,0,28)); asset('clipboard',(.34,-.22,0),40)
         lamplight((-.42,.42,.50),(.0,-.04,0),EV('KEY',26.),44); area((.6,.55,.5),(0,0,0),1.6,.4,(.42,.62,1)); dustfog(.18)
         go([(1,(-.075,-.285,.185),(-.020,-.032,.0)),(87,(-.010,-.235,.150),(.018,-.036,.0))],50,3.6,[(1,(-.035,-.02,.008)),(34,(-.030,-.02,.008)),(66,(.028,-.045,.008)),(87,(.028,-.045,.008))])
-    elif SHOT=='evidence': # 13: what the suitcases held: wig, money, coded notebook
-        table('dark_wood',.9,(.40,.36,.34),.55); p=wig((-.10,.120,0),205); drape((.02,.24,0),(.70,.36),pbr('quatrefoil_jacquard_fabric',3.2,(.16,.05,.05),rough=.7,key='scarf'),((-.12,.03,.05),(.18,.0,.045)),12,70)
-        for i,(x,y,r) in enumerate([(.15,-.005,-24),(.205,-.035,-8),(.170,-.080,11),(.255,.005,30),(.235,-.100,-34)]): sheet(f'{ART}/note_{i}.jpg',.150,.075,(x,y,.0008+i*.0030),r,.012,.03*(i%2),i+3,name=f'Note{i}',wave=.6)
-        book((f'{ART}/notebook_0.jpg',f'{ART}/notebook_1.jpg'),(-.060,-.085,0),13); asset('round_spectacles',(.06,-.185,.0),-150); pencil((-.20,-.165,0),-20)
-        lamplight((-.55,.10,.52),(.02,-.03,0),EV('KEY',30.),50,(1,.72,.42)); area((.7,.35,.45),(0,0,0),3.0,.35,(.40,.62,1)); dustfog(.16)
-        go([(1,(.16,-.52,.40),(.030,.055,.085)),(92,(-.02,-.47,.36),(.025,.050,.082))],33,3.2,[(1,(.02,-.10,.01)),(92,(-.02,-.09,.01))])
+    elif SHOT=='evidence': # 13: what the suitcases held: her wig on its stand, money, coded notebook
+        import money
+        table('dark_wood',.9,(.40,.36,.34),.55); money.stand((-.115,.150,0)); p=wig((-.115,.150,.062),205); drape((.06,.27,0),(.62,.34),pbr('quatrefoil_jacquard_fabric',3.2,(.16,.05,.05),rough=.7,key='scarf'),((-.10,.03,.045),(.16,.0,.045)),12,70)
+        money.loose(0,(.130,-.120,.0006),17,3,dog=2); money.loose(4,(.225,-.075,.0008),-38,7,cup=.009); money.loose(1,(.235,.030,.0008),58,6,dog=3); money.bundle([2,2,0,2,2,1,2],(.150,-.038,.0075),-14,4)
+        book((f'{ART}/notebook_0.jpg',f'{ART}/notebook_1.jpg'),(-.095,-.090,0),12); asset('round_spectacles',(-.005,-.190,.0),-155); pencil((-.235,-.150,0),-24)
+        lamplight((-.55,.02,.50),(.04,.00,.02),EV('KEY',34.),56,(1,.72,.42)); area((.7,.35,.45),(0,0,0),3.4,.35,(.40,.62,1)); dustfog(.16)
+        c_=asset('vintage_suitcase',(.50,.80,0),-24,1.0); area((1.15,.35,.65),(.48,.75,.2),14,.3,(.55,.72,1))
+        go([(1,(.17,-.62,.36),(.035,.060,.112)),(92,(.02,-.57,.32),(.030,.055,.110))],29,3.2,[(1,(.08,-.06,.012)),(92,(.05,-.05,.012))])
     elif SHOT=='map':      # 12: nine cards fan out from Bergen on a dark printed map
         W,H=1.44,1.08; J=json_=__import__('json').load(open(f'{ART}/map_europe.json')); 
         def pos(lon,lat):

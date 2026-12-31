@@ -1,53 +1,5 @@
 [
  {
-  "id": "s02_push",
-  "script": "valley8.py",
-  "frames": [
-   30
-  ],
-  "spp": 32,
-  "env": {
-   "SHOT": "push",
-   "PROF": 1,
-   "NOISE": 0.05
-  },
-  "grade": {
-   "con": 1.12
-  }
- },
- {
-  "id": "s03_boulder",
-  "script": "valley8.py",
-  "frames": [
-   30
-  ],
-  "spp": 32,
-  "env": {
-   "SHOT": "boulder",
-   "PROF": 1,
-   "NOISE": 0.05
-  },
-  "grade": {
-   "con": 1.12
-  }
- },
- {
-  "id": "s04_boots",
-  "script": "valley8.py",
-  "frames": [
-   20
-  ],
-  "spp": 32,
-  "env": {
-   "SHOT": "boots",
-   "PROF": 1,
-   "NOISE": 0.05
-  },
-  "grade": {
-   "con": 1.12
-  }
- },
- {
   "id": "s05_turn",
   "script": "valley8.py",
   "frames": [
@@ -56,22 +8,6 @@
   "spp": 32,
   "env": {
    "SHOT": "turn",
-   "PROF": 1,
-   "NOISE": 0.05
-  },
-  "grade": {
-   "con": 1.12
-  }
- },
- {
-  "id": "s06_stop",
-  "script": "valley8.py",
-  "frames": [
-   24
-  ],
-  "spp": 32,
-  "env": {
-   "SHOT": "stop",
    "PROF": 1,
    "NOISE": 0.05
   },
@@ -176,6 +112,22 @@
   }
  },
  {
+  "id": "s21_torch",
+  "script": "valley8.py",
+  "frames": [
+   16
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "torch",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
   "id": "s22_detface",
   "script": "valley8.py",
   "frames": [
@@ -190,5 +142,333 @@
   "grade": {
    "con": 1.12
   }
+ },
+ {
+  "id": "s23_tweez",
+  "script": "valley8.py",
+  "frames": [
+   30
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "tweez",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s24_crouch",
+  "script": "valley8.py",
+  "frames": [
+   30
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "crouch",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s26_fogpush",
+  "script": "valley8.py",
+  "frames": [
+   20
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "fogpush",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s27_twig",
+  "script": "valley8.py",
+  "frames": [
+   20
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "twig",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s30_ribbon",
+  "script": "valley8.py",
+  "frames": [
+   26
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "ribbon",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s31_low",
+  "script": "valley8.py",
+  "frames": [
+   30
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "low",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s32_props",
+  "script": "valley8.py",
+  "frames": [
+   30
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "props",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s33_packet",
+  "script": "valley8.py",
+  "frames": [
+   30
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "packet",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s38_crane",
+  "script": "valley8.py",
+  "frames": [
+   30
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "crane",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s39_edge",
+  "script": "valley8.py",
+  "frames": [
+   40
+  ],
+  "spp": 32,
+  "env": {
+   "SHOT": "edge",
+   "PROF": 1,
+   "NOISE": 0.05
+  },
+  "grade": {
+   "con": 1.12
+  }
+ },
+ {
+  "id": "s12_board",
+  "script": "board.py",
+  "frames": [
+   46
+  ],
+  "spp": 64,
+  "env": {
+   "SHOT": "nine",
+   "PROF": 1,
+   "NOISE": 0.03
+  },
+  "grade": {}
+ },
+ {
+  "id": "s12_board_b",
+  "script": "board.py",
+  "frames": [
+   10
+  ],
+  "spp": 64,
+  "env": {
+   "SHOT": "nine",
+   "PROF": 1,
+   "NOISE": 0.03
+  },
+  "grade": {}
+ },
+ {
+  "id": "s13_evidence",
+  "script": "desk.py",
+  "frames": [
+   46
+  ],
+  "spp": 64,
+  "env": {
+   "SHOT": "evidence",
+   "PROF": 1,
+   "NOISE": 0.03
+  },
+  "grade": {}
+ },
+ {
+  "id": "s25_row",
+  "script": "details.py",
+  "frames": [
+   44
+  ],
+  "spp": 64,
+  "env": {
+   "SHOT": "row",
+   "PROF": 1,
+   "NOISE": 0.03
+  },
+  "grade": {}
+ },
+ {
+  "id": "s28_pinout",
+  "script": "board.py",
+  "frames": [
+   40
+  ],
+  "spp": 64,
+  "env": {
+   "SHOT": "pinout",
+   "PROF": 1,
+   "NOISE": 0.03
+  },
+  "grade": {}
+ },
+ {
+  "id": "s29_pinlow",
+  "script": "board.py",
+  "frames": [
+   20
+  ],
+  "spp": 64,
+  "env": {
+   "SHOT": "pinlow",
+   "PROF": 1,
+   "NOISE": 0.03
+  },
+  "grade": {}
+ },
+ {
+  "id": "s34_glasses",
+  "script": "details.py",
+  "frames": [
+   50
+  ],
+  "spp": 64,
+  "env": {
+   "SHOT": "glasses",
+   "PROF": 1,
+   "NOISE": 0.03
+  },
+  "grade": {}
+ },
+ {
+  "id": "s35_finger",
+  "script": "details.py",
+  "frames": [
+   50
+  ],
+  "spp": 64,
+  "env": {
+   "SHOT": "finger",
+   "PROF": 1,
+   "NOISE": 0.03
+  },
+  "grade": {}
+ },
+ {
+  "id": "s36a_lining",
+  "script": "details.py",
+  "frames": [
+   14
+  ],
+  "spp": 64,
+  "env": {
+   "SHOT": "lining",
+   "PROF": 1,
+   "NOISE": 0.03
+  },
+  "grade": {}
+ },
+ {
+  "id": "s36b_neck",
+  "script": "details.py",
+  "frames": [
+   14
+  ],
+  "spp": 64,
+  "env": {
+   "SHOT": "neck",
+   "PROF": 1,
+   "NOISE": 0.03
+  },
+  "grade": {}
+ },
+ {
+  "id": "s36c_shoe",
+  "script": "details.py",
+  "frames": [
+   14
+  ],
+  "spp": 64,
+  "env": {
+   "SHOT": "tongue",
+   "PROF": 1,
+   "NOISE": 0.03
+  },
+  "grade": {}
+ },
+ {
+  "id": "s37_seam",
+  "script": "details.py",
+  "frames": [
+   30
+  ],
+  "spp": 64,
+  "env": {
+   "SHOT": "seam",
+   "PROF": 1,
+   "NOISE": 0.03
+  },
+  "grade": {}
  }
 ]

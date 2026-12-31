@@ -25,6 +25,7 @@
   "wooden_crate_01"
  ],
  "tex": [
+  "brown_leather",
   "brown_mud_leaves_01",
   "burned_ground_01",
   "castle_brick_07",
@@ -32,6 +33,7 @@
   "concrete_wall_006",
   "dark_wood",
   "denim_fabric",
+  "fabric_pattern_07",
   "green_metal_rust",
   "mossy_cobblestone",
   "old_stone_wall",
