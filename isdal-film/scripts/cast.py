@@ -27,7 +27,7 @@ def actor(name,loc=(0,0,0),rz=0,tag=None):
     if arm.animation_data: arm.animation_data_clear()
     global _pl
     try: _pl.name
-    except Exception: _pl=flat('plaster',(.50,.475,.445),.58,noise=.12,nscale=70,bump=.35,spec=.4)
+    except Exception: _pl=flat('plaster',(.40,.378,.350),.58,noise=.12,nscale=70,bump=.35,spec=.4)
     for o in obs:
         if o.type=='MESH' and any(k in o.name for k in('Head and neck','Hand L','Hand R')) and not any('lov' in m.name.lower() for m in o.data.materials if m):
             for i in range(len(o.data.materials)): o.data.materials[i]=_pl

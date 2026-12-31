@@ -218,6 +218,9 @@ def rim(loc,tgt,e,size=1.6,col=(.92,.96,1.0),objs=None):
     l=area(loc,tgt,e,size,col,name='Rim'); l.visible_volume_scatter=False
     if objs: only([l],[c for a in objs for c in a.children],'rim')
     return l
+def flag(loc,tgt,w=1.5,h_=1.6):
+    """negative fill: a black card out of the lens's sight that keeps the fog light off one side of a face"""
+    m=bpy.data.materials.get('flag') or flat('flag',(.004,.004,.004),1,spec=0); q=MB(); q.quad([(-w/2,-h_/2,0),(w/2,-h_/2,0),(w/2,h_/2,0),(-w/2,h_/2,0)],m); o=q.obj('Flag'); o.location=loc; aim(o,tgt); o.visible_camera=False; o.visible_volume_scatter=False; o.visible_glossy=False; return o
 def melted_bottle(loc,rz):
     """a plastic bottle slumped by heat"""
     import mathutils; prof=[(0,.0),(.0,.036),(.05,.04),(.12,.04),(.165,.034),(.185,.016),(.205,.0145),(.205,.0)]; mb=MB(); n=48; m=bpy.data.materials.new('melt'); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(.34,.36,.33,1); b.inputs['Roughness'].default_value=.32; b.inputs['Transmission Weight'].default_value=.35; b.inputs['Coat Weight'].default_value=.3
@@ -276,7 +279,7 @@ elif SHOT=='face':     # 7: the father's face, three-quarter; his arm comes out 
     HOT+=[(0,0,1.1),(.5,-1.2,.9)]; terrain(); rock(-1.9,1.2,2.6,'namaqualand_boulder_04',200); rock(.9,2.6,2.6,'namaqualand_boulder_05',70); dress(); mist(1.3,.2)
     a=stand('father',0,0,0); b=stand('daughter_older',-.52,.12,-8); 
     bone(a,'head',2,0,10,1); bone(a,'head',9,0,-2,43); bone(a,'uarm.R',10,-12,0,1); bone(a,'uarm.R',-32,-42,0,34); bone(a,'farm.R',-12,0,0,1); bone(a,'farm.R',-30,0,0,34); bone(a,'chest',4,0,0); bone(b,'head',6,0,-10)
-    rim((-2.1,1.2,2.5),(0,0,1.6),240,1.0,objs=[a,b]); rim((1.9,-.9,2.0),(0,0,1.6),26,1.4,objs=[a,b])
+    rim((-2.0,.35,2.15),(0,0,1.6),EV('K1',210.),.55,objs=[a,b]); rim((1.5,1.6,2.3),(0,0,1.6),90,.8,objs=[a,b]); z_=h(0,0)+1.62; flag((.95,-.35,z_),(0,0,z_)); flag((.25,-1.35,z_-.1),(0,0,z_),1.6,1.5); flag((0,-.45,z_-.75),(0,0,z_),1.4,1.2)
     go([(1,P(.62,-1.02,1.50),P(-.05,0,1.60)),(43,P(.52,-.86,1.52),P(-.06,0,1.61))],62,1.8,[(1,P(.02,-.1,1.62))],43)
 elif SHOT=='shoulder': # 8: over his shoulder, fog thins over the burnt place between the boulders
     os.environ['BURNT']='1'; HOT+=[(BURN[0],BURN[1],1.25),(.75,1.2,.9),(1.1,2.6,.8)]; terrain(); rock(BURN[0]-1.75,BURN[1]+1.0,1.8,'namaqualand_boulder_04',20); rock(BURN[0]+1.6,BURN[1]+.7,2.2,'namaqualand_boulder_05',150,sink=.45); rock(BURN[0]+.1,BURN[1]+2.1,2.4,'namaqualand_boulder_06',90,sink=.5); rock(BURN[0]+1.3,BURN[1]-1.3,.9,'boulder_01'); dress(); burnt_props()
@@ -306,7 +309,7 @@ elif SHOT=='torch':    # 21: beside them at knee height, wet heather sliding pas
 elif SHOT=='detface':  # 22: the older detective, three-quarter, fog behind
     HOT+=[(0,0,1.1),(.5,-1.2,.9)]; terrain(); rock(-2.2,1.6,2.6,'namaqualand_boulder_06',20); rock(1.7,2.4,2.4,'namaqualand_boulder_04',150); dress(); mist(1.6,.2)
     a=stand('detective_older',0,0,14); b=stand('constable',.95,1.35,-30); breathe(a,77); bone(a,'head',7,4,-6,1); bone(a,'head',-2,2,8,77)
-    rim((2.2,1.3,2.5),(0,0,1.65),230,1.0,objs=[a,b]); rim((-1.8,-1.1,2.0),(0,0,1.6),26,1.4,objs=[a,b])
+    rim((1.75,-.85,1.95),(0,0,1.62),EV('K1',85.),.5,objs=[a,b]); rim((-1.5,1.7,2.3),(0,0,1.6),90,.8,objs=[a,b]); z_=h(0,0)+1.62; flag((-1.0,-.25,z_),(0,0,z_)); flag((-.55,-1.45,z_-.1),(0,0,z_),1.3,1.5); flag((0,-.45,z_-.75),(0,0,z_),1.4,1.2)
     go([(1,P(-.66,-1.12,1.56),P(.06,0,1.60)),(77,P(-.52,-.90,1.57),P(.05,0,1.61))],62,1.8,[(1,P(0,-.1,1.62))],77)
 elif SHOT=='label':    # 18, 19: ONE / THE ERASURE woven into a label on the scorched ground
     os.environ['BURNT']='1'; bx,by=BURN; HOT+=[(bx,by,1.2)]; terrain(xr=(-4,7),yr=(0,9),res=.02); rock(bx+1.0,by+1.1,1.6,'namaqualand_boulder_04',20); dress(n_rock=20,n_grass=260,n_fern=40,yr=(1,9)); burnt_props(60)
