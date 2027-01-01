@@ -89,7 +89,7 @@ if S==52:
         for q,loc,sc_ in ((G0-2+d_,(x,y,z),1.),(G0+8+d_,(x-.34-.10*k,y+.20-.02*k,z+.03),1.5),(G1+4+d_,(LX,LY-k*.292,z+.01),K_)): o.location=loc; o.scale=(sc_,)*3; o.keyframe_insert('location',frame=q); o.keyframe_insert('scale',frame=q)
     for k,(i,p) in enumerate(((2,ST),(3,BE),(4,None),(5,ST),(6,BE))): card(i,LX,LY-(k+2)*.292,SZ[f'n{i}'][0]*.00094,(-.8,.6,-.4,.9,-.6)[k],146+k*10,U)
     mx=(OS.x+BE.x)/2
-    STOPS=[(1,(mx+.020,OS.y+.030,0),(.07,-.58,.66)),(26,(mx-.025,OS.y+.018,0),(.03,-.57,.65)),(88,(mx-.050,OS.y+.018,0),(-.03,-.55,.64)),(118,(cx,cy-.05,0),(.0,-1.30,3.62)),(216,(cx,cy-.05,0),(.04,-1.20,3.50))]
+    STOPS=[(1,(mx+.020,OS.y+.030,0),(.07,-.58,.66)),(26,(mx-.025,OS.y+.018,0),(.03,-.57,.65)),(88,(mx-.050,OS.y+.018,0),(-.03,-.55,.64)),(118,(cx,cy-.05,0),(.0,-1.30,3.62)),(219,(cx,cy-.05,0),(.04,-1.20,3.50))]
     area((-1.15+mx,.95+OS.y,1.05),(mx,OS.y,0),EV('KEY',44.),.35,(1,.88,.72)); area((-3.6,3.0,3.4),(-.3,0,0),EV('KEY2',420.),1.0,(1,.88,.72)); area((3.2,-1.2,3.4),(0,0,0),EV('FILL',70.),2.5,(.55,.72,1)); None
     C_=flight(STOPS,216); shoot(C_,36,5.6,[(f,t) for f,_,t in C_],shake=.0006)
 elif S==72:    # "the notebook turned out to be a precise travel log tracking her movements across Europe" (3:04.0 to 3:08.6, 110 frames): one line, five towns, one after the other
@@ -127,4 +127,4 @@ elif S==141:   # "a trail that crossed half a continent": every leg lights at on
     for p in R_: stop(p,None,.0030)
     for k,(a,b) in enumerate(zip(R_,R_[1:]+R_[:1])): leg(a,b,1+k*2,20+k*3,bend=.09 if k%2 else -.07,lift=.010,r=.0011)
     for n,i,w,dx,dy in (('GENEVA',0,.085,.013,-.006),('PARIS',1,.066,-.080,-.004),('LONDON',2,.088,-.101,.004),('BERGEN',4,.088,-.101,.004),('TRONDHEIM',5,.118,.013,.004),('OSLO',6,.060,.013,.002)): label(n,R_[i],None,w,dx,dy)
-    look([(1,(-.075,-.040,0),(-.10,-.56,.68)),(70,(-.070,-.035,0),(.03,-.62,.88))],70,c=(-.05,0))
+    look([(1,(-.075,-.040,0),(-.10,-.56,.68)),(76,(-.070,-.035,0),(.03,-.62,.88))],76,c=(-.05,0))

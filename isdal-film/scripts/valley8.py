@@ -121,6 +121,23 @@ def ponytail(A,n=5200,K=26,L=EV('TAIL',.205)):
     o=hair.curves(P,Rr,w.data.materials[0],'Ponytail'); bpy.context.view_layer.update(); o.parent=HER[1]; o.parent_type='BONE'; o.parent_bone='head'; bpy.context.view_layer.update(); o.matrix_world=Matrix(); print('TAIL',n)
     for e_ in HER[3]:
         if 'ends' in e_.name: bpy.context.view_layer.update(); e_.matrix_world=Matrix.Translation((A[0],A[1]-EV('ENDY',.026),A[2]))@Matrix.Diagonal((EV('ENDX',.62),1,EV('ENDZ',.62),1))@Matrix.Translation(-V_(A))@e_.matrix_world          # the ribbon's ends lie over the tail
+def tie_hair(clip,n):
+    """the blue ribbon round her gathered hair: bow cloth, knot and a hanging tail (30, 31, 143)"""
+    bow=next(o for o in HER[3] if 'bow' in o.name)
+    def at(f):
+        c=clip(f); sc().frame_set(int(c)); dg=bpy.context.evaluated_depsgraph_get(); ev=bow.evaluated_get(dg); return sum((ev.matrix_world@Vector(q) for q in ev.bound_box),Vector())/8
+    A,B=at(1),at(n); print('BOW',A[:],B[:]); V3=lambda v,x,y,z:(v.x+x,v.y+y,v.z+z)
+    os.environ.setdefault('BLUR','.08')
+    bm_=bow.data.materials[0]; N=bm_.node_tree.nodes; L=bm_.node_tree.links; P_=next(q for q in N if q.type=='BSDF_PRINCIPLED'); print('BOWMAT',bm_.name,len(bow.data.vertices),[(q.type,getattr(q,'thickness',None)) for q in bow.modifiers],bow.dimensions[:])   # grosgrain: fine cross ribs, faded blue, soft sheen
+    for q in list(P_.inputs['Base Color'].links)+list(P_.inputs['Normal'].links): L.remove(q)
+    tc_=N.new('ShaderNodeTexCoord'); wv=N.new('ShaderNodeTexWave'); wv.bands_direction='X'; wv.inputs['Scale'].default_value=EV('RIB',260.); wv.inputs['Distortion'].default_value=.6; L.new(tc_.outputs['Object'],wv.inputs['Vector']); nz=N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=45; L.new(tc_.outputs['Object'],nz.inputs['Vector']); cr=N.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position=.3; cr.color_ramp.elements[0].color=(.010,.028,.085,1); cr.color_ramp.elements[1].position=.75; cr.color_ramp.elements[1].color=(.030,.075,.19,1); L.new(nz.outputs[0],cr.inputs[0]); L.new(cr.outputs[0],P_.inputs['Base Color']); bp_=N.new('ShaderNodeBump'); bp_.inputs['Strength'].default_value=.55; bp_.inputs['Distance'].default_value=.0006; L.new(wv.outputs[1],bp_.inputs['Height']); L.new(bp_.outputs[0],P_.inputs['Normal']); P_.inputs['Roughness'].default_value=.38; P_.inputs['Sheen Weight'].default_value=.25
+    for q in bow.modifiers:
+        if q.type=='SOLIDIFY': q.thickness=min(q.thickness,.0008)
+    sc().frame_set(int(clip(1))); ponytail(A)
+    sc().frame_set(int(clip(1))); bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=32,ring_count=20); kn=bpy.context.object; kn.data.materials.append(bow.data.materials[0]); bpy.ops.object.shade_smooth()
+    for v in kn.data.vertices: a_=math.atan2(v.co.x,v.co.z); v.co*=1+.05*math.sin(a_*7+v.co.y*2)
+    bpy.context.view_layer.update(); kn.parent=HER[1]; kn.parent_type='BONE'; kn.parent_bone='head'; bpy.context.view_layer.update(); kn.matrix_world=Matrix.Translation(V3(A,0,-.012,0))@Matrix.Diagonal((.011,.012,.017,1))
+    return A,B
 if SHOT in('edge','fogpush'): ROCKS=[r for r in ROCKS if r!='namaqualand_boulder_05']
 def rock(x,y,size,name=None,rz=None,sink=.22,tilt=12):
     e=asset(name or random.choice(ROCKS),(0,0,0),0); s=size/max(e['dim']); e.scale=(s,s,s*random.uniform(.8,1.15)); q=.25+size*.3; n_=Vector((-(h(x+q,y)-h(x-q,y))/(2*q),-(h(x,y+q)-h(x,y-q))/(2*q),1)).normalized()      # the scan's cut base lies along the slope
@@ -334,7 +351,7 @@ elif SHOT in('darkboots','herboots'):   # 110: her smooth boots on wet rock in t
 elif SHOT in('herfront','herhand','herup'):   # 116: she comes out of the fog, face blank; 117: her gloved hand; 143: up the trail from behind
     HOT+=[(0,y_,1.2) for y_ in np.arange(-8,14,1.)]; terrain(); rock(-2.2,2.6,2.2,'namaqualand_boulder_06',40); rock(2.3,3.6,2.4,'namaqualand_boulder_04',10); dress()
     if SHOT=='herup':
-        mist(4.4,.22); clip=her_walks(1.2,.40,30.); rim((2.4,4.2,3.2),(0,1.2,1.2),300,1.2); rim((-2.2,.2,1.8),(0,1.2,1.1),40,1.0); go_her([(1,(-.42,-1.9,h(-.42,-1.9)+1.02),(.02,1.6,h(0,1.6)+1.10)),(53,(-.34,-1.3,h(-.34,-1.3)+1.02),(.02,2.0,h(0,2.0)+1.10))],38,2.2,[(1,(0,1.2,h(0,1.2)+1.1)),(53,(0,1.6,h(0,1.6)+1.1))],53,clip,den=.075)
+        mist(4.4,.22); clip=her_walks(1.2,.40,30.); tie_hair(clip,52); rim((2.4,4.2,3.2),(0,1.2,1.2),300,1.2); rim((-2.2,.2,1.8),(0,1.2,1.1),40,1.0); go_her([(1,(-.42,-1.9,h(-.42,-1.9)+1.02),(.02,1.6,h(0,1.6)+1.10)),(53,(-.34,-1.3,h(-.34,-1.3)+1.02),(.02,2.0,h(0,2.0)+1.10))],38,2.2,[(1,(0,1.2,h(0,1.2)+1.1)),(53,(0,1.6,h(0,1.6)+1.1))],53,clip,den=.075)
     else:
         os.environ.setdefault('FOGY','.9'); r=HER[0]; spd,c0=(.30 if SHOT=='herfront' else .05),34.; r.rotation_euler=(0,0,math.radians(-20)); r.location=(0,0,0); bpy.context.view_layer.update(); sc().frame_set(int(c0)); bpy.context.view_layer.update(); q=HER[1].matrix_world@HER[1].pose.bones['hips'].head; r.location=(-q.x,-q.y,h(0,0)+.03); clip=lambda f:c0+(f-1)*spd; bpy.context.view_layer.update(); hb_=lambda b:HER[1].matrix_world@HER[1].pose.bones[b].head
         rim((2.0,1.8,2.8),(0,0,1.3),EV('RK',150.),1.0); rim((-1.9,-1.1,2.0),(0,0,1.35),EV('K1',34.),.8)
@@ -412,11 +429,11 @@ elif SHOT=='pboots':   # 20: two officers' boots come up the trail between bould
     go([(1,P(tx(-1)+.30,-1.05,.13),P(tx(.9)-.1,.9,.30)),(44,P(tx(-1)+.20,-.95,.12),P(tx(.9)-.1,.7,.28))],40,2.2,[(1,P(tx(.7)-.2,.75,.25)),(44,P(tx(.2)-.2,.30,.25))],44)
 elif SHOT=='torch':    # 21: beside them at knee height, wet heather sliding past the lens
     HOT+=[(float(tx(y_)),y_,.75) for y_ in np.arange(-3,3,.6)]; os.environ.setdefault('FOGY','-8.9'); os.environ.setdefault('DEN','.045'); terrain(); rock(1.9,1.3,1.8,'namaqualand_boulder_05',120); dress()
-    a=actor('detective_older'); gait.setup_walk(a,(float(tx(-.9)),-1.0),math.pi/2,h,1,56,T=2.8,step=.44,phase0=.1); b=actor('constable'); gait.setup_walk(b,(float(tx(.3))+.45,.25),math.pi/2,h,1,56,T=2.6,step=.42,phase0=.25)
+    a=actor('detective_older'); gait.setup_walk(a,(float(tx(-.9)),-1.0),math.pi/2,h,1,56,T=4.35,step=.44,phase0=.1); b=actor('constable'); gait.setup_walk(b,(float(tx(.3))+.45,.25),math.pi/2,h,1,56,T=4.1,step=.42,phase0=.25)
     import legs; [legs.coatwalk(q_,56) for q_ in (a,b)]; a['held']=1
     bpy.context.view_layer.update()
     rim((1.6,2.4,2.4),(0,0,.7),520,objs=[a,b]); rim((-2.6,-.2,1.9),(0,0,.5),110,objs=[a,b])
-    go([(1,P(tx(-1)-1.55,-1.20,.50),P(tx(-.6)+.1,-.75,.62)),(56,P(tx(-.4)-1.50,-.45,.48),P(tx(0)+.1,.02,.60))],35,2.0,[(1,P(tx(-.8),-.8,.5)),(56,P(tx(-.1),-.1,.5))],56)
+    go([(1,P(tx(-1)-1.55,-1.20,.50),P(tx(-.6)+.1,-.75,.62)),(56,P(tx(-.55)-1.50,-.72,.48),P(tx(-.2)+.1,-.25,.60))],35,2.0,[(1,P(tx(-.8),-.8,.5)),(56,P(tx(-.3),-.35,.5))],56)
 elif SHOT=='detface':  # 22: the older detective, three-quarter, fog behind
     HOT+=[(0,0,1.1),(.5,-1.2,.9)]; terrain(); rock(-2.2,1.6,2.6,'namaqualand_boulder_06',20); rock(1.7,2.4,2.4,'namaqualand_boulder_04',150); dress(); mist(1.6,.2)
     a=stand('detective_older',0,0,14); b=stand('constable',1.35,1.45,-30); breathe(a,77); bone(a,'head',7,4,-6,1); bone(a,'head',-2,2,8,77)
@@ -430,20 +447,7 @@ elif SHOT=='label':    # 18, 19: ONE / THE ERASURE woven into a label on the sco
 elif SHOT in('ribbon','low'):   # 30, 31: her from behind, dark hair tied with the blue ribbon; then from low at her side
     HOT+=[(0,y_,1.3) for y_ in np.arange(-8,14,1.)]; terrain(); rock(-2.4,2.6,2.2,'namaqualand_boulder_06',40); rock(2.6,3.6,2.4,'namaqualand_boulder_04',10); dress(); mist(3.2,.2)
     os.environ.setdefault('DEN','.050'); clip=her_walks(0.,.30,30.)
-    bow=next(o for o in HER[3] if 'bow' in o.name)
-    def at(f):
-        c=clip(f); sc().frame_set(int(c)); dg=bpy.context.evaluated_depsgraph_get(); ev=bow.evaluated_get(dg); return sum((ev.matrix_world@Vector(q) for q in ev.bound_box),Vector())/8
-    n=54 if SHOT=='ribbon' else 70; A,B=at(1),at(n); print('BOW',A[:],B[:]); V3=lambda v,x,y,z:(v.x+x,v.y+y,v.z+z)
-    os.environ.setdefault('BLUR','.08')
-    bm_=bow.data.materials[0]; N=bm_.node_tree.nodes; L=bm_.node_tree.links; P_=next(q for q in N if q.type=='BSDF_PRINCIPLED'); print('BOWMAT',bm_.name,len(bow.data.vertices),[(q.type,getattr(q,'thickness',None)) for q in bow.modifiers],bow.dimensions[:])   # grosgrain: fine cross ribs, faded blue, soft sheen
-    for q in list(P_.inputs['Base Color'].links)+list(P_.inputs['Normal'].links): L.remove(q)
-    tc_=N.new('ShaderNodeTexCoord'); wv=N.new('ShaderNodeTexWave'); wv.bands_direction='X'; wv.inputs['Scale'].default_value=EV('RIB',260.); wv.inputs['Distortion'].default_value=.6; L.new(tc_.outputs['Object'],wv.inputs['Vector']); nz=N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=45; L.new(tc_.outputs['Object'],nz.inputs['Vector']); cr=N.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position=.3; cr.color_ramp.elements[0].color=(.010,.028,.085,1); cr.color_ramp.elements[1].position=.75; cr.color_ramp.elements[1].color=(.030,.075,.19,1); L.new(nz.outputs[0],cr.inputs[0]); L.new(cr.outputs[0],P_.inputs['Base Color']); bp_=N.new('ShaderNodeBump'); bp_.inputs['Strength'].default_value=.55; bp_.inputs['Distance'].default_value=.0006; L.new(wv.outputs[1],bp_.inputs['Height']); L.new(bp_.outputs[0],P_.inputs['Normal']); P_.inputs['Roughness'].default_value=.38; P_.inputs['Sheen Weight'].default_value=.25
-    for q in bow.modifiers:
-        if q.type=='SOLIDIFY': q.thickness=min(q.thickness,.0008)
-    sc().frame_set(int(clip(1))); ponytail(A)
-    sc().frame_set(int(clip(1))); bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=32,ring_count=20); kn=bpy.context.object; kn.data.materials.append(bow.data.materials[0]); bpy.ops.object.shade_smooth()
-    for v in kn.data.vertices: a_=math.atan2(v.co.x,v.co.z); v.co*=1+.05*math.sin(a_*7+v.co.y*2)
-    bpy.context.view_layer.update(); kn.parent=HER[1]; kn.parent_type='BONE'; kn.parent_bone='head'; bpy.context.view_layer.update(); kn.matrix_world=Matrix.Translation(V3(A,0,-.012,0))@Matrix.Diagonal((.011,.012,.017,1))
+    n=54 if SHOT=='ribbon' else 70; A,B=tie_hair(clip,n); V3=lambda v,x,y,z:(v.x+x,v.y+y,v.z+z)
     if SHOT=='ribbon':
         rim(V3(A,1.7,1.9,.9),V3(A,0,.1,0),120,.9); rim(V3(A,-1.3,-1.2,.6),V3(A,0,.1,0),20,.8)
         go_her([(1,V3(A,-.34,-.74,.07),V3(A,.05,.1,.0)),(n,V3(B,-.20,-.56,.05),V3(B,.035,.1,.0))],65,2.8,[(1,V3(A,0,-.01,0)),(n,V3(B,0,-.01,0))],n,clip,shake=.003)
