@@ -34,7 +34,10 @@ jobs:
             st=$(kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -1); [ $((i%4)) = 1 ] && echo "$(date +%H:%M) $st"
             case "$st" in *COMPLETE*|*complete*) exit 0;; *ERROR*|*error*|*CANCEL*|*cancel*) exit 1;; esac
             sleep 30
-          done; exit 1
+          done
+          # Kaggle can keep a job in its queue longer than a workflow may run. That is not a failed render.
+          case "$st" in *QUEUED*|*RUNNING*) echo "::warning::Kaggle still has the job ($st). Change isdal-film/kaggle/look.txt later to check it and fetch its pictures."; echo waiting=1 >> "$GITHUB_ENV"; exit 0;; esac
+          exit 1
       - name: Fetch the pictures and logs
         if: always()
         run: mkdir -p out && kaggle kernels output "${KAGGLE_USERNAME}/isdal-film-render" -p out || true; ls -R out | head -80
@@ -42,7 +45,7 @@ jobs:
         if: always()
         run: mkdir -p out && (kaggle quota || true) | tee out/quota.log
       - name: Push them to the render-output-isdal-film branch
-        if: always()
+        if: always() && env.waiting != '1'
         run: |
           mkdir -p pub && find out -type f \( -name '*.mp4' -o -name '*.jpg' -o -name '*.log' -o -name '*.json' \) -exec cp {} pub/ \;
           cd pub && git init -q -b render-output-isdal-film && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

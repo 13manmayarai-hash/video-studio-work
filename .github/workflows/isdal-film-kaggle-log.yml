@@ -3,7 +3,7 @@ on:
   push:
     branches: [render/isdal-film]
     paths: ['isdal-film/kaggle/look.txt']
-permissions: {contents: read}
+permissions: {contents: write}
 jobs:
   look:
     runs-on: ubuntu-latest
@@ -15,3 +15,12 @@ jobs:
     steps:
       - run: pip install -q kaggle
       - run: kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render"; kaggle quota || true; timeout 60 kaggle kernels logs "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -c 9000 || true
+      - name: Fetch the pictures if the render has finished
+        run: |
+          st=$(kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -1)
+          case "$st" in *COMPLETE*) ;; *) echo "Nothing to fetch yet: $st"; exit 0;; esac
+          mkdir -p out pub && kaggle kernels output "${KAGGLE_USERNAME}/isdal-film-render" -p out
+          find out -type f \( -name '*.mp4' -o -name '*.jpg' -o -name '*.log' -o -name '*.json' \) -exec cp {} pub/ \;
+          [ -n "$(ls pub)" ] || { echo "The render finished with no files"; exit 1; }
+          cd pub && git init -q -b render-output-isdal-film && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -q -m "Isdal film renders from Kaggle" && git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" render-output-isdal-film
