@@ -191,6 +191,22 @@
 "at": 569
 },
 {
+"id": "s012",
+"script": "board.py",
+"frames": [
+1,
+101
+],
+"range": true,
+"spp": 64,
+"env": {
+"SHOT": "nine",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 660
+},
+{
 "id": "s013",
 "script": "desk.py",
 "frames": [
@@ -686,6 +702,38 @@
 "at": 2539
 },
 {
+"id": "s040",
+"script": "evid.py",
+"frames": [
+1,
+26
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "40",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 2626
+},
+{
+"id": "s041",
+"script": "evid.py",
+"frames": [
+1,
+41
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "41",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 2652
+},
+{
 "id": "s042",
 "script": "rooms.py",
 "frames": [
@@ -844,6 +892,22 @@
 },
 "grade": {},
 "at": 3206
+},
+{
+"id": "s052",
+"script": "map3.py",
+"frames": [
+1,
+219
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "52",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 3247
 },
 {
 "id": "s056",
@@ -2193,6 +2257,22 @@
 "at": 8993
 },
 {
+"id": "s141",
+"script": "map3.py",
+"frames": [
+1,
+76
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "141",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 9065
+},
+{
 "id": "s142",
 "script": "evid2.py",
 "frames": [
@@ -2279,85 +2359,5 @@
 "con": 1.12
 },
 "at": 9403
-},
-{
-"id": "s012",
-"script": "board.py",
-"frames": [
-1,
-101
-],
-"range": true,
-"spp": 64,
-"env": {
-"SHOT": "nine",
-"NOISE": 0.03
-},
-"grade": {},
-"at": 660
-},
-{
-"id": "s040",
-"script": "evid.py",
-"frames": [
-1,
-26
-],
-"range": true,
-"spp": 32,
-"env": {
-"SHOT": "40",
-"NOISE": 0.03
-},
-"grade": {},
-"at": 2626
-},
-{
-"id": "s041",
-"script": "evid.py",
-"frames": [
-1,
-41
-],
-"range": true,
-"spp": 32,
-"env": {
-"SHOT": "41",
-"NOISE": 0.03
-},
-"grade": {},
-"at": 2652
-},
-{
-"id": "s052",
-"script": "map3.py",
-"frames": [
-1,
-219
-],
-"range": true,
-"spp": 32,
-"env": {
-"SHOT": "52",
-"NOISE": 0.03
-},
-"grade": {},
-"at": 3247
-},
-{
-"id": "s141",
-"script": "map3.py",
-"frames": [
-1,
-76
-],
-"range": true,
-"spp": 32,
-"env": {
-"SHOT": "141",
-"NOISE": 0.03
-},
-"grade": {},
-"at": 9065
 }
 ]
