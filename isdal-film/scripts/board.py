@@ -20,7 +20,7 @@ def put(n,x,y,w,rz=0,z=0,curl=(.012,.004,.004,.012),seed=None,fold=None,rough=.8
             vs.append(((u-.5)*w,(v-.5)*h,max(0,zz)))
     fs=[(j*(nx+1)+i,j*(nx+1)+i+1,(j+1)*(nx+1)+i+1,(j+1)*(nx+1)+i) for j in range(ny) for i in range(nx)]; me=bpy.data.meshes.new(n); me.from_pydata(vs,[],fs); uv=me.uv_layers.new()
     for l in me.loops: q=l.vertex_index; uv.data[l.index].uv=((q%(nx+1))/nx,(q//(nx+1))/ny)
-    me.materials.append(bpy.data.materials.get(n) or cutout(n,rough,shine)); me.polygons.foreach_set('use_smooth',[True]*len(fs)); o=link(bpy.data.objects.new(n,me)); o.location=(x,y,.0004 if n=='map' else .0011+(z+.005)*.11+LAY[0]*1.2e-5)      # every sheet lies against the one below it, no gap; o.rotation_euler=(0,0,math.radians(rz)); o['wh']=(w,h); return o
+    me.materials.append(bpy.data.materials.get(n) or cutout(n,rough,shine)); me.polygons.foreach_set('use_smooth',[True]*len(fs)); o=link(bpy.data.objects.new(n,me)); o.location=(x,y,.0004 if n=='map' else .0011+(z+.005)*.11+LAY[0]*1.2e-5); return o      # every sheet lies square and against the one below it
 def pin(x,y,z=.004,col='red',tilt=(8,14),s=1.0):
     """steel map pin with a round head, pushed in at a slant"""
     red=bpy.data.materials.get('pin_'+col) or flat('pin_'+col,{'red':(.36,.012,.010),'steel':(.46,.45,.43),'black':(.02,.02,.022)}[col],.22 if col!='steel' else .28,1 if col=='steel' else 0,coat=.6); st=bpy.data.materials.get('pinst') or flat('pinst',(.55,.54,.52),.25,1); e=link(bpy.data.objects.new('Pin',None)); L_=.0125*s

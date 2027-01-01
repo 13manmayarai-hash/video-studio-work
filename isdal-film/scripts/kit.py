@@ -71,7 +71,7 @@ class MB:
         if mat not in s.mats: s.mats.append(mat)
         return s.mats.index(mat)
     def quad(s,pts,mat,uv=None):
-        i=len(s.v); s.v+= [s.fr(p) for p in pts]; s.f.append(tuple(range(i,i+len(pts)))); s.mi.append(s.m(mat)); s.uv.append(uv or [(0,0),(1,0),(1,1),(0,1)][:len(pts)])
+        i=len(s.v); s.v+= [s.fr(p) for p in pts]; s.f.append(tuple(range(i,i+len(pts)))); s.mi.append(s.m(mat)); s.uv.append(uv or ([(0,0),(1,0),(1,1),(0,1)][:len(pts)] if len(pts)<5 else [(p[0]+p[1],p[2]) for p in pts]))
     def box(s,lo,hi,mat,grain=0,taper=None):
         """grain axis: which axis the texture runs along. taper: extra outwards push (axis1) at the bottom, for lapped boards"""
         x0,y0,z0=lo;x1,y1,z1=hi; t=taper or 0
@@ -218,8 +218,22 @@ def prof():
         bpy.app.handlers.render_stats.append(h_)
 def render(out,frames):
     s=sc()
+    if any(o.type=='ARMATURE' and o.get('blazer') for o in bpy.data.objects): import blazer; blazer.late(frames)
+    if os.environ.get('DBG'): exec(os.environ['DBG'],globals())
+    if os.environ.get('BORDER'): a=[float(v) for v in os.environ['BORDER'].split(',')]; s.render.use_border=s.render.use_crop_to_border=True; s.render.border_min_x,s.render.border_max_x,s.render.border_min_y,s.render.border_max_y=a[0],a[2],1-a[3],1-a[1]
     for f in frames:
-        s.frame_set(int(f),subframe=f-int(f)); s.render.filepath=out if len(frames)==1 else f'{out}{int(f):04d}.png'
+        s.frame_set(int(f),subframe=f-int(f)); 
+        if os.environ.get('RAY'):
+            dg=bpy.context.evaluated_depsgraph_get(); cm=s.camera; fr=[cm.matrix_world@v for v in cm.data.view_frame(scene=s)]; o=cm.matrix_world.translation
+            for p_ in os.environ['RAY'].split(';'):
+                u,v_=[float(t) for t in p_.split(',')]; top=fr[3].lerp(fr[0],u); bot=fr[2].lerp(fr[1],u); d=(top.lerp(bot,v_)-o).normalized(); st=o.copy(); hs=[]
+                for _ in range(5):
+                    h=s.ray_cast(dg,st,d)
+                    if not h[0]: break
+                    hs.append((h[4].name,tuple(round(c,3) for c in h[1]))); st=h[1]+d*.002
+                print('RAY',p_,hs,flush=True)
+            return
+        s.render.filepath=out if len(frames)==1 else f'{out}{int(f):04d}.png'
         bpy.ops.render.render(write_still=True); print('RENDERED',s.render.filepath,flush=True)
 
 def only(lights,objs,name='lit'):

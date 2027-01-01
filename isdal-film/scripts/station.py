@@ -18,7 +18,7 @@ def locker_bank(x0,cols,rows=4,cw=.40,ch=.46,depth=.55,zb=.14,start=0,open_=(),k
             n=(start+c*rows+(rows-1-r))%64; x=x0+c*cw+f; z=zb+r*ch+f; w=cw-2*f; h_=ch-2*f; d=MB(); th=.02
             d.box((0,-th,0),(w,0,h_),paint,2); i=.028                                                 # raised panel with pressed edge
             d.box((i,-th-.006,i),(w-i,-th,h_-i),paint,2)
-            for k in range(4): zz=h_-.10-k*.016; d.box((w*.30,-th-.011,zz),(w*.70,-th-.004,zz+.007),paint,0)
+            for k in range(4): zz=h_-.062-k*.016; d.box((w*.30,-th-.011,zz),(w*.70,-th-.004,zz+.007),paint,0)
             u,v=n%8,n//8; pw,ph=.082,.051; px,pz=w/2-pw/2,h_*.56; e=.012; d.quad([(px,-th-.0088,pz),(px+pw,-th-.0088,pz),(px+pw,-th-.0088,pz+ph),(px,-th-.0088,pz+ph)],pl,[((u+e)/8,1-(v+1-e)/8),((u+1-e)/8,1-(v+1-e)/8),((u+1-e)/8,1-(v+e)/8),((u+e)/8,1-(v+e)/8)])
             for a,b in (((px-.006,pz-.006),(px+pw+.006,pz)),((px-.006,pz+ph),(px+pw+.006,pz+ph+.006)),((px-.006,pz),(px,pz+ph)),((px+pw,pz),(px+pw+.006,pz+ph))): d.box((a[0],-th-.012,a[1]),(b[0],-th-.004,b[1]),st,0)
             lx,lz=w-.062,h_*.40; d.box((lx-.026,-th-.018,lz-.05),(lx+.026,-th,lz+.05),st,2); d.cyl((lx,-th-.024,lz+.016),(lx,-th-.016,lz+.016),.013,br,20); d.box((lx-.002,-th-.0255,lz+.007),(lx+.002,-th-.022,lz+.025),inn,2); d.box((lx-.012,-th-.0195,lz-.034),(lx+.012,-th-.017,lz-.030),inn,0)

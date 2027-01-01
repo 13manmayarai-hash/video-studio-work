@@ -9,3 +9,5 @@ Poly Haven models and textures (CC0) are downloaded at render time by `scripts/f
 Archive photos on the evidence board: Bergen Byarkiv, CC BY 4.0. Every credit line is in `credits/board_photos.md`.
 
 No credit needed: MakeHuman base body (CC0), Poly Haven models and textures (CC0). Walks come from the CMU Graphics Lab Motion Capture Database (free to use; the raw recordings may not be resold). More detail in `credits/`.
+
+Fonts: Montserrat and La Belle Aurore (`hand.ttf`) under the SIL Open Font License, Special Elite (`typed.ttf`) under the Apache License 2.0. Map shapes and relief: Natural Earth (public domain).

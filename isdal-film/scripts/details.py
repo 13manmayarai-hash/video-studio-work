@@ -101,17 +101,17 @@ if __name__=='__main__':
     O=sys.argv[sys.argv.index('--')+1:]; out,W_,H_,SPP=O[0],int(O[1]),int(O[2]),int(O[3]); FR=[int(x) for x in O[4].split(',')]; SHOT=os.environ.get('SHOT','row'); EV=lambda k,d: type(d)(os.environ.get(k,d))
     bpy.ops.wm.read_factory_settings(use_empty=True); random.seed(5); world((.25,.4,.6),.03)
     def go(cam,lens,fs,focus,expo=0,shake=.0010): camera(cam,lens,fs,focus,shake); setup(W_,H_,SPP,expo=EV('EXPO',float(expo))); render(out,FR)
-    if SHOT=='row':        # 25: coat, dress, jumper, scarf laid in a row on the station table; every label is gone
-        table('wood_table_worn',1.0,(.36,.31,.28),.7,size=4.0); C=[('isdal_outfit_2_belgian_antique_dealer',('Jacket','Patch pockets','Gilt buttons'),-.44,-4),('isdal_outfit_1_paris_saleswoman',('Dress','Collar'),-.06,3),('isdal_outfit_5_hotel_room_407',('Dressing gown','Shawl collar'),.345,-4),('isdal_outfit_3_tourist',('Dress.001','Dress'),.76,5)]
-        for k,(f,n,x,rz) in enumerate(C): laid(f,n,(x,-.16+.02*(k%2),0),rz,.085,k+2)
-        settle(); 
-        for k,(f,n,x,rz) in enumerate(C): ghost(x+EV('GOX',0.),-.16+EV('GOY',.03)+.02*(k%2),rz,.056,.024,seed=k+2,bit=k%2==0)
+    if SHOT=='row':        # 25: her coat and her jumper laid out for the police photographer; the labels are gone
+        import garments as G
+        table('wood_table_worn',1.0,(.36,.31,.28),.7,size=4.0); G.coat((-.40,0,0),4); G.jumper((.345,.02,0),-6); settle()
         tp=flat('tagp',(.52,.44,.30),.9,noise=.3,nscale=90); ti=flat('tagi',(.03,.025,.03),.9); stg=flat('tagstring',(.5,.43,.3),.9)
-        for k,(f,n,x,rz) in enumerate(C):                          # string tags with numbers, as the police laid them out
-            tx_,ty_=x+(.10,.115,.10,.10)[k],-.205-.012*(k%2); t=MB(); t.box((-.030,-.016,0),(.030,.016,.0007),tp); o=t.obj('Tag',bevel=.0003); o.location=(tx_,ty_,rayz(tx_,ty_)[0].z+.0035); o.rotation_euler=(.04,-.05,math.radians((14,-10,18,-14)[k])); f_=bpy.data.curves.new('n','FONT'); f_.body='No. '+str(k+1); f_.size=.017; f_.align_x='CENTER'; f_.align_y='CENTER'; f_.font=bpy.data.fonts.load(f'{ROOT}/fonts/typed.ttf',check_existing=True); f_.materials.append(ti); q=link(bpy.data.objects.new('TagNo',f_)); q.parent=o; q.location=(.003,0,.0009)
-        pencil((.13,-.235,0),12); 
-        lamplight((-.62,.30,.52),(.10,-.10,.0),EV('KEY',58.),84,(1,.78,.52)); area((1.1,-.3,.6),(.2,-.1,0),5,.4,(.40,.60,1)); dustfog(.12)
-        go([(1,(-.40,-.66,.50),(-.17,.055,.01)),(96,(.16,-.68,.52),(.30,.055,.01))],EV('RL',35.),4.5,[(1,(-.18,-.08,.02)),(96,(.28,-.08,.02))]) if not os.environ.get('TOP') else go([(1,(.1,-.1,1.9),(.1,.2,0)),(2,(.1,-.1,1.9),(.1,.2,0))],30,8,[(1,(0,0,0)),(2,(0,0,0))],2.5)
+        for k,(tx_,ty_,rz) in enumerate(((-.018,-.245,12),(.735,-.225,-10))):   # string tags with numbers
+            t=MB(); t.box((-.034,-.019,0),(.034,.019,.0008),tp); o=t.obj('Tag',bevel=.0003); o.location=(tx_,ty_,.0008); o.rotation_euler=(0,0,math.radians(rz)); f_=bpy.data.curves.new('n','FONT'); f_.body='No. '+str(k+1); f_.size=.020; f_.align_x='CENTER'; f_.align_y='CENTER'; f_.font=bpy.data.fonts.load(f'{ROOT}/fonts/typed.ttf',check_existing=True); f_.materials.append(ti); q=link(bpy.data.objects.new('TagNo',f_)); q.parent=o; q.location=(.003,0,.0010)
+            c=bpy.data.curves.new('st','CURVE'); c.dimensions='3D'; c.bevel_depth=.0007; sp=c.splines.new('BEZIER'); sp.bezier_points.add(3)
+            for bp,(u,v,w) in zip(sp.bezier_points,((-.030,0,.001),(-.055,.012,.001),(-.075,.004,.004),(-.098,.018,.016))): bp.co=(u,v,w); bp.handle_left_type=bp.handle_right_type='AUTO'
+            c.materials.append(stg); l=link(bpy.data.objects.new('Tag string',c)); l.parent=o
+        pencil((.10,-.345,0),12); lamplight((-.95,.75,.85),(.0,-.02,.0),EV('KEY',95.),78,(1,.80,.57)); area((1.2,-.6,.9),(.2,-.1,0),13,.5,(.45,.64,1)); dustfog(.10)
+        go([(1,(-.34,-.98,.80),(-.20,-.035,.0)),(96,(.16,-.92,.74),(.16,-.02,.0))],EV('RL',36.),5.0,[(1,(-.30,-.02,.02)),(96,(.20,.0,.02))])
     elif SHOT=='lining':   # 36a: coat lining
         table('dark_wood'); drape((0,.02,0),(.42,.34),pbr('fabric_pattern_07',4.2,(.34,.30,.22),rough=.8,bump=.9,sat=.55,key='plaid'),((-.14,.10,.030),(.12,.09,.022),(-.02,-.13,.018)),9,90,40,7,.0022,name='Lining'); drape((-.02,.19,.01),(.56,.22),pbr('denim_fabric',5.5,(.22,.23,.28),rough=1,bump=1.7,sat=.25,key='wool'),((-.15,.03,.035),(.10,.02,.030)),5,90,40,3,.004,name='Coat'); settle(); ghost(.012,-.012,8,.070,.028,3)
         lamplight((.45,.20,.26),(0,0,.01),EV('KEY',11.),52,(1,.74,.46)); area((-.5,-.2,.35),(0,0,0),1.2,.3,(.40,.62,1)); go([(1,(-.085,-.215,.150),(.004,.000,.022)),(28,(-.045,-.190,.130),(.012,.000,.022))],55,4.0,[(1,(.005,-.02,.022)),(28,(.012,-.015,.022))])

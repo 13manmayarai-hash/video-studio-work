@@ -33,7 +33,7 @@ def pills(loc,rz):
         n=40; vs=[((R+.0005)*math.cos(a0+(a1-a0)*i/n),(R+.0005)*math.sin(a0+(a1-a0)*i/n),z+k*.0011) for i in range(n+1) for k in (0,1)]; fs=[(2*i,2*i+2,2*i+3,2*i+1) for i in range(n) if (i*7+int(z*9000))%11>2]
         me=bpy.data.meshes.new('ink'); me.from_pydata(vs,[],fs); me.materials.append(ink); q=link(bpy.data.objects.new('ink',me)); q.parent=e
     e.location=loc; e.rotation_euler=(math.radians(88),0,math.radians(rz)); e.scale=(1.15,)*3
-    cp=flat('PillCap',(.55,.53,.48),.45,noise=.2); c=lathe([(0,.0005),(0,.0115),(.0095,.0125),(.0105,.0115),(.0105,.0095),(.002,.0095),(.002,.0005)],cp,name='PillCap'); c.location=(loc[0]-.035,loc[1]-.03,loc[2]-.010); c.rotation_euler=(.35,.2,0); return e
+    cp=flat('PillCap',(.55,.53,.48),.45,noise=.2); c=lathe([(0,.0005),(0,.0115),(.0095,.0125),(.0105,.0115),(.0105,.0095),(.002,.0095),(.002,.0005)],cp,name='PillCap'); c.location=(loc[0]-.035,loc[1]-.03,loc[2]-.0155); c.rotation_euler=(.35,.2,0); return e
 def lunch(loc,rz,w=.115,d=.085,hh=.034):
     """sandwich packet folded in greaseproof paper, tied with string"""
     n=60; vs=[]; fs=[]; m=bpy.data.materials.new('Greaseproof'); m.use_nodes=True; N=m.node_tree.nodes; L=m.node_tree.links; b=N['Principled BSDF']; tc=N.new('ShaderNodeTexCoord'); a=N.new('ShaderNodeTexNoise'); a.inputs['Scale'].default_value=9; a.inputs['Detail'].default_value=8; L.new(tc.outputs['Object'],a.inputs['Vector']); r=N.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position=.35; r.color_ramp.elements[0].color=(.17,.115,.06,1); r.color_ramp.elements[1].position=.62; r.color_ramp.elements[1].color=(.46,.39,.27,1); L.new(a.outputs[0],r.inputs[0]); L.new(r.outputs[0],b.inputs['Base Color']); b.inputs['Roughness'].default_value=.5

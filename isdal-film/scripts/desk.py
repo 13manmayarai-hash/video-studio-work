@@ -4,7 +4,18 @@ os.environ.setdefault('BLUR','.10')
 from cast import *
 import numpy as np, mathutils
 ART=f'{ROOT}/art'
-def sheet(path,w,h,loc,rz=0,curl=.0,corner=.0,seed=0,mat=None,n=48,thick=.0004,name='Sheet',back=(.62,.57,.46),tilt=(0,0),wave=1.0):
+def slab(o,t): s=o.modifiers.new('s','SOLIDIFY'); s.thickness=t; s.offset=-1; q=o.modifiers.new('e','EDGE_SPLIT'); q.split_angle=math.radians(40)
+def thin_rim(o):
+    """typing paper is a tenth of a millimetre: one single layer, so no side face and no soft bright edge; a little light comes through"""
+    f=o.data.materials[0]; N=f.node_tree.nodes
+    if f.get('thin'): return
+    f['thin']=1; b=next((n for n in N if n.type=='BSDF_PRINCIPLED'),None); out=next((n for n in N if n.type=='OUTPUT_MATERIAL'),None)
+    if not b or not out: return
+    L=f.node_tree.links; t=N.new('ShaderNodeBsdfTranslucent'); x=N.new('ShaderNodeMixShader'); x.inputs[0].default_value=.14; lk=b.inputs['Base Color'].links
+    if lk: L.new(lk[0].from_socket,t.inputs['Color'])
+    else: t.inputs['Color'].default_value=b.inputs['Base Color'].default_value
+    L.new(b.outputs[0],x.inputs[1]); L.new(t.outputs[0],x.inputs[2]); L.new(x.outputs[0],out.inputs['Surface'])
+def sheet(path,w,h,loc,rz=0,curl=.0,corner=.0,seed=0,mat=None,n=48,thick=.0001,name='Sheet',back=(.62,.57,.46),tilt=(0,0),wave=1.0):
     """a real sheet of paper: slightly wavy, a corner lifting. w,h in metres; the picture lies face up with its top towards +y"""
     m=mat or picture(name,path,.72,.12,spec=.25); mb=MB(); r=random.Random(seed); a,b,c=r.random()*6,r.random()*6,r.random()*6; nx=n; ny=max(4,int(n*h/w)); P={}
     for i in range(nx+1):
@@ -12,7 +23,7 @@ def sheet(path,w,h,loc,rz=0,curl=.0,corner=.0,seed=0,mat=None,n=48,thick=.0004,n
             u,v=i/nx,j/ny; z=.30*curl*((u-.5)**2*4+.4*(v-.5)**2*4)*w*.25+.00010*wave*(math.sin(u*5+a)+math.sin(v*6+b)+math.sin((u+v)*7+c)); q=max(0,(u+v-1.45)/.55); z+=.35*corner*q*q*w; P[i,j]=((u-.5)*w,(v-.5)*h,z)
     for i in range(nx):
         for j in range(ny): mb.quad([P[i,j],P[i+1,j],P[i+1,j+1],P[i,j+1]],m,[(i/nx,j/ny),((i+1)/nx,j/ny),((i+1)/nx,(j+1)/ny),(i/nx,(j+1)/ny)])
-    mb.keepn=1; o=mb.obj(name,smooth=True); s=o.modifiers.new('s','SOLIDIFY'); s.thickness=thick; s.offset=-1; zmin=min(p[2] for p in P.values()); o.location=(loc[0],loc[1],loc[2]-zmin+thick); o.rotation_euler=(math.radians(tilt[0]),math.radians(tilt[1]),math.radians(rz))
+    mb.keepn=1; o=mb.obj(name,smooth=True); (thin_rim(o) if thick<.0003 else slab(o,thick)); zmin=min(p[2] for p in P.values()); o.location=(loc[0],loc[1],loc[2]-zmin+thick); o.rotation_euler=(math.radians(tilt[0]),math.radians(tilt[1]),math.radians(rz))
     import bmesh; bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-6); bm.to_mesh(o.data); bm.free(); return o
 def table(tex='wood_table_worn',scale=1.1,tint=(.42,.36,.32),rough=.62,size=3.0,rot=0):
     b=MB(); b.box((-size,-size,-.05),(size,size,0),pbr(tex,scale,tint,rough=rough,bump=.8,key='tb',rot=rot),0); return b.obj('Table')
@@ -50,6 +61,7 @@ def wig(loc,rz=0,file='isdal_outfit_1_paris_saleswoman',head=True):
     if sk: sk.location=(0,0,0); sk.rotation_euler=(0,0,0); sk.parent=e
     if head:
         w=flat('form',(.30,.17,.08),.42,coat=.3,bump=.25,nscale=60); b=MB(); n=48; prof=[(0,1.35),(.075,1.35),(.078,1.362),(.05,1.375),(.042,1.41),(.050,1.455),(.066,1.50),(.074,1.55),(.073,1.60),(.055,1.645),(.0,1.665)]
+        import garments as _G; _q=_G.spline(prof,5) if False else None; from numpy import interp,arange; prof=[(r,z if z<1.5 else 1.5+(z-1.5)*.72) for r,z in prof]; _z=[p[1] for p in prof]; _r=[p[0] for p in prof]; body=[(float(sum(interp(z+d,_z[2:],_r[2:]) for d in (-.012,-.006,0,.006,.012))/5),float(z)) for z in arange(1.364,prof[-2][1],.008)]; prof=prof[:3]+body+[(_r[-2]*math.cos(a),_z[-2]+.016*math.sin(a)) for a in (0.2,.5,.8,1.1,1.35,1.57)]
         for (r0,z0),(r1,z1) in zip(prof,prof[1:]):
             for i in range(n): a,c=6.283*i/n,6.283*(i+1)/n; f=lambda r,q,z:(r*.92*math.cos(q),r*1.12*math.sin(q)+.0,z); b.quad([f(r0,a,z0),f(r0,c,z0),f(r1,c,z1),f(r1,a,z1)],w)
         o=b.obj('Head form',smooth=True); o.parent=e
@@ -57,7 +69,7 @@ def wig(loc,rz=0,file='isdal_outfit_1_paris_saleswoman',head=True):
     p=link(bpy.data.objects.new('WigPivot',None)); p.location=loc; p.rotation_euler=(0,0,math.radians(rz)); e.parent=p; e.location=(0,0,-1.35); return p
 def book(pages,loc,rz=0,w=.105,h=.148):
     """open notebook: two pages swelling from the spine"""
-    e=link(bpy.data.objects.new('Notebook',None)); cv=flat('nbcover',(.045,.04,.045),.55,bump=.6,nscale=220,coat=.15); pg=flat('nbedge',(.70,.64,.52),.9)
+    e=link(bpy.data.objects.new('Notebook',None)); cv=flat('nbcover',(.030,.030,.040),.60,bump=.25,nscale=1400,spec=.3); pg=flat('nbedge',(.70,.64,.52),.9)
     b=MB(); b.box((-w-.004,-h/2-.003,0),(w+.004,h/2+.003,.0022),cv,1); b.obj('cover',bevel=.0008).parent=e
     for s in (-1,1):
         m=picture(f'pg{s}',pages[0 if s<0 else 1],.8,.1,spec=.2); mb=MB(); n=36; ny=24; g=lambda t: .0025+.0075*math.sin(min(1,t*2.6)*math.pi*.5)*(1-.45*t)

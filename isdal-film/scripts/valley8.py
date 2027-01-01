@@ -3,12 +3,18 @@
 import sys; sys.path.insert(0,'/home/user/isdal/scripts')
 from cast import *
 import numpy as np
-import cast
+import cast,hands,kit
 from mathutils import Matrix
 O=sys.argv[sys.argv.index('--')+1:]; out,W_,H_,SPP=O[0],int(O[1]),int(O[2]),int(O[3]); FR=[int(x) for x in O[4].split(',')]
 SHOT=os.environ.get('SHOT','push'); EV=lambda k,d: type(d)(os.environ.get(k,d))
-if SHOT in('title','titleW','ribbon','low','climb'):
+if SHOT in('title','titleW','ribbon','low','climb','herfront','herhand','herup','herboots','darkboots'):
     import her; HER=her.open_coat(); her.lift(her.COAT,2.0)
+    if SHOT not in('title','titleW') and not os.environ.get('NOPUSH'):        # the same care as in her indoor shots: legs stay inside the cloth, pressed lapels, real strands, sloped shoulders
+        import legs,cast as cast_; legs.push(HER[1],'coat',['Coat','Skirt'],['Boots','Legs and feet'],also=['Topstitching'])
+        for o in sc().objects:
+            if o.type=='MESH' and o.name.startswith('Lapel'): m=o.modifiers.new('Press','SMOOTH'); m.factor=.5; m.iterations=40; bpy.context.view_layer.objects.active=o; o.modifiers.move(len(o.modifiers)-1,0)
+        if SHOT in('ribbon','low'): os.environ.setdefault('HAIRR','2.2')           # close on her hair: strands the lens can see
+        cast_.satin(HER[0]); her.finehair(HER[0]); her.square(HER[0],HER[1])
     for o in HER[3]:
         if 'ribbon' in o.name:
             for m in o.data.materials:
@@ -19,8 +25,8 @@ if SHOT in('title','titleW','ribbon','low','climb'):
 else: bpy.ops.wm.read_factory_settings(use_empty=True)
 random.seed(11)
 rng=np.random.default_rng(7)
-WIDE=7.5 if SHOT in('title','titleW') else (1.1 if SHOT in('ribbon','low','climb') else .75)
-FLAT=SHOT in('title','titleW','ribbon','low','climb')
+WIDE=7.5 if SHOT in('title','titleW') else (1.1 if SHOT in('ribbon','low','climb','herfront','herhand','herup','herboots','darkboots') else .75)
+FLAT=SHOT in('title','titleW','ribbon','low','climb','herfront','herhand','herup','herboots','darkboots')
 def tx(y):
     if FLAT: return 0*np.asarray(y,float)
     return .9*np.sin(np.asarray(y)*.23)+.35*np.sin(np.asarray(y)*.61+1)
@@ -133,7 +139,7 @@ def atmosphere(den=.055,sky=.55,back=700,near=.8,sunE=2.0):
     y0=EV('FOGY',1.5); fx=EV('FX',25.); fz=EV('FZ',48. if SHOT in('boulder','shoulder') else 16.)
     # one thin fog everywhere and a thicker one inside it: faces that almost touch made the far fog vanish
     fog((-fx,-9,-3),(fx,34,fz),den*.25,(.86,.92,1),.5,name='FogNear'); fog((-fx+.5,max(y0,-8.5),-2.5),(fx-.5,33.5,fz-.5),den*.75,(.86,.92,1),.55,name='FogFar')
-    s=bpy.data.lights.new('Sun','SUN'); s.energy=sunE; s.angle=math.radians(9); s.color=(1,.95,.88); o=link(bpy.data.objects.new('Sun',s)); o.location=(-6,24,16); aim(o,(0,2,0))
+    s=bpy.data.lights.new('Sun','SUN'); s.energy=sunE; s.angle=math.radians(9); s.color=tuple(float(c) for c in os.environ.get('SUNC','1,.95,.88').split(',')); o=link(bpy.data.objects.new('Sun',s)); o.location=(-6,24,16); aim(o,(0,2,0))
     area((EV('BX',-1.),27,9),(0,0,1),back,9,(.93,.97,1),name='FogGlow')
 BURN=(1.75,4.1)
 def letters(txt,x0,y0,size,mat,ext=.16,align='LEFT',sp=1.04):
@@ -215,28 +221,16 @@ def burnt_props(n=26):
         a=random.random()*6.28; r=random.random()**.5*1.0; x,y=bx+1.05*r*math.cos(a),by+.75*r*math.sin(a); e=asset('dry_branches_medium_01',(x,y,h(x,y)-.01),random.random()*360,random.uniform(.12,.4),pick=random.randrange(3))
         for o in e.children: 
             for i in range(len(o.material_slots)): o.material_slots[i].link='OBJECT'; o.material_slots[i].material=ch
-def rim(loc,tgt,e,size=1.6,col=(.92,.96,1.0),objs=None):
+def rim(loc,tgt,e,size=1.6,col=(.92,.96,1.0),objs=None,skip=None):
     l=area(loc,tgt,e,size,col,name='Rim'); l.visible_volume_scatter=False
-    if objs: only([l],[c for a in objs for c in a.children],'rim')
+    if objs: only([l],[c for a in objs for c in [*a.children,*[bpy.data.objects[n_] for n_ in a.get('loose',[])]] if not (skip and c.name.startswith(skip))],'rim')
     return l
 def flag(loc,tgt,w=1.5,h_=1.6):
     """negative fill: a black card out of the lens's sight that keeps the fog light off one side of a face"""
     m=bpy.data.materials.get('flag') or flat('flag',(.004,.004,.004),1,spec=0); q=MB(); q.quad([(-w/2,-h_/2,0),(w/2,-h_/2,0),(w/2,h_/2,0),(-w/2,h_/2,0)],m); o=q.obj('Flag'); o.location=loc; aim(o,tgt); o.visible_camera=False; o.visible_volume_scatter=False; o.visible_glossy=False; return o
-def melted_bottle(loc,rz):
-    """a plastic bottle slumped by heat"""
-    import mathutils; prof=[(0,.0),(.0,.036),(.05,.04),(.12,.04),(.165,.034),(.185,.016),(.205,.0145),(.205,.0)]; mb=MB(); n=48; m=bpy.data.materials.new('melt'); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(.34,.36,.33,1); b.inputs['Roughness'].default_value=.46; b.inputs['Subsurface Weight'].default_value=.5; b.inputs['Subsurface Radius'].default_value=(.012,.012,.010); b.inputs['Transmission Weight'].default_value=.12; b.inputs['Coat Weight'].default_value=.3
-    N=m.node_tree.nodes; L=m.node_tree.links; ns=N.new('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value=14; ns.inputs['Detail'].default_value=8; tc=N.new('ShaderNodeTexCoord'); L.new(tc.outputs['Object'],ns.inputs['Vector']); cr=N.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position=.42; cr.color_ramp.elements[0].color=(.01,.009,.008,1); cr.color_ramp.elements[1].position=.62; cr.color_ramp.elements[1].color=(.36,.37,.33,1); L.new(ns.outputs[0],cr.inputs[0]); L.new(cr.outputs[0],b.inputs['Base Color'])
-    pts=[]
-    for i in range(41):
-        z=.205*i/40; r=0
-        for (z0,r0),(z1,r1) in zip(prof,prof[1:]):
-            if z0<=z<=z1: r=r0+(r1-r0)*((z-z0)/max(1e-6,z1-z0)); break
-        if i==0: r=.03
-        for j in range(n):
-            a=6.283*j/n; q=Vector((z-.1,r*math.cos(a),r*math.sin(a))); k=mathutils.noise.noise(q*13+Vector((3,1,7))); q*=1+.0*k; q.y*=1+.25*k; q.z*=.70+.28*mathutils.noise.noise(Vector((q.x*9,2,4))); q.z-=.018*math.exp(-((q.x-.02)/.03)**2); q+=Vector((0,0,.010*mathutils.noise.noise(q*60))); pts.append(q)
-    for i in range(40):
-        for j in range(n): k=(j+1)%n; mb.quad([tuple(pts[i*n+j]),tuple(pts[i*n+k]),tuple(pts[(i+1)*n+k]),tuple(pts[(i+1)*n+j])],m)
-    o=mb.obj('Melted bottle',smooth=True); import bmesh; bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free(); o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons)); o.location=loc; o.rotation_euler=(.15,.05,math.radians(rz)); return o
+def melted_bottle(loc,rz,seed=1,cap=(.05,.10,.22)):
+    """a plastic bottle slumped by heat: neck and cap still whole"""
+    import bottle; d=(math.cos(math.radians(rz))*.17,math.sin(math.radians(rz))*.17); e=bottle.bottle(loc,0,1.,seed,cap); z0,z1=h(loc[0],loc[1]),h(loc[0]+d[0],loc[1]+d[1]); M=Matrix.Rotation(math.radians(rz),4,'Z')@Matrix.Rotation(-math.atan2(z1-z0,.17),4,'Y')@e.rotation_euler.to_matrix().to_4x4(); e.rotation_euler=M.to_euler(); return e
 def charred_cloth(x,y,w=.34,d=.24,rz=.5,mat=None):
     """wool rag lying in folds, edge burnt away"""
     import mathutils; n=90; mb=MB(); m=mat or pbr('denim_fabric',7,(.20,.19,.22),rough=1.0,bump=1.4,key='rag'); P_={}
@@ -257,7 +251,86 @@ def wool_scrap():
     a=N.new('ShaderNodeMath'); a.operation='ADD'; L.new(w[0].outputs[1],a.inputs[0]); L.new(w[1].outputs[1],a.inputs[1]); n=N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=30; n.inputs['Detail'].default_value=6; L.new(tc.outputs['Object'],n.inputs['Vector']); r=N.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position=.35; r.color_ramp.elements[0].color=(.012,.010,.009,1); r.color_ramp.elements[1].position=.62; r.color_ramp.elements[1].color=(.085,.080,.082,1); e_=r.color_ramp.elements.new(.46); e_.color=(.050,.032,.020,1); L.new(n.outputs[0],r.inputs[0]); L.new(r.outputs[0],b.inputs['Base Color'])
     u=N.new('ShaderNodeBump'); u.inputs['Strength'].default_value=.8; u.inputs['Distance'].default_value=.0008; L.new(a.outputs[0],u.inputs['Height']); L.new(u.outputs[0],b.inputs['Normal']); b.inputs['Roughness'].default_value=.95; b.inputs['Sheen Weight'].default_value=.4; return m
 TY=EV('TY',0.0)
-if SHOT=='push':       # 2: low push over wet boulders toward the fog
+# the shots of acts 4 to 7
+def hangtag(png,x,y,z,yaw=-12,s=1.,swing=0,nf=90):
+    """paper tag on a string from a dead branch, as in the opening. x,y,z: the middle of the tag. returns that point"""
+    import tagprop; H=.201*s; hof=H/2-.0187*s; top=Vector((x+.004,y+.004,z+hof+.115*s)); piv=tagprop.rig(png,s); piv.location=(x,y,z+hof); piv.rotation_euler=(0,0,math.radians(yaw))
+    from stage import curve
+    e=asset('dry_branches_medium_01',(top.x+.12*s,top.y+.01,top.z-.004),18,.9*s,pick=1); e.rotation_euler=(math.radians(4),math.radians(-6),math.radians(12)); bk=pbr('bark_brown' if 0 else 'rock_ground_02',2.,(.16,.14,.12),rough=.9,key='tagbark'); p0,p1=top+Vector((-.42,.02,.05)),top+Vector((.55,-.02,-.035)); M_=MB(); prev=None
+    for i in range(41):
+        k=i/40; c=p0.lerp(p1,k)+Vector((0,.010*math.sin(k*7),.012*math.sin(k*5+.6)-.012*math.sin(.6+5*(top-p0).length/(p1-p0).length))); r=(.0105-.006*k)*s*(1+.12*math.sin(i*1.9)); ring=[c+Vector((0,r*math.cos(a),r*math.sin(a))) for a in (6.283*j/14 for j in range(14))]
+        if prev: [M_.quad([prev[j],prev[(j+1)%14],ring[(j+1)%14],ring[j]],bk,[(k*1.2,j/14*.07),(k*1.2,(j+1)/14*.07),(k*1.2+.03,(j+1)/14*.07),(k*1.2+.03,j/14*.07)]) for j in range(14)]
+        prev=ring
+    M_.obj('Branch',smooth=True); bpy.data.objects.remove(e)
+    for tw,(k,ln,an) in enumerate(((.18,.16,60),(.70,.13,40 if SHOT=='tagfamily' else -40),(.86,.10,50))): c=p0.lerp(p1,k); curve([tuple(c),tuple(c+Vector((ln*.5,.02,ln*.4*(1 if an>0 else -1)))),tuple(c+Vector((ln,.05,ln*.75*(1 if an>0 else -1))))],.0022*s,bk,'Twig')
+    if swing:
+        for fr in range(1,nf+2,6): a=fr/24; piv.rotation_euler=(math.radians(swing*.5*math.sin(a*1.5)),math.radians(swing*.35*math.sin(a*1.1+1)),math.radians(yaw+swing*math.sin(a*.9))); piv.keyframe_insert('rotation_euler',frame=fr)
+    return Vector((x,y,z))
+def dusk(k=1.): os.environ.setdefault('SKY',str(.24*k)); os.environ.setdefault('BACK',str(int(230*k))); os.environ.setdefault('SUNE',str(.35*k))
+if SHOT=='tagfamily':  # 94: the date tag hangs in front, the family comes up the trail behind it
+    HOT+=[(float(tx(y_)),y_,1.1) for y_ in np.arange(-3,3,.7)]; terrain(); rock(tx(1)+1.6,1.4,1.8,'namaqualand_boulder_04',30); rock(tx(2)-1.9,2.2,2.2,'namaqualand_boulder_06',200); dress(); mist(4.6,.2)
+    F=[]
+    for n_,y_,dx,t_,st,p_ in (('father',2.7,.05,2.6,.44,.1),('daughter_older',2.0,.42,2.3,.36,.4),('daughter_younger',1.7,-.40,2.4,.30,.75)): a=actor(n_); gait.setup_walk(a,(float(tx(y_))+dx,y_),-math.pi/2,h,1,90,T=t_,step=st,phase0=p_); F.append(a)
+    c=hangtag('hang_date',float(tx(-1.6))-.20,-1.6,h(tx(-1.6),-1.6)+1.02,8,1.,3.); rim((c.x-1.2,c.y-.4,c.z+.7),c,EV('TK',9.),.5); rim((2.6,4.4,3.0),(tx(2),2,1),260,1.4,objs=F)
+    go([(1,(c.x+.22,c.y-.72,c.z-.02),(c.x+.14,c.y,c.z+.03)),(84,(c.x+.16,c.y-.62,c.z-.02),(c.x+.12,c.y,c.z+.03))],40,2.4,[(1,c),(40,c),(70,(c.x+.1,2.0,c.z)),(84,(c.x+.1,1.9,c.z))],84,shake=.003)
+elif SHOT in('tagseven','tagseven2','tagdusk'):    # 136, 137: SEVEN; 145: the opening tag again, at dusk
+    dusk(); HOT+=[(float(tx(y_)),y_,1.1) for y_ in np.arange(-3,3,.7)]; terrain(); rock(tx(1)+1.6,1.4,1.8,'namaqualand_boulder_04',30); rock(tx(2)-1.9,2.2,2.2,'namaqualand_boulder_06',200); dress(); mist(-.4,.24,vy=.9); mist(4.6,.2); c=hangtag('hang_date' if SHOT=='tagdusk' else 'hang_seven',float(tx(-1.6))-.20,-1.6,h(tx(-1.6),-1.6)+1.02,8,1.,3.,100); rim((c.x-1.2,c.y-.34,c.z+.45),c,EV('TK',15.),.4,(1,.90,.76)); rim((c.x+1.0,c.y+.8,c.z+.5),c,5.,.5,(.6,.76,1))
+    if SHOT=='tagseven': go([(1,(c.x+.10,c.y-.50,c.z+.02),(c.x+.035,c.y,c.z+.030)),(30,(c.x+.06,c.y-.40,c.z+.02),(c.x+.02,c.y,c.z+.020))],50,2.8,[(1,c)],30,shake=.002)
+    elif SHOT=='tagseven2': go([(1,(c.x-.09,c.y-.34,c.z-.05),(c.x+.0,c.y,c.z-.004)),(50,(c.x-.03,c.y-.31,c.z-.03),(c.x+.005,c.y,c.z-.008))],52,3.0,[(1,(c.x,c.y,c.z-.01))],50,shake=.0015)
+    else: go([(1,(c.x-.24,c.y-.56,c.z-.10),(c.x+.10,c.y+.1,c.z+.03)),(90,(c.x-.16,c.y-.44,c.z-.06),(c.x+.08,c.y+.1,c.z+.02))],46,2.6,[(1,c)],90,shake=.002)
+elif SHOT=='slope':    # 104: the empty slope where it happened, the low sun breaking through the mist behind the trees
+    os.environ.setdefault('SKY','.50'); os.environ.setdefault('BACK','760'); os.environ.setdefault('SUNE','3.4'); os.environ.setdefault('SUNC','.66,.80,1'); os.environ.setdefault('EXPO','.15'); rim((BURN[0]-3.4,BURN[1]+3.6,3.2),(BURN[0],BURN[1],.3),EV('RIM',900.),.35,(1,.66,.34)); rim((BURN[0]+3.,BURN[1]-3.,2.6),(BURN[0],BURN[1],.3),EV('COOL',190.),1.0,(.42,.62,1)); HOT+=[(BURN[0],BURN[1],1.25)]; os.environ['BURNT']='1'; terrain(); rock(BURN[0]-1.75,BURN[1]+1.0,1.8,'namaqualand_boulder_04',20); rock(BURN[0]+1.6,BURN[1]+.7,2.2,'namaqualand_boulder_05',150,sink=.45); rock(BURN[0]+.1,BURN[1]+2.1,2.4,'namaqualand_boulder_06',90,sink=.5); dress(); burnt_props(40); mist(7.0,.26)
+    go([(1,P(BURN[0]-.55,BURN[1]-2.5,.62),P(BURN[0]+.05,BURN[1]+.3,.34)),(70,P(BURN[0]-.35,BURN[1]-2.1,.60),P(BURN[0]+.05,BURN[1]+.4,.32))],30,3.2,[(1,P(BURN[0],BURN[1]-.3,.1))],70,den=.055)
+elif SHOT=='stalks':   # 105: charred heather stalks in the wind
+    os.environ['BURNT']='1'; bx,by=BURN; HOT+=[(bx,by,1.2)]; terrain(xr=(-4,7),yr=(0,9),res=.02); rock(bx+1.0,by+1.5,1.6,'namaqualand_boulder_04',20); dress(n_rock=20,n_grass=260,n_fern=40,yr=(1,9)); burnt_props(46); ch=flat('char',(.016,.014,.013),.92,bump=.8,nscale=40); ash=flat('ash',(.16,.15,.145),.95,bump=.6,nscale=90)
+    from stage import curve; rr=random.Random(6); ST=[]
+    for k in range(120):
+        x_,y_=bx+rr.gauss(0,.24),by+rr.gauss(.02,.16); g=h(x_,y_); ln=rr.uniform(.05,.17); a_=rr.random()*6.28; ln_=rr.uniform(.1,.5); P_=[(0,0,-.01),(math.cos(a_)*ln*ln_*.4,math.sin(a_)*ln*ln_*.4,ln*.5),(math.cos(a_)*ln*ln_,math.sin(a_)*ln*ln_,ln)]; o=curve(P_,rr.uniform(.0009,.0022),ch,'Stalk'); o.location=(x_,y_,g); o.data.splines[0].bezier_points[-1].radius=.35 if o.data.splines[0].type=='BEZIER' else 1
+        for t_ in range(rr.randint(1,4)):
+            z_=rr.uniform(.35,.95); q=Vector(P_[1]).lerp(Vector(P_[2]),(z_-.35)/.65); b_=rr.random()*6.28; l2=rr.uniform(.012,.035); o2=curve([tuple(q),tuple(q+Vector((math.cos(b_)*l2,math.sin(b_)*l2,l2*.8)))],.0007,ch if rr.random()<.8 else ash,'Twiglet'); o2.parent=o
+        for f_ in range(1,74,9): o.rotation_euler=(math.radians(3.5*math.sin(f_*.09+x_*7)),math.radians(4.5*math.sin(f_*.07+y_*9)),0); o.keyframe_insert('rotation_euler',frame=f_)
+    area((bx+.8,by+1.0,h(bx,by)+.7),(bx,by,h(bx,by)+.05),34,.5,(.95,.97,1),name='Rake'); area((bx-1.0,by-.1,h(bx,by)+.5),(bx,by,h(bx,by)+.05),6,.4,(1,.78,.55),name='Kick'); mist(by+.7,.3)
+    go([(1,(bx-.10,by-.62,h(bx,by)+.13),(bx+.02,by,h(bx,by)+.085)),(66,(bx+.05,by-.56,h(bx,by)+.12),(bx+.03,by,h(bx,by)+.085))],52,2.8,[(1,(bx,by-.06,h(bx,by)+.08))],66,den=.05,shake=.002)
+elif SHOT=='darktrail':   # 111: high above the dark trail
+    dusk(.75); os.environ.setdefault('FOGY','-8.9'); os.environ.setdefault('DEN','.05'); terrain(); rock(tx(1)+1.4,1.4,1.8,'namaqualand_boulder_04',30); rock(tx(3)-1.6,3.2,2.0,'namaqualand_boulder_06',200); rock(tx(-1)-1.3,-.7,1.2,'boulder_01',20); dress(); mist(3.0,.2)
+    rim((2.6,6.5,6.0),(0,3,0),EV('MOON',1100.),1.2,(.55,.72,1)); go([(1,P(-.5,-3.2,3.4),P(tx(2),2.2,.1)),(77,P(-.2,-2.4,3.2),P(tx(2.6),2.8,.1))],30,3.2,[(1,P(tx(1),1,.1))],77)
+elif SHOT in('darkboots','herboots'):   # 110: her smooth boots on wet rock in the dark; 144: the same trail, grey light
+    for m_ in {m for n_ in her.COAT+['Skirt'] for o_ in [bpy.data.objects.get(n_)] if o_ for m in o_.data.materials if m}:       # matte wool: no shiny ridges when the moon comes from behind
+        b_=next((x for x in m_.node_tree.nodes if x.type=='BSDF_PRINCIPLED'),None)
+        if not b_: continue
+        for k_,v_ in (('Roughness',1.),('Specular IOR Level',.06),('Coat Weight',0.),('Sheen Weight',.10),('Sheen Roughness',.9)):
+            for l_ in list(b_.inputs[k_].links): m_.node_tree.links.remove(l_)
+            b_.inputs[k_].default_value=v_
+    dark_=SHOT=='darkboots'; dusk(.75) if dark_ else None; os.environ.setdefault('FOGY','.8'); HOT+=[(0,y_,1.0) for y_ in np.arange(-6,10,1.)]; terrain(); rock(-1.5,1.6,1.4,'namaqualand_boulder_06',40); rock(1.4,2.2,1.6,'namaqualand_boulder_04',10); rock(.75,-.55,.5,'rock_07',30); rock(-.85,.2,.6,'boulder_01',30); dress(); clip=her_walks(0.,.42,34.); g_=h(0,0)
+    rim((1.9,2.6,2.2),(0,0,.3),EV('MOON',80. if dark_ else 120.),1.9 if dark_ else .8,(.55,.72,1) if dark_ else (.92,.96,1)); rim((-1.6,-.5,.8),(0,0,.2),18. if dark_ else 26.,.5,(.6,.76,1) if dark_ else (1,.93,.84))
+    if dark_: go_her([(1,(.36,-1.55,g_+.17),(.02,.10,g_+.26)),(78,(.28,-1.05,g_+.19),(.02,.6,h(0,.6)+.28))],42,2.4,[(1,(0,-.05,g_+.12)),(78,(0,.5,h(0,.5)+.12))],78,clip,shake=.003)
+    else: go_her([(1,(-.85,-.55,g_+.10),(.02,.15,g_+.17)),(48,(-.80,-.25,g_+.10),(.02,.45,h(0,.45)+.17))],45,2.4,[(1,(0,.0,g_+.12)),(48,(0,.35,h(0,.35)+.12))],48,clip,shake=.003)
+elif SHOT in('herfront','herhand','herup'):   # 116: she comes out of the fog, face blank; 117: her gloved hand; 143: up the trail from behind
+    HOT+=[(0,y_,1.2) for y_ in np.arange(-8,14,1.)]; terrain(); rock(-2.2,2.6,2.2,'namaqualand_boulder_06',40); rock(2.3,3.6,2.4,'namaqualand_boulder_04',10); dress()
+    if SHOT=='herup':
+        mist(4.4,.22); clip=her_walks(1.2,.40,30.); rim((2.4,4.2,3.2),(0,1.2,1.2),300,1.2); rim((-2.2,.2,1.8),(0,1.2,1.1),40,1.0); go_her([(1,(-.42,-1.9,h(-.42,-1.9)+1.02),(.02,1.6,h(0,1.6)+1.10)),(53,(-.34,-1.3,h(-.34,-1.3)+1.02),(.02,2.0,h(0,2.0)+1.10))],38,2.2,[(1,(0,1.2,h(0,1.2)+1.1)),(53,(0,1.6,h(0,1.6)+1.1))],53,clip,den=.075)
+    else:
+        os.environ.setdefault('FOGY','.9'); r=HER[0]; spd,c0=(.30 if SHOT=='herfront' else .05),34.; r.rotation_euler=(0,0,math.radians(-20)); r.location=(0,0,0); bpy.context.view_layer.update(); sc().frame_set(int(c0)); bpy.context.view_layer.update(); q=HER[1].matrix_world@HER[1].pose.bones['hips'].head; r.location=(-q.x,-q.y,h(0,0)+.03); clip=lambda f:c0+(f-1)*spd; bpy.context.view_layer.update(); hb_=lambda b:HER[1].matrix_world@HER[1].pose.bones[b].head
+        rim((2.0,1.8,2.8),(0,0,1.3),EV('RK',150.),1.0); rim((-1.9,-1.1,2.0),(0,0,1.35),EV('K1',34.),.8)
+        if SHOT=='herfront': go_her([(1,(-.55,-2.5,h(0,-2.5)+1.18),(.0,0,h(0,0)+1.40)),(67,(-.42,-2.05,h(0,-2.05)+1.26),(-.03,-.3,h(0,0)+1.44))],55,5.6,[(1,(0,-.13,h(0,0)+1.5)),(67,(-.05,-.50,h(0,0)+1.5))],67,clip,den=.09)
+        else:
+            hb=hb_('hand.R')
+            def hand_(s_):                                      # where the glove itself is, not its bone
+                dg=bpy.context.evaluated_depsgraph_get(); b0=hb_('hand.R'); best=None
+                for o in kit.family(HER[0]):
+                    if o.type!='MESH' or not ('glove' in o.name.lower() or o.name.lower().startswith('hand')) or o.hide_render: continue
+                    ev=o.evaluated_get(dg); me=ev.to_mesh(); V=[ev.matrix_world@v.co for v in me.vertices][::7]; ev.to_mesh_clear(); V=[v for v in V if (v-b0).length<.26]
+                    if len(V)>20: c=sum(V,Vector())/len(V); best=c if best is None else best; print('GLOVE',o.name,len(V),tuple(round(x,3) for x in c),'bone',tuple(round(x,3) for x in b0))
+                return best or b0
+            K_=[]
+            for f_ in (1,14,27,40,53): sc().frame_set(int(clip(f_))); bpy.context.view_layer.update(); K_.append((f_,hand_(sc())))
+            k=K_[0][1]; area((k.x-.55,k.y-.55,k.z+.45),k,EV('GL',9.),.30,(.92,.95,1),name='Glove light'); area((k.x-.75,k.y+.40,k.z+.22),k,EV('GR',16.),.18,(.86,.93,1),name='Glove edge'); print('HAND',K_[0],K_[-1])
+            go_her([(f_,(p_.x-.42+.06*(f_/53),p_.y-.50+.05*(f_/53),p_.z+.08),(p_.x+.015,p_.y,p_.z+.01)) for f_,p_ in K_],58,14.,K_,53,clip,den=.09,shake=.002)
+elif SHOT=='final':    # 146: into the fog until it turns white, the title letters dissolving
+    HOT+=[(0,y_,1.35) for y_ in np.arange(-8,14,1.)]; terrain(); dress(); mist(2.4,.10); mist(10.5,.3); m2=stone(.12); LX,LY,LZ=EV('LX',.62),EV('LY',7.4),h(0,7.4)+EV('LZ',1.15)
+    for t_,z_ in (('ISDAL',1.02),('WOMAN',0.)): L2=letters(t_,LX,LY,EV('LS',1.25),m2,.12,'CENTER',1.06); L2.location.z=LZ+z_*1.0; os.environ.setdefault('FOGY','2.2')
+    go([(1,P(0,-3.2,1.25),(0,6,h(0,6)+1.6)),(68,P(0,-1.6,1.30),(0,6,h(0,6)+1.75))],32,3.2,[(1,(0,4,h(0,4)+1))],68,den=.085)
+elif SHOT=='push':       # 2: low push over wet boulders toward the fog
     HOT+=[(float(tx(-3)),-3,1.0)]
     terrain(); rock(tx(-.8)-1.35,-.6,1.7,'namaqualand_boulder_04',40); rock(tx(1.2)+1.75,1.4,2.1,'namaqualand_boulder_06',110); rock(tx(-2)+.95,-1.7,.8,'boulder_01',10); dress(); mist(1.0)
     go([(1,P(tx(-4),-4.0,.62),P(tx(3)-.2,3,1.2)),(58,P(tx(-3.4)+.1,-3.2,.6),P(tx(3)-.2,4,1.25))],28,2.8,[(1,P(tx(-.8)-1.35,-.6,.6)),(58,P(tx(1.2)+1.2,1.4,.6))],58)
@@ -303,18 +376,20 @@ elif SHOT=='macro':    # 9: slide over scorched ground: melted bottle, charred c
 elif SHOT=='pboots':   # 20: two officers' boots come up the trail between boulders
     HOT+=[(float(tx(y_)),y_,1.0) for y_ in (-1.5,-.5,.6,1.8)]; terrain(); rock(tx(-1)+1.55,-.7,1.5,'namaqualand_boulder_04',200); rock(tx(1.6)-1.7,1.5,1.9,'namaqualand_boulder_06',60); dress(); mist(3.4,.2)
     a=actor('constable'); gait.setup_walk(a,(float(tx(.9))-.26,.95),-math.pi/2,h,1,44,T=2.7,step=.42,phase0=.35); b=actor('detective_younger'); gait.setup_walk(b,(float(tx(2.1))+.34,2.0),-math.pi/2,h,1,44,T=2.9,step=.42,phase0=.8)
+    bpy.context.view_layer.update(); import legs; legs.coatwalk(a,44)
     rim((-2.4,3.2,2.6),(tx(.8),.8,.7),260,objs=[a,b]); rim((2.6,.2,1.6),(tx(.8),.8,.5),45,objs=[a,b])
     go([(1,P(tx(-1)+.30,-1.05,.13),P(tx(.9)-.1,.9,.30)),(44,P(tx(-1)+.20,-.95,.12),P(tx(.9)-.1,.7,.28))],40,2.2,[(1,P(tx(.7)-.2,.75,.25)),(44,P(tx(.2)-.2,.30,.25))],44)
 elif SHOT=='torch':    # 21: beside them at knee height, wet heather sliding past the lens
     HOT+=[(float(tx(y_)),y_,.75) for y_ in np.arange(-3,3,.6)]; os.environ.setdefault('FOGY','-8.9'); os.environ.setdefault('DEN','.045'); terrain(); rock(1.9,1.3,1.8,'namaqualand_boulder_05',120); dress()
     a=actor('detective_older'); gait.setup_walk(a,(float(tx(-.9)),-1.0),math.pi/2,h,1,56,T=2.8,step=.44,phase0=.1); b=actor('constable'); gait.setup_walk(b,(float(tx(.3))+.45,.25),math.pi/2,h,1,56,T=2.6,step=.42,phase0=.25)
+    import legs; [legs.coatwalk(q_,56) for q_ in (a,b)]; a['held']=1
     bpy.context.view_layer.update()
     rim((1.6,2.4,2.4),(0,0,.7),520,objs=[a,b]); rim((-2.6,-.2,1.9),(0,0,.5),110,objs=[a,b])
     go([(1,P(tx(-1)-1.55,-1.20,.50),P(tx(-.6)+.1,-.75,.62)),(56,P(tx(-.4)-1.50,-.45,.48),P(tx(0)+.1,.02,.60))],35,2.0,[(1,P(tx(-.8),-.8,.5)),(56,P(tx(-.1),-.1,.5))],56)
 elif SHOT=='detface':  # 22: the older detective, three-quarter, fog behind
     HOT+=[(0,0,1.1),(.5,-1.2,.9)]; terrain(); rock(-2.2,1.6,2.6,'namaqualand_boulder_06',20); rock(1.7,2.4,2.4,'namaqualand_boulder_04',150); dress(); mist(1.6,.2)
-    a=stand('detective_older',0,0,14); b=stand('constable',.95,1.35,-30); breathe(a,77); bone(a,'head',7,4,-6,1); bone(a,'head',-2,2,8,77)
-    rim((-2.0,1.4,2.5),(0,0,1.6),230,1.0,objs=[a,b]); rim((1.55,-1.15,1.75),(0,0,1.60),EV('K1',62.),1.7,objs=[a,b])      # soft light all round the face, no hard half shadow
+    a=stand('detective_older',0,0,14); b=stand('constable',1.35,1.45,-30); breathe(a,77); bone(a,'head',7,4,-6,1); bone(a,'head',-2,2,8,77)
+    rim((-2.0,1.4,2.5),(0,0,1.6),150,1.0,objs=[a,b]); rim((1.55,-1.15,1.75),(0,0,1.60),EV('K1',33.),1.5,objs=[a,b]); rim((-.9,-1.7,.75),(0,0,1.5),EV('K2',2.),1.2,objs=[a,b])      # soft light all round the face, no hard half shadow
     go([(1,P(-.66,-1.12,1.56),P(.06,0,1.60)),(77,P(-.52,-.90,1.57),P(.05,0,1.61))],62,1.8,[(1,P(0,-.1,1.62))],77)
 elif SHOT=='label':    # 18, 19: ONE / THE ERASURE woven into a label on the scorched ground
     os.environ['BURNT']='1'; bx,by=BURN; HOT+=[(bx,by,1.2)]; terrain(xr=(-4,7),yr=(0,9),res=.02); rock(bx+1.0,by+1.1,1.6,'namaqualand_boulder_04',20); dress(n_rock=20,n_grass=260,n_fern=40,yr=(1,9)); burnt_props(60)
@@ -347,7 +422,7 @@ elif SHOT in('props','packet'):   # 32: what lay beside her, seen from above; 33
     os.environ['BURNT']='1'; bx,by=BURN; HOT+=[(bx,by,1.2)]; terrain(xr=(-4,7),yr=(0,9),res=.02); rock(bx+1.0,by+1.1,1.6,'namaqualand_boulder_04',20); dress(n_rock=20,n_grass=260,n_fern=40,yr=(1,9)); burnt_props(60)
     for _ in range(60): rock(bx+random.uniform(-.9,.9),by+random.uniform(-.6,.6),random.uniform(.02,.07),'rock_09')
     import desk_label as DL; at=lambda x,y,z=0:(bx+x,by+y,h(bx+x,by+y)+z)
-    DL.lunch(at(-.045,-.055,.008),-8); DL.pills(at(.060,.055,.026),-62); melted_bottle(at(-.150,.085,.032),12); melted_bottle(at(.205,-.030,.032),-74)
+    DL.lunch(at(-.045,-.055,.008),-8); DL.pills(at(.060,.055,.026),-62); melted_bottle(at(-.028,.120,.032),192,1); melted_bottle(at(.150,-.075,.040),74,2,(.30,.28,.24))
     area(at(.7,.8,.5),at(0,0),18,.35,(.95,.97,1),name='Rake'); area(at(-.9,.3,.45),at(0,0),5,.3,(1,.75,.5),name='Kick')
     if SHOT=='props': go([(1,at(.05,-.30,.46),at(.03,.002,.02)),(60,at(.0,-.25,.40),at(.015,-.004,.02))],37,5.0,[(1,at(-.02,-.05,.04)),(60,at(-.03,-.05,.04))],60,den=.03,shake=.0015)
     else: go([(1,at(-.16,-.30,.135),at(.0,-.020,.022)),(60,at(-.10,-.28,.120),at(.012,-.020,.024))],46,5.6,[(1,at(-.05,-.09,.03)),(60,at(-.045,-.09,.03))],60,den=.03,shake=.0015)
@@ -364,12 +439,12 @@ elif SHOT=='crane':    # 38: high over the trail, dropping slowly between the sl
     HOT+=[(float(tx(y_)),y_,.8) for y_ in np.arange(-5,9,1.)]; os.environ.setdefault('FOGY','-1.0'); terrain(); rock(tx(.2)-1.7,.2,2.2,'namaqualand_boulder_05',10); rock(tx(1.7)+1.8,1.7,2.4,'namaqualand_boulder_04',160); rock(tx(3.6)-1.5,3.6,1.8,'namaqualand_boulder_06',60); dress(); mist(1.6,.35,vy=.9); mist(4.2,.4,vy=.9); os.environ.setdefault('EXPO','.75')
     go([(1,P(tx(-4.4)+.5,-4.6,3.5),P(tx(2.2),2.2,.3)),(67,P(tx(-4.0)+.3,-4.1,2.5),P(tx(2.4),2.4,.35))],30,4.0,[(1,P(tx(.6),.6,.3)),(67,P(tx(.6),.6,.3))],67,back=1100)
 elif SHOT in('crouch','tweez'):   # 24: officers bent over the roped-off place; 23: gloved hands lift a burnt scrap with tweezers
-    os.environ['BURNT']='1'; bx,by=BURN; HOT+=[(bx,by,1.5),(.75,1.2,.9),(1.1,2.6,.8),(bx,by-1.7,1.2)]; terrain(); rock(bx-2.2,by+1.4,1.9,'namaqualand_boulder_04',20); rock(bx+2.0,by+1.5,2.3,'namaqualand_boulder_05',150,sink=.45); dress(); burnt_props(50)
+    os.environ['BURNT']='1'; bx,by=BURN; HOT+=[(bx,by,1.5),(.75,1.2,.9),(1.1,2.6,.8),(bx,by-1.7,1.2)]; terrain(); rock(bx-2.85,by+1.75,1.9,'namaqualand_boulder_04',20); rock(bx+2.0,by+1.5,2.3,'namaqualand_boulder_05',150,sink=.45); dress(); burnt_props(50)
     wd=pbr('wood_table_worn',2,(.45,.38,.30),key='stake'); rp=flat('Rope',(.42,.35,.24),.9,noise=.4,nscale=500,bump=.6); Q=[(bx-1.35,by-1.05),(bx+1.35,by-1.0),(bx+1.45,by+.95),(bx-1.3,by+1.0)]; tp=[]
     for x_,y_ in Q: g=h(x_,y_); mb=MB(); mb.cyl((x_,y_,g-.1),(x_+.02,y_,g+.62),.017,wd,10); mb.obj('Stake'); tp.append(Vector((x_+.018,y_,g+.55)))
     for k in range(4):
         a_,b_=tp[k],tp[(k+1)%4]; c=bpy.data.curves.new('Rope','CURVE'); c.dimensions='3D'; c.bevel_depth=.0055; q=c.splines.new('POLY'); q.points.add(24)
-        for i in range(25): t=i/24; v=a_.lerp(b_,t); v.z-=.16*4*t*(1-t); q.points[i].co=(*v,1)
+        for i in range(25): t=i/24; v=a_.lerp(b_,t); v.z-=(.34 if k==2 else .16)*4*t*(1-t); q.points[i].co=(*v,1)
         c.materials.append(rp); link(bpy.data.objects.new('Rope',c))
     def crouch(name,x,y,rz,dz,back,hd,spread=.10,fwd=(.10,-.16)):
         """hips sink, feet stay planted: legs solved to the feet, knees forward"""
@@ -399,10 +474,12 @@ elif SHOT in('crouch','tweez'):   # 24: officers bent over the roped-off place; 
     SG=EV('SG',1.)
     if SHOT=='crouch':
         fa=lambda x,y: math.degrees(math.atan2(bx-x,-(by-y)))
-        a=crouch('detective_younger',bx-.72,by+.42,fa(bx-.72,by+.42),.47,34*SG,-14*SG); cast.reach(a,'R',(bx-.22,by+.10,h(bx-.22,by+.1)+.16)); cast.reach(a,'L',(bx-.42,by-.02,h(bx-.4,by)+.46))
-        b=crouch('constable',bx+.62,by+.62,fa(bx+.62,by+.62),.10,46*SG,-18*SG,.12); cast.reach(b,'L',(bx+.55,by+.18,h(bx+.5,by+.2)+.62)); cast.reach(b,'R',(bx+.30,by+.30,h(bx+.3,by+.3)+.60))
-        rim((bx+.4,by+3.2,h(bx,by)+3.0),(bx,by,h(bx,by)+.6),360,1.2,objs=[a,b]); rim((bx-2.6,by-1.4,h(bx,by)+1.6),(bx,by,h(bx,by)+.6),50,1.0,objs=[a,b]); mist(by+1.6,.2)
-        go([(1,(bx-1.05,by-2.05,h(bx-1.05,by-2.05)+.42),(bx+.02,by+.25,h(bx,by)+.62)),(77,(bx-.70,by-1.95,h(bx-.7,by-1.95)+.38),(bx+.02,by+.25,h(bx,by)+.64))],38,2.4,[(1,(bx-.5,by+.2,h(bx,by)+.6)),(77,(bx-.5,by+.2,h(bx,by)+.6))],77)
+        import people; a=cast.actor('detective_younger',(0,0,0),0); people.put(a,'24'); x_,y_=bx-.62,by+.34; dg=bpy.context.evaluated_depsgraph_get(); sh=[o for o in a.children if o.type=='MESH' and ('shoe' in o.name.lower() or 'sole' in o.name.lower() or 'boot' in o.name.lower())]; lowz=min((o.matrix_world@v.co).z for o in sh for v in o.evaluated_get(dg).data.vertices); print('SHOES',[o.name for o in sh],lowz); a.location=(x_,y_,h(x_,y_)+a.location.z-lowz-.012+EV('AZ',0.)); a.rotation_euler=(0,0,math.radians(fa(x_,y_)+EV('ARZ',-22.))); up=Vector((0,0,1)); kn=lambda ac,sd: ac.matrix_world@ac.pose.bones['shin.'+sd].head; bpy.context.view_layer.update()
+        b=crouch('constable',bx+.62,by+.62,fa(bx+.62,by+.62),.10,46*SG,-18*SG,.12); fb=(Vector((bx,by,0))-Vector((bx+.62,by+.62,0))).normalized(); lb=up.cross(fb); bpy.context.view_layer.update(); KL,KR=kn(b,'L'),kn(b,'R')
+        for sd,K,sg in (('L',KL,1),('R',KR,-1)): cast.reach(b,sd,tuple(K+up*.16+fb*.02+lb*sg*.02),pole=tuple(K-fb*.8+lb*sg*.8+up*.5))
+        hands.hands(b,dict(curl=46,close=.8),dict(curl=46,close=.8))
+        rim((bx+.4,by+3.2,h(bx,by)+3.0),(bx,by,h(bx,by)+.6),360,1.2,objs=[a],skip='Trousers'); rim((bx+.4,by+3.2,h(bx,by)+3.0),(bx,by,h(bx,by)+.6),360,1.2,objs=[b]); rim((bx-2.6,by-1.4,h(bx,by)+1.6),(bx,by,h(bx,by)+.6),50,1.0,objs=[a,b]); mist(by+1.6,.2)
+        go([(1,(bx-1.05,by-2.45,h(bx-1.05,by-2.45)+.70),(bx-.08,by+.25,h(bx,by)+.55)),(77,(bx-.70,by-2.30,h(bx-.7,by-2.30)+.64),(bx-.08,by+.25,h(bx,by)+.57))],35,2.4,[(1,(bx-.5,by+.2,h(bx,by)+.6)),(77,(bx-.5,by+.2,h(bx,by)+.6))],77)
 elif SHOT in('title','titleW'):   # 16, 17: ISDAL | WOMAN stand in the fog as mossy stone; she walks through the gap
     HOT+=[(0,y_,1.35) for y_ in np.arange(-8,14,1.)]+[(x_,4.2,.8) for x_ in np.arange(-6.5,6.6,1.)]+[(x_,y_,1.1) for x_ in np.arange(-6.5,-.9,1.) for y_ in (.6,2.,3.2)]
     terrain(); dress(n_rock=60,n_grass=300); m=stone()
