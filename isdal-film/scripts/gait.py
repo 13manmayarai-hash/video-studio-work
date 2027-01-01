@@ -10,7 +10,7 @@ def setup_walk(arm,start,heading,ground,f0,f1,fps=24,T=2.6,step=0.45,phase0=0.0,
     B=arm.data.bones
     hipL=B['thigh.L'].head_local; kneeL=B['shin.L'].head_local; ankL=B['foot.L'].head_local
     l1=(kneeL-hipL).length; l2=(ankL-kneeL).length; ank_h=ankL.z; side=abs(ankL.x)
-    hip_h=hipL.z
+    hip_h=hipL.z; base=max(0.,arm.get('base',0.)-.004)             # soles stand on the ground, not in it
     # world frame of the walker: char forward is local -Y
     fwd=Vector((math.cos(heading),math.sin(heading),0)); left=Vector((-fwd.y,fwd.x,0))
     # rz so that local -Y maps to fwd: R(rz)@(0,-1,0)=fwd -> rz=heading+pi/2
@@ -29,7 +29,7 @@ def setup_walk(arm,start,heading,ground,f0,f1,fps=24,T=2.6,step=0.45,phase0=0.0,
     for f in range(f0,f1+1):
         t=(f-f0)/fps; G=Vector((start[0],start[1],0))+fwd*(v*t)
         pL=(phase0+t/T)%1.0
-        gz=ground(G.x,G.y)
+        gz=ground(G.x,G.y)+base
         bob=-base_drop-0.012*(1+math.cos(4*math.pi*pL))*0.5
         arm.location=(G.x,G.y,gz+bob); arm.keyframe_insert('location',frame=f)
         for sd in 'LR':
@@ -44,7 +44,7 @@ def setup_walk(arm,start,heading,ground,f0,f1,fps=24,T=2.6,step=0.45,phase0=0.0,
             else:
                 s=(p-0.6)/0.4; s2=(1-math.cos(math.pi*s))/2; off=-d+2*d*s2; up=lift*math.sin(math.pi*s)+0.22*math.sin(math.radians(32))*(1-s)**2
                 pitch=math.radians(32)*(1-s)**2 - math.radians(12)*max(0,(s-0.75)/0.25)
-            A=G+fwd*off+left*(side*sgn); A.z=ground(A.x,A.y)+ank_h+up
+            A=G+fwd*off+left*(side*sgn); A.z=ground(A.x,A.y)+base+ank_h+up
             ik.location=A; ik.keyframe_insert('location',frame=f)
             K=G+fwd*0.9+left*(side*sgn); K.z=gz+0.5; pole.location=K; pole.keyframe_insert('location',frame=f)
             q=Quaternion(left,pitch)@rest_foot[sd]; fr.rotation_quaternion=q; fr.keyframe_insert('rotation_quaternion',frame=f)
