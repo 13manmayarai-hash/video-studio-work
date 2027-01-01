@@ -15,6 +15,12 @@ jobs:
     steps:
       - run: pip install -q kaggle
       - run: kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render"; kaggle quota || true; timeout 60 kaggle kernels logs "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -c 9000 || true
+      - name: What else is running, and what the tool can ask for
+        run: |
+          date -u; kaggle --version; kaggle quota -h 2>&1 | head -20 || true
+          kaggle kernels list --mine --sort-by dateRun --page-size 20 -v 2>&1 | cut -d, -f1,4- | head -25 || true
+          for k in $(kaggle kernels list --mine --sort-by dateRun --page-size 12 -v 2>/dev/null | tail -n +2 | cut -d, -f1); do kaggle kernels status "$k" 2>&1 | tail -1; done
+          kaggle kernels push -h 2>&1 | head -40
       - name: Fetch the pictures if the render has finished
         run: |
           st=$(kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -1)
