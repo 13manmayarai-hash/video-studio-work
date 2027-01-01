@@ -2,7 +2,7 @@ name: Render the Isdal film on Kaggle GPU
 on:
   push:
     branches: [render/isdal-film]
-    paths: ['isdal-film/jobs.json']
+    paths: ['isdal-film/kaggle/start.txt']       # a new job.json does not send the job again: Kaggle reads the list when it starts
 permissions:
   contents: write
 concurrency: {group: isdal-film, cancel-in-progress: false}

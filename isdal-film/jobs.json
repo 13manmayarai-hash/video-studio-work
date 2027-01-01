@@ -1,2389 +1,236 @@
 [
 {
-"id": "s05_turn",
+"id": "s001",
+"script": "shot01_film.py",
+"frames": [
+1,
+101
+],
+"range": true,
+"spp": 48,
+"env": {
+"NOISE": 0.03
+},
+"grade": {},
+"at": 0
+},
+{
+"id": "s002",
 "script": "valley8.py",
 "frames": [
-20
+1,
+57
 ],
+"range": true,
 "spp": 64,
+"env": {
+"SHOT": "push",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 101
+},
+{
+"id": "s003",
+"script": "valley8.py",
+"frames": [
+1,
+58
+],
+"range": true,
+"spp": 64,
+"env": {
+"SHOT": "boulder",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 158
+},
+{
+"id": "s004",
+"script": "valley8.py",
+"frames": [
+1,
+38
+],
+"range": true,
+"spp": 64,
+"env": {
+"SHOT": "boots",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 216
+},
+{
+"id": "s005",
+"script": "valley8.py",
+"frames": [
+1,
+36
+],
+"range": true,
+"spp": 32,
 "env": {
 "SHOT": "turn",
-"NOISE": 0.03
+"NOISE": 0.05
 },
 "grade": {
 "con": 1.12
 },
-"size": [
-1920,
-1080
-]
+"at": 254
 },
 {
-"id": "s07_face",
+"id": "s006",
 "script": "valley8.py",
 "frames": [
-24
+1,
+36
 ],
-"spp": 64,
+"range": true,
+"spp": 32,
 "env": {
-"SHOT": "face",
-"NOISE": 0.03
+"SHOT": "stop",
+"NOISE": 0.05
 },
 "grade": {
 "con": 1.12
 },
-"size": [
-1920,
-1080
-]
+"at": 290
 },
 {
-"id": "s08_shoulder",
+"id": "s007",
 "script": "valley8.py",
 "frames": [
-30
-],
-"spp": 64,
-"env": {
-"SHOT": "shoulder",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s16_title",
-"script": "valley8.py",
-"frames": [
-45
-],
-"spp": 64,
-"env": {
-"SHOT": "title",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s17_titleW",
-"script": "valley8.py",
-"frames": [
-40
-],
-"spp": 64,
-"env": {
-"SHOT": "titleW",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s18_label",
-"script": "valley8.py",
-"frames": [
-12
-],
-"spp": 64,
-"env": {
-"SHOT": "label",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s20_pboots",
-"script": "valley8.py",
-"frames": [
-20
-],
-"spp": 64,
-"env": {
-"SHOT": "pboots",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s21_torch",
-"script": "valley8.py",
-"frames": [
-8
-],
-"spp": 64,
-"env": {
-"SHOT": "torch",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s22_detface",
-"script": "valley8.py",
-"frames": [
-30
-],
-"spp": 64,
-"env": {
-"SHOT": "detface",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s23_tweez",
-"script": "valley8.py",
-"frames": [
-30
-],
-"spp": 64,
-"env": {
-"SHOT": "tweez",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s24_crouch",
-"script": "valley8.py",
-"frames": [
-30
-],
-"spp": 64,
-"env": {
-"SHOT": "crouch",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s26_fogpush",
-"script": "valley8.py",
-"frames": [
-20
-],
-"spp": 64,
-"env": {
-"SHOT": "fogpush",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s27_twig",
-"script": "valley8.py",
-"frames": [
-20
-],
-"spp": 64,
-"env": {
-"SHOT": "twig",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s30_ribbon",
-"script": "valley8.py",
-"frames": [
-26
-],
-"spp": 64,
-"env": {
-"SHOT": "ribbon",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s31_low",
-"script": "valley8.py",
-"frames": [
-30
-],
-"spp": 64,
-"env": {
-"SHOT": "low",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s32_props",
-"script": "valley8.py",
-"frames": [
-30
-],
-"spp": 64,
-"env": {
-"SHOT": "props",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s33_packet",
-"script": "valley8.py",
-"frames": [
-30
-],
-"spp": 64,
-"env": {
-"SHOT": "packet",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s38_crane",
-"script": "valley8.py",
-"frames": [
-30
-],
-"spp": 64,
-"env": {
-"SHOT": "crane",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s39_edge",
-"script": "valley8.py",
-"frames": [
-40
-],
-"spp": 64,
-"env": {
-"SHOT": "edge",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s12_board",
-"script": "board.py",
-"frames": [
-46
-],
-"spp": 64,
-"env": {
-"SHOT": "nine",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s12_board_b",
-"script": "board.py",
-"frames": [
-10
-],
-"spp": 64,
-"env": {
-"SHOT": "nine",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s13_evidence",
-"script": "desk.py",
-"frames": [
-46
-],
-"spp": 64,
-"env": {
-"SHOT": "evidence",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s25_row",
-"script": "details.py",
-"frames": [
+1,
 44
 ],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "face",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 326
+},
+{
+"id": "s008",
+"script": "valley8.py",
+"frames": [
+1,
+45
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "shoulder",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 370
+},
+{
+"id": "s009",
+"script": "valley8.py",
+"frames": [
+1,
+77
+],
+"range": true,
+"spp": 64,
+"env": {
+"SHOT": "macro",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 415
+},
+{
+"id": "s010",
+"script": "desk.py",
+"frames": [
+1,
+77
+],
+"range": true,
+"spp": 64,
+"env": {
+"SHOT": "collar",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 492
+},
+{
+"id": "s011",
+"script": "station.py",
+"frames": [
+1,
+91
+],
+"range": true,
 "spp": 64,
 "env": {
 "SHOT": "row",
 "NOISE": 0.03
 },
 "grade": {},
-"size": [
-1920,
-1080
-]
+"at": 569
 },
 {
-"id": "s28_pinout",
-"script": "board.py",
+"id": "s013",
+"script": "desk.py",
 "frames": [
-40
+1,
+91
 ],
+"range": true,
 "spp": 64,
 "env": {
-"SHOT": "pinout",
+"SHOT": "evidence",
 "NOISE": 0.03
 },
 "grade": {},
-"size": [
-1920,
-1080
-]
+"at": 749
 },
 {
-"id": "s29_pinlow",
-"script": "board.py",
+"id": "s014",
+"script": "desk.py",
 "frames": [
-20
-],
-"spp": 64,
-"env": {
-"SHOT": "pinlow",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s34_glasses",
-"script": "details.py",
-"frames": [
-50
-],
-"spp": 64,
-"env": {
-"SHOT": "glasses",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s35_finger",
-"script": "details.py",
-"frames": [
-50
-],
-"spp": 64,
-"env": {
-"SHOT": "finger",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s36a_lining",
-"script": "details.py",
-"frames": [
-14
-],
-"spp": 64,
-"env": {
-"SHOT": "lining",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s36b_neck",
-"script": "details.py",
-"frames": [
-14
-],
-"spp": 64,
-"env": {
-"SHOT": "neck",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s36c_shoe",
-"script": "details.py",
-"frames": [
-14
-],
-"spp": 64,
-"env": {
-"SHOT": "tongue",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s37_seam",
-"script": "details.py",
-"frames": [
-30
-],
-"spp": 64,
-"env": {
-"SHOT": "seam",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s040",
-"script": "evid.py",
-"frames": [
-18
-],
-"spp": 48,
-"env": {
-"SHOT": "40",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s041",
-"script": "evid.py",
-"frames": [
-22
-],
-"spp": 48,
-"env": {
-"SHOT": "41",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s042",
-"script": "rooms.py",
-"frames": [
-28
-],
-"spp": 48,
-"env": {
-"SHOT": "42",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s043",
-"script": "rooms.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "43",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s044",
-"script": "rooms.py",
-"frames": [
-34
-],
-"spp": 48,
-"env": {
-"SHOT": "44",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s045",
-"script": "rooms.py",
-"frames": [
-24
-],
-"spp": 48,
-"env": {
-"SHOT": "45",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s046",
-"script": "evid.py",
-"frames": [
-66
-],
-"spp": 48,
-"env": {
-"SHOT": "46",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s047",
-"script": "evid.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "47",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s048",
-"script": "evid.py",
-"frames": [
-20
-],
-"spp": 48,
-"env": {
-"SHOT": "48",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s049",
-"script": "evid.py",
-"frames": [
-22
-],
-"spp": 48,
-"env": {
-"SHOT": "49",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s050",
-"script": "evid.py",
-"frames": [
-28
-],
-"spp": 48,
-"env": {
-"SHOT": "50",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s051",
-"script": "evid.py",
-"frames": [
-32
-],
-"spp": 48,
-"env": {
-"SHOT": "51",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s052",
-"script": "map3.py",
-"frames": [
-200
-],
-"spp": 48,
-"env": {
-"SHOT": "52",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s054",
-"script": "evid.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "54",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s055",
-"script": "evid.py",
-"frames": [
-26
-],
-"spp": 48,
-"env": {
-"SHOT": "55",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s056",
-"script": "rooms.py",
-"frames": [
-22
-],
-"spp": 48,
-"env": {
-"SHOT": "56",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s057",
-"script": "town.py",
-"frames": [
-24
-],
-"spp": 48,
-"env": {
-"SHOT": "57",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s058",
-"script": "rooms.py",
-"frames": [
-24
-],
-"spp": 48,
-"env": {
-"SHOT": "58",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s059",
-"script": "rooms.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "59",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s060",
-"script": "rooms.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "60",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s061",
-"script": "rooms.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "61",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s062",
-"script": "rooms.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "62",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s063",
-"script": "rooms.py",
-"frames": [
-20
-],
-"spp": 48,
-"env": {
-"SHOT": "63",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s064",
-"script": "rooms.py",
-"frames": [
-24
-],
-"spp": 48,
-"env": {
-"SHOT": "64",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s065",
-"script": "evid2.py",
-"frames": [
-14
-],
-"spp": 48,
-"env": {
-"SHOT": "65",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s066",
-"script": "evid2.py",
-"frames": [
-18
-],
-"spp": 48,
-"env": {
-"SHOT": "66",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s067",
-"script": "evid2.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "67",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s068",
-"script": "evid2.py",
-"frames": [
-40
-],
-"spp": 48,
-"env": {
-"SHOT": "68",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s069",
-"script": "evid2.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "69",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s070",
-"script": "evid2.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "70",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s071",
-"script": "rooms.py",
-"frames": [
-40
-],
-"spp": 48,
-"env": {
-"SHOT": "71",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s072",
-"script": "map3.py",
-"frames": [
-100
-],
-"spp": 48,
-"env": {
-"SHOT": "72",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s073",
-"script": "rooms.py",
-"frames": [
-40
-],
-"spp": 48,
-"env": {
-"SHOT": "73",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s074",
-"script": "map3.py",
-"frames": [
-132
-],
-"spp": 48,
-"env": {
-"SHOT": "74",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s076",
-"script": "town.py",
-"frames": [
-24
-],
-"spp": 48,
-"env": {
-"SHOT": "76",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s077",
-"script": "town.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "77",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s078",
-"script": "map3.py",
-"frames": [
-60
-],
-"spp": 48,
-"env": {
-"SHOT": "78",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s079",
-"script": "town.py",
-"frames": [
-40
-],
-"spp": 48,
-"env": {
-"SHOT": "79",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s080",
-"script": "map3.py",
-"frames": [
+1,
 86
 ],
-"spp": 48,
-"env": {
-"SHOT": "80",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s081",
-"script": "evid2.py",
-"frames": [
-20
-],
-"spp": 48,
-"env": {
-"SHOT": "81",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s082",
-"script": "evid2.py",
-"frames": [
-34
-],
-"spp": 48,
-"env": {
-"SHOT": "82",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s083",
-"script": "rooms.py",
-"frames": [
-40
-],
-"spp": 48,
-"env": {
-"SHOT": "83",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s084",
-"script": "town.py",
-"frames": [
-44
-],
-"spp": 48,
-"env": {
-"SHOT": "84",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s085",
-"script": "rooms.py",
-"frames": [
-40
-],
-"spp": 48,
-"env": {
-"SHOT": "85",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s086",
-"script": "rooms.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "86",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s087",
-"script": "rooms.py",
-"frames": [
-34
-],
-"spp": 48,
-"env": {
-"SHOT": "87",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s088",
-"script": "rooms.py",
-"frames": [
-36
-],
-"spp": 48,
-"env": {
-"SHOT": "88",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s089",
-"script": "rooms.py",
-"frames": [
-40
-],
-"spp": 48,
-"env": {
-"SHOT": "89",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s090",
-"script": "town.py",
-"frames": [
-34
-],
-"spp": 48,
-"env": {
-"SHOT": "90",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s091",
-"script": "town.py",
-"frames": [
-20
-],
-"spp": 48,
-"env": {
-"SHOT": "91",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s092",
-"script": "rooms.py",
-"frames": [
-14
-],
-"spp": 48,
-"env": {
-"SHOT": "92",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s093",
-"script": "town.py",
-"frames": [
-40
-],
-"spp": 48,
-"env": {
-"SHOT": "93",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s094",
-"script": "valley8.py",
-"frames": [
-30
-],
+"range": true,
 "spp": 64,
 "env": {
-"SHOT": "tagfamily",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s095",
-"script": "evid2.py",
-"frames": [
-14
-],
-"spp": 48,
-"env": {
-"SHOT": "95",
+"SHOT": "idcard",
 "NOISE": 0.03
 },
 "grade": {},
-"size": [
-1920,
-1080
-]
+"at": 840
 },
 {
-"id": "s096",
-"script": "evid2.py",
-"frames": [
-34
-],
-"spp": 48,
-"env": {
-"SHOT": "96",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s097",
-"script": "evid2.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "97",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s098",
-"script": "evid2.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "98",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s099",
-"script": "evid2.py",
-"frames": [
-16
-],
-"spp": 48,
-"env": {
-"SHOT": "99",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s100",
-"script": "evid2.py",
-"frames": [
-22
-],
-"spp": 48,
-"env": {
-"SHOT": "100",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s101",
-"script": "evid2.py",
-"frames": [
-25
-],
-"spp": 48,
-"env": {
-"SHOT": "101",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s102",
-"script": "evid2.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "102",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s103",
-"script": "evid2.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "103",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s104",
-"script": "valley8.py",
-"frames": [
-30
-],
-"spp": 64,
-"env": {
-"SHOT": "slope",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s105",
-"script": "valley8.py",
-"frames": [
-30
-],
-"spp": 64,
-"env": {
-"SHOT": "stalks",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s106",
-"script": "rooms.py",
-"frames": [
-36
-],
-"spp": 48,
-"env": {
-"SHOT": "106",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s107",
-"script": "rooms.py",
-"frames": [
-36
-],
-"spp": 48,
-"env": {
-"SHOT": "107",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s108",
-"script": "rooms.py",
-"frames": [
-34
-],
-"spp": 48,
-"env": {
-"SHOT": "108",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s109",
-"script": "rooms.py",
-"frames": [
-28
-],
-"spp": 48,
-"env": {
-"SHOT": "109",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s110",
-"script": "valley8.py",
-"frames": [
-30
-],
-"spp": 64,
-"env": {
-"SHOT": "darkboots",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s111",
-"script": "valley8.py",
-"frames": [
-30
-],
-"spp": 64,
-"env": {
-"SHOT": "darktrail",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s112",
-"script": "evid2.py",
-"frames": [
-25
-],
-"spp": 48,
-"env": {
-"SHOT": "112",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s113",
-"script": "evid2.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "113",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s114",
-"script": "evid2.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "114",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s115",
-"script": "evid2.py",
-"frames": [
-40
-],
-"spp": 48,
-"env": {
-"SHOT": "115",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s116",
-"script": "valley8.py",
-"frames": [
-30
-],
-"spp": 64,
-"env": {
-"SHOT": "herfront",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s117",
-"script": "valley8.py",
-"frames": [
-26
-],
-"spp": 64,
-"env": {
-"SHOT": "herhand",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s118",
-"script": "evid2.py",
-"frames": [
-20
-],
-"spp": 48,
-"env": {
-"SHOT": "118",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s119",
-"script": "evid2.py",
-"frames": [
-20
-],
-"spp": 48,
-"env": {
-"SHOT": "119",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s120",
-"script": "evid2.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "120",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s121",
-"script": "evid2.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "121",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s122",
-"script": "town.py",
-"frames": [
-70
-],
-"spp": 48,
-"env": {
-"SHOT": "122",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s123",
-"script": "town.py",
-"frames": [
-40
-],
-"spp": 48,
-"env": {
-"SHOT": "123",
-"NOISE": 0.03,
-"ACTSUB": "1"
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s124",
-"script": "evid2.py",
-"frames": [
-34
-],
-"spp": 48,
-"env": {
-"SHOT": "124",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s125",
-"script": "evid2.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "125",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s126",
-"script": "evid2.py",
-"frames": [
-20
-],
-"spp": 48,
-"env": {
-"SHOT": "126",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s127",
-"script": "evid2.py",
-"frames": [
-24
-],
-"spp": 48,
-"env": {
-"SHOT": "127",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s128",
-"script": "evid2.py",
-"frames": [
-24
-],
-"spp": 48,
-"env": {
-"SHOT": "128",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s129",
-"script": "evid2.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "129",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s130",
-"script": "map3.py",
-"frames": [
-76
-],
-"spp": 48,
-"env": {
-"SHOT": "130",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s131",
-"script": "evid2.py",
-"frames": [
-40
-],
-"spp": 48,
-"env": {
-"SHOT": "131",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s132",
-"script": "evid2.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "132",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s133",
-"script": "evid2.py",
-"frames": [
-36
-],
-"spp": 48,
-"env": {
-"SHOT": "133",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s134",
-"script": "evid2.py",
-"frames": [
-40
-],
-"spp": 48,
-"env": {
-"SHOT": "134",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s135",
-"script": "evid2.py",
-"frames": [
-30
-],
-"spp": 48,
-"env": {
-"SHOT": "135",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s136",
-"script": "valley8.py",
-"frames": [
-14
-],
-"spp": 64,
-"env": {
-"SHOT": "tagseven",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s137",
-"script": "valley8.py",
-"frames": [
-24
-],
-"spp": 64,
-"env": {
-"SHOT": "tagseven2",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s138",
-"script": "evid2.py",
-"frames": [
-36
-],
-"spp": 48,
-"env": {
-"SHOT": "138",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s139",
-"script": "evid2.py",
-"frames": [
-28
-],
-"spp": 48,
-"env": {
-"SHOT": "139",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s140",
-"script": "evid2.py",
-"frames": [
-34
-],
-"spp": 48,
-"env": {
-"SHOT": "140",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s141",
-"script": "map3.py",
-"frames": [
-46
-],
-"spp": 48,
-"env": {
-"SHOT": "141",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s142",
-"script": "evid2.py",
-"frames": [
-34
-],
-"spp": 48,
-"env": {
-"SHOT": "142",
-"NOISE": 0.03
-},
-"grade": {},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s143",
-"script": "valley8.py",
-"frames": [
-26
-],
-"spp": 64,
-"env": {
-"SHOT": "herup",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s144",
-"script": "valley8.py",
-"frames": [
-40
-],
-"spp": 64,
-"env": {
-"SHOT": "herboots",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s145",
-"script": "valley8.py",
-"frames": [
-44
-],
-"spp": 64,
-"env": {
-"SHOT": "tagdusk",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s146",
-"script": "valley8.py",
-"frames": [
-24
-],
-"spp": 64,
-"env": {
-"SHOT": "final",
-"NOISE": 0.03
-},
-"grade": {
-"con": 1.12
-},
-"size": [
-1920,
-1080
-]
-},
-{
-"id": "s15",
+"id": "s015",
 "script": "shot15.py",
 "frames": [
-30,
-60
+1,
+87
 ],
-"spp": 128,
+"range": true,
+"spp": 64,
 "env": {
 "CD": 4.35,
 "LENS": 48,
@@ -2403,89 +250,2114 @@
 "YB": -24,
 "NOISE": 0.03
 },
-"size": [
-1920,
-1080
-]
+"grade": {},
+"at": 926
 },
 {
-"id": "s02_push",
+"id": "s016",
 "script": "valley8.py",
 "frames": [
-30
+1,
+93
 ],
-"spp": 64,
+"range": true,
+"spp": 32,
 "env": {
-"SHOT": "push",
-"NOISE": 0.03
+"SHOT": "title",
+"NOISE": 0.05
 },
-"size": [
-1920,
-1080
-]
+"grade": {
+"con": 1.12
+},
+"at": 1013
 },
 {
-"id": "s03_boulder",
+"id": "s017",
 "script": "valley8.py",
 "frames": [
-30
+1,
+70
 ],
-"spp": 64,
+"range": true,
+"spp": 32,
 "env": {
-"SHOT": "boulder",
-"NOISE": 0.03
+"SHOT": "titleW",
+"NOISE": 0.05
 },
-"size": [
-1920,
-1080
-]
+"grade": {
+"con": 1.12
+},
+"at": 1106
 },
 {
-"id": "s04_boots",
+"id": "s018",
 "script": "valley8.py",
 "frames": [
-20
+1,
+62
 ],
-"spp": 64,
+"range": true,
+"spp": 32,
 "env": {
-"SHOT": "boots",
-"NOISE": 0.03
+"SHOT": "label",
+"NOISE": 0.05
 },
-"size": [
-1920,
-1080
-]
+"grade": {
+"con": 1.12
+},
+"at": 1176
 },
 {
-"id": "s06_stop",
+"id": "s020",
 "script": "valley8.py",
 "frames": [
-30
+1,
+44
 ],
-"spp": 64,
+"range": true,
+"spp": 32,
 "env": {
-"SHOT": "stop",
-"NOISE": 0.03
+"SHOT": "pboots",
+"NOISE": 0.05
 },
-"size": [
-1920,
-1080
-]
+"grade": {
+"con": 1.12
+},
+"at": 1238
 },
 {
-"id": "s09_macro",
+"id": "s021",
 "script": "valley8.py",
 "frames": [
-40
+1,
+55
 ],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "torch",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 1282
+},
+{
+"id": "s022",
+"script": "valley8.py",
+"frames": [
+1,
+77
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "detface",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 1337
+},
+{
+"id": "s023",
+"script": "valley8.py",
+"frames": [
+1,
+76
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "tweez",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 1414
+},
+{
+"id": "s024",
+"script": "valley8.py",
+"frames": [
+1,
+77
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "crouch",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 1490
+},
+{
+"id": "s025",
+"script": "details.py",
+"frames": [
+1,
+96
+],
+"range": true,
 "spp": 64,
 "env": {
-"SHOT": "macro",
+"SHOT": "row",
 "NOISE": 0.03
 },
-"size": [
-1920,
-1080
-]
+"grade": {},
+"at": 1567
+},
+{
+"id": "s026",
+"script": "valley8.py",
+"frames": [
+1,
+53
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "fogpush",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 1663
+},
+{
+"id": "s027",
+"script": "valley8.py",
+"frames": [
+1,
+48
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "twig",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 1716
+},
+{
+"id": "s028",
+"script": "board.py",
+"frames": [
+1,
+58
+],
+"range": true,
+"spp": 64,
+"env": {
+"SHOT": "pinout",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 1764
+},
+{
+"id": "s029",
+"script": "board.py",
+"frames": [
+1,
+43
+],
+"range": true,
+"spp": 64,
+"env": {
+"SHOT": "pinlow",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 1822
+},
+{
+"id": "s030",
+"script": "valley8.py",
+"frames": [
+1,
+53
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "ribbon",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 1865
+},
+{
+"id": "s031",
+"script": "valley8.py",
+"frames": [
+1,
+69
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "low",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 1918
+},
+{
+"id": "s032",
+"script": "valley8.py",
+"frames": [
+1,
+82
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "props",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 1987
+},
+{
+"id": "s033",
+"script": "valley8.py",
+"frames": [
+1,
+79
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "packet",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 2069
+},
+{
+"id": "s034",
+"script": "details.py",
+"frames": [
+1,
+84
+],
+"range": true,
+"spp": 64,
+"env": {
+"SHOT": "glasses",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 2148
+},
+{
+"id": "s035",
+"script": "details.py",
+"frames": [
+1,
+84
+],
+"range": true,
+"spp": 64,
+"env": {
+"SHOT": "finger",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 2232
+},
+{
+"id": "s036a",
+"script": "details.py",
+"frames": [
+1,
+28
+],
+"range": true,
+"spp": 64,
+"env": {
+"SHOT": "lining",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 2316
+},
+{
+"id": "s036b",
+"script": "details.py",
+"frames": [
+1,
+27
+],
+"range": true,
+"spp": 64,
+"env": {
+"SHOT": "neck",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 2344
+},
+{
+"id": "s036c",
+"script": "details.py",
+"frames": [
+1,
+27
+],
+"range": true,
+"spp": 64,
+"env": {
+"SHOT": "tongue",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 2371
+},
+{
+"id": "s037",
+"script": "details.py",
+"frames": [
+1,
+62
+],
+"range": true,
+"spp": 64,
+"env": {
+"SHOT": "seam",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 2398
+},
+{
+"id": "s038",
+"script": "valley8.py",
+"frames": [
+1,
+67
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "crane",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 2460
+},
+{
+"id": "s039",
+"script": "valley8.py",
+"frames": [
+1,
+87
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "edge",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 2527
+},
+{
+"id": "s042",
+"script": "rooms.py",
+"frames": [
+1,
+53
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "42",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 2681
+},
+{
+"id": "s043",
+"script": "rooms.py",
+"frames": [
+1,
+48
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "43",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 2734
+},
+{
+"id": "s044",
+"script": "rooms.py",
+"frames": [
+1,
+62
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "44",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 2782
+},
+{
+"id": "s045",
+"script": "rooms.py",
+"frames": [
+1,
+65
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "45",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 2844
+},
+{
+"id": "s046",
+"script": "evid.py",
+"frames": [
+1,
+89
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "46",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 2909
+},
+{
+"id": "s047",
+"script": "evid.py",
+"frames": [
+1,
+57
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "47",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 2998
+},
+{
+"id": "s048",
+"script": "evid.py",
+"frames": [
+1,
+41
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "48",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 3055
+},
+{
+"id": "s049",
+"script": "evid.py",
+"frames": [
+1,
+43
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "49",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 3096
+},
+{
+"id": "s050",
+"script": "evid.py",
+"frames": [
+1,
+55
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "50",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 3139
+},
+{
+"id": "s051",
+"script": "evid.py",
+"frames": [
+1,
+41
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "51",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 3194
+},
+{
+"id": "s056",
+"script": "rooms.py",
+"frames": [
+1,
+58
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "56",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 3451
+},
+{
+"id": "s057",
+"script": "town.py",
+"frames": [
+1,
+60
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "57",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 3509
+},
+{
+"id": "s058",
+"script": "rooms.py",
+"frames": [
+1,
+60
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "58",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 3569
+},
+{
+"id": "s059",
+"script": "rooms.py",
+"frames": [
+1,
+69
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "59",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 3629
+},
+{
+"id": "s060",
+"script": "rooms.py",
+"frames": [
+1,
+70
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "60",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 3698
+},
+{
+"id": "s061",
+"script": "rooms.py",
+"frames": [
+1,
+70
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "61",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 3768
+},
+{
+"id": "s062",
+"script": "rooms.py",
+"frames": [
+1,
+67
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "62",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 3838
+},
+{
+"id": "s063",
+"script": "rooms.py",
+"frames": [
+1,
+48
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "63",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 3905
+},
+{
+"id": "s064",
+"script": "rooms.py",
+"frames": [
+1,
+62
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "64",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 3953
+},
+{
+"id": "s065",
+"script": "evid2.py",
+"frames": [
+1,
+27
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "65",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 4015
+},
+{
+"id": "s066",
+"script": "evid2.py",
+"frames": [
+1,
+33
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "66",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 4042
+},
+{
+"id": "s067",
+"script": "evid2.py",
+"frames": [
+1,
+67
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "67",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 4075
+},
+{
+"id": "s068",
+"script": "evid2.py",
+"frames": [
+1,
+84
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "68",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 4142
+},
+{
+"id": "s069",
+"script": "evid2.py",
+"frames": [
+1,
+70
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "69",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 4226
+},
+{
+"id": "s070",
+"script": "evid2.py",
+"frames": [
+1,
+65
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "70",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 4296
+},
+{
+"id": "s071",
+"script": "rooms.py",
+"frames": [
+1,
+84
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "71",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 4361
+},
+{
+"id": "s072",
+"script": "map3.py",
+"frames": [
+1,
+170
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "72",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 4445
+},
+{
+"id": "s074",
+"script": "map3.py",
+"frames": [
+1,
+139
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "74",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 4615
+},
+{
+"id": "s076",
+"script": "town.py",
+"frames": [
+1,
+63
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "76",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 4754
+},
+{
+"id": "s077",
+"script": "town.py",
+"frames": [
+1,
+77
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "77",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 4817
+},
+{
+"id": "s078",
+"script": "map3.py",
+"frames": [
+1,
+84
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "78",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 4894
+},
+{
+"id": "s079",
+"script": "town.py",
+"frames": [
+1,
+86
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "79",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 4978
+},
+{
+"id": "s080",
+"script": "map3.py",
+"frames": [
+1,
+86
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "80",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 5064
+},
+{
+"id": "s081",
+"script": "evid2.py",
+"frames": [
+1,
+24
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "81",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 5150
+},
+{
+"id": "s082",
+"script": "evid2.py",
+"frames": [
+1,
+46
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "82",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 5174
+},
+{
+"id": "s083",
+"script": "rooms.py",
+"frames": [
+1,
+86
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "83",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 5220
+},
+{
+"id": "s084",
+"script": "town.py",
+"frames": [
+1,
+87
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "84",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 5306
+},
+{
+"id": "s085",
+"script": "rooms.py",
+"frames": [
+1,
+84
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "85",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 5393
+},
+{
+"id": "s086",
+"script": "rooms.py",
+"frames": [
+1,
+60
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "86",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 5477
+},
+{
+"id": "s087",
+"script": "rooms.py",
+"frames": [
+1,
+74
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "87",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 5537
+},
+{
+"id": "s088",
+"script": "rooms.py",
+"frames": [
+1,
+75
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "88",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 5611
+},
+{
+"id": "s089",
+"script": "rooms.py",
+"frames": [
+1,
+84
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "89",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 5686
+},
+{
+"id": "s090",
+"script": "town.py",
+"frames": [
+1,
+84
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "90",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 5770
+},
+{
+"id": "s091",
+"script": "town.py",
+"frames": [
+1,
+48
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "91",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 5854
+},
+{
+"id": "s092",
+"script": "rooms.py",
+"frames": [
+1,
+48
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "92",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 5902
+},
+{
+"id": "s093",
+"script": "town.py",
+"frames": [
+1,
+86
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "93",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 5950
+},
+{
+"id": "s094",
+"script": "valley8.py",
+"frames": [
+1,
+84
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "tagfamily",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 6036
+},
+{
+"id": "s095",
+"script": "evid2.py",
+"frames": [
+1,
+26
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "95",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 6120
+},
+{
+"id": "s096",
+"script": "evid2.py",
+"frames": [
+1,
+56
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "96",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 6146
+},
+{
+"id": "s097",
+"script": "evid2.py",
+"frames": [
+1,
+60
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "97",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 6202
+},
+{
+"id": "s098",
+"script": "evid2.py",
+"frames": [
+1,
+55
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "98",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 6262
+},
+{
+"id": "s099",
+"script": "evid2.py",
+"frames": [
+1,
+65
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "99",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 6317
+},
+{
+"id": "s100",
+"script": "evid2.py",
+"frames": [
+1,
+48
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "100",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 6382
+},
+{
+"id": "s101",
+"script": "evid2.py",
+"frames": [
+1,
+50
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "101",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 6430
+},
+{
+"id": "s102",
+"script": "evid2.py",
+"frames": [
+1,
+62
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "102",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 6480
+},
+{
+"id": "s103",
+"script": "evid2.py",
+"frames": [
+1,
+82
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "103",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 6542
+},
+{
+"id": "s104",
+"script": "valley8.py",
+"frames": [
+1,
+70
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "slope",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 6624
+},
+{
+"id": "s105",
+"script": "valley8.py",
+"frames": [
+1,
+64
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "stalks",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 6694
+},
+{
+"id": "s106",
+"script": "rooms.py",
+"frames": [
+1,
+75
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "106",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 6758
+},
+{
+"id": "s107",
+"script": "rooms.py",
+"frames": [
+1,
+77
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "107",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 6833
+},
+{
+"id": "s108",
+"script": "rooms.py",
+"frames": [
+1,
+67
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "108",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 6910
+},
+{
+"id": "s109",
+"script": "rooms.py",
+"frames": [
+1,
+50
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "109",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 6977
+},
+{
+"id": "s110",
+"script": "valley8.py",
+"frames": [
+1,
+79
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "darkboots",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 7027
+},
+{
+"id": "s111",
+"script": "valley8.py",
+"frames": [
+1,
+77
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "darktrail",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 7106
+},
+{
+"id": "s112",
+"script": "evid2.py",
+"frames": [
+1,
+51
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "112",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 7183
+},
+{
+"id": "s113",
+"script": "evid2.py",
+"frames": [
+1,
+64
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "113",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 7234
+},
+{
+"id": "s114",
+"script": "evid2.py",
+"frames": [
+1,
+60
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "114",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 7298
+},
+{
+"id": "s115",
+"script": "evid2.py",
+"frames": [
+1,
+56
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "115",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 7358
+},
+{
+"id": "s116",
+"script": "valley8.py",
+"frames": [
+1,
+67
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "herfront",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 7414
+},
+{
+"id": "s117",
+"script": "valley8.py",
+"frames": [
+1,
+53
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "herhand",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 7481
+},
+{
+"id": "s118",
+"script": "evid2.py",
+"frames": [
+1,
+26
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "118",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 7534
+},
+{
+"id": "s119",
+"script": "evid2.py",
+"frames": [
+1,
+41
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "119",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 7560
+},
+{
+"id": "s120",
+"script": "evid2.py",
+"frames": [
+1,
+72
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "120",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 7601
+},
+{
+"id": "s121",
+"script": "evid2.py",
+"frames": [
+1,
+91
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "121",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 7673
+},
+{
+"id": "s122",
+"script": "town.py",
+"frames": [
+1,
+96
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "122",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 7764
+},
+{
+"id": "s123",
+"script": "town.py",
+"frames": [
+1,
+98
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "123",
+"NOISE": 0.03,
+"ACTSUB": "1"
+},
+"grade": {},
+"at": 7860
+},
+{
+"id": "s124",
+"script": "evid2.py",
+"frames": [
+1,
+60
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "124",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 7958
+},
+{
+"id": "s125",
+"script": "evid2.py",
+"frames": [
+1,
+56
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "125",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 8018
+},
+{
+"id": "s126",
+"script": "evid2.py",
+"frames": [
+1,
+64
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "126",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 8074
+},
+{
+"id": "s127",
+"script": "evid2.py",
+"frames": [
+1,
+51
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "127",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 8138
+},
+{
+"id": "s128",
+"script": "evid2.py",
+"frames": [
+1,
+53
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "128",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 8189
+},
+{
+"id": "s129",
+"script": "evid2.py",
+"frames": [
+1,
+69
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "129",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 8242
+},
+{
+"id": "s130",
+"script": "map3.py",
+"frames": [
+1,
+82
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "130",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 8311
+},
+{
+"id": "s131",
+"script": "evid2.py",
+"frames": [
+1,
+81
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "131",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 8393
+},
+{
+"id": "s132",
+"script": "evid2.py",
+"frames": [
+1,
+77
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "132",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 8474
+},
+{
+"id": "s133",
+"script": "evid2.py",
+"frames": [
+1,
+67
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "133",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 8551
+},
+{
+"id": "s134",
+"script": "evid2.py",
+"frames": [
+1,
+84
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "134",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 8618
+},
+{
+"id": "s135",
+"script": "evid2.py",
+"frames": [
+1,
+60
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "135",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 8702
+},
+{
+"id": "s136",
+"script": "valley8.py",
+"frames": [
+1,
+29
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "tagseven",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 8762
+},
+{
+"id": "s137",
+"script": "valley8.py",
+"frames": [
+1,
+51
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "tagseven2",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 8791
+},
+{
+"id": "s138",
+"script": "evid2.py",
+"frames": [
+1,
+79
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "138",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 8842
+},
+{
+"id": "s139",
+"script": "evid2.py",
+"frames": [
+1,
+57
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "139",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 8921
+},
+{
+"id": "s140",
+"script": "evid2.py",
+"frames": [
+1,
+72
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "140",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 8978
+},
+{
+"id": "s142",
+"script": "evid2.py",
+"frames": [
+1,
+70
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "142",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 9120
+},
+{
+"id": "s143",
+"script": "valley8.py",
+"frames": [
+1,
+52
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "herup",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 9190
+},
+{
+"id": "s144",
+"script": "valley8.py",
+"frames": [
+1,
+48
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "herboots",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 9242
+},
+{
+"id": "s145",
+"script": "valley8.py",
+"frames": [
+1,
+92
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "tagdusk",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 9290
+},
+{
+"id": "s146",
+"script": "valley8.py",
+"frames": [
+1,
+67
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "final",
+"NOISE": 0.05
+},
+"grade": {
+"con": 1.12
+},
+"at": 9382
+},
+{
+"id": "s012",
+"script": "board.py",
+"frames": [
+1,
+89
+],
+"range": true,
+"spp": 64,
+"env": {
+"SHOT": "nine",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 660
+},
+{
+"id": "s040",
+"script": "evid.py",
+"frames": [
+1,
+26
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "40",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 2614
+},
+{
+"id": "s041",
+"script": "evid.py",
+"frames": [
+1,
+41
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "41",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 2640
+},
+{
+"id": "s052",
+"script": "map3.py",
+"frames": [
+1,
+216
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "52",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 3235
+},
+{
+"id": "s141",
+"script": "map3.py",
+"frames": [
+1,
+70
+],
+"range": true,
+"spp": 32,
+"env": {
+"SHOT": "141",
+"NOISE": 0.03
+},
+"grade": {},
+"at": 9050
 }
 ]

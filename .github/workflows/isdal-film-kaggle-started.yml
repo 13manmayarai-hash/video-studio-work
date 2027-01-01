@@ -1,0 +1,71 @@
+name: Say when Kaggle starts the Isdal film render
+on:
+  push:
+    branches: [render/isdal-film]
+    paths: ['isdal-film/kaggle/wait_start.txt']
+permissions: {contents: read}
+concurrency: {group: isdal-film-wait, cancel-in-progress: true}
+jobs:
+  w1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+    steps:
+      - run: pip install -q kaggle
+      - run: |
+          for i in $(seq 1 170); do
+            st=$(kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -1); [ $((i%15)) = 1 ] && echo "$(date -u +%H:%M) $st"
+            case "$st" in *RUNNING*|*COMPLETE*|*ERROR*|*CANCEL*) echo "$(date -u) $st"; exit 0;; esac
+            sleep 120
+          done
+  w2:
+    needs: w1
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+    steps:
+      - run: pip install -q kaggle
+      - run: |
+          for i in $(seq 1 170); do
+            st=$(kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -1); [ $((i%15)) = 1 ] && echo "$(date -u +%H:%M) $st"
+            case "$st" in *RUNNING*|*COMPLETE*|*ERROR*|*CANCEL*) echo "$(date -u) $st"; exit 0;; esac
+            sleep 120
+          done
+  w3:
+    needs: w2
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+    steps:
+      - run: pip install -q kaggle
+      - run: |
+          for i in $(seq 1 170); do
+            st=$(kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -1); [ $((i%15)) = 1 ] && echo "$(date -u +%H:%M) $st"
+            case "$st" in *RUNNING*|*COMPLETE*|*ERROR*|*CANCEL*) echo "$(date -u) $st"; exit 0;; esac
+            sleep 120
+          done
+  w4:
+    needs: w3
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+    steps:
+      - run: pip install -q kaggle
+      - run: |
+          for i in $(seq 1 170); do
+            st=$(kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -1); [ $((i%15)) = 1 ] && echo "$(date -u +%H:%M) $st"
+            case "$st" in *RUNNING*|*COMPLETE*|*ERROR*|*CANCEL*) echo "$(date -u) $st"; exit 0;; esac
+            sleep 120
+          done

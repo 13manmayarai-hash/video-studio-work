@@ -1,6 +1,6 @@
 # The Isdal Woman: files for rendering the film
 
-Blender 5.3 (the `bpy` Python package). `scripts/` builds every shot, `chars/` holds the cast, `jobs.json` lists what to render.
+Blender 5.3 (the `bpy` Python package). `scripts/` builds every shot, `chars/` holds the cast, `jobs.json` lists what to render: one job per shot, in film order, at 24 frames a second. `shot01/` is the opening scene in parts under 100 MB.
 Poly Haven models and textures (CC0) are downloaded at render time by `scripts/fetch.py`.
 
 ## Credit needed wherever these files or the film are shared

@@ -378,11 +378,14 @@ elif SHOT=='turn':     # 5: the father turns off the path, seen close from behin
     go([(1,P(-.75,-1.75,1.45),P(.12,.3,1.38)),(36,P(-.62,-1.5,1.45),P(.22,.5,1.40))],50,2.0,[(1,(.05,-.12,h(0,0)+1.5)),(36,(.2,.12,h(0,0)+1.5))],36)
 elif SHOT=='stop':     # 6: his boots stop dead on wet stone
     HOT+=[(.0,.0,.75),(-.6,-.75,.5)]; terrain(); rock(.8,.7,.6,'boulder_01'); rock(-1.0,.9,1.0,'namaqualand_boulder_06'); dress(); 
-    a=actor('father'); gait.setup_walk(a,(.0,-.32),math.radians(80),h,1,24,T=2.9,step=.40,phase0=.52)
+    a=actor('father'); gw=gait.setup_walk(a,(.0,-.32),math.radians(80),h,1,24,T=2.9,step=.40,phase0=EV('PH',.715)); ah=a.data.bones['foot.L'].head_local.z
+    for sd,(sg,ik,po,fr) in gw['legs'].items():                  # he stops: the front foot rolls flat and the heel behind comes down, both stand still
+        q0=ik.location.copy(); q1=Vector((q0.x,q0.y,h(q0.x,q0.y)+max(0.,a['base']-.004)+ah-(.008 if sd=='L' else .002))); rf=(Matrix.Rotation(math.radians(80)+math.pi/2,3,'Z')@a.data.bones[f'foot.{sd}'].matrix_local.to_3x3()).to_quaternion()
+        ik.location=q1; ik.keyframe_insert('location',frame=29); fr.rotation_quaternion=rf; fr.keyframe_insert('rotation_quaternion',frame=29)
     for q_ in a.children_recursive:
         if q_.name.startswith('Laces'): q_.hide_render=True
     rim((1.8,1.9,1.4),(0,0,.2),120,.8,objs=[a]); rim((-1.6,.3,.9),(0,0,.2),35,.6,objs=[a])
-    go([(1,P(-.72,-.78,.17),P(.02,.10,.16)),(36,P(-.60,-.68,.15),P(.02,.10,.15))],50,2.2,[(1,P(0,.02,.1))],36)
+    go([(1,P(-.80,-.92,.17),P(.06,.02,.15)),(36,P(-.70,-.84,.15),P(.07,.02,.14))],50,2.4,[(1,P(.0,.0,.1))],36)
 elif SHOT=='face':     # 7: the father's face, three-quarter; his arm comes out to hold the older girl back
     HOT+=[(0,0,1.1),(.5,-1.2,.9)]; terrain(); rock(-1.9,1.2,2.6,'namaqualand_boulder_04',200); rock(.9,2.6,2.6,'namaqualand_boulder_05',70); dress(); mist(1.3,.2)
     a=stand('father',0,0,0); b=stand('daughter_older',-.52,.12,-8); 
