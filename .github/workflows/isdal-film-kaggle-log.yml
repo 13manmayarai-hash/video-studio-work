@@ -14,7 +14,7 @@ jobs:
       KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
     steps:
       - run: pip install -q kaggle
-      - run: kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render"; kaggle quota || true; timeout 60 kaggle kernels logs "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -c 9000 || true
+      - run: kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render-b"; kaggle quota || true; timeout 60 kaggle kernels logs "${KAGGLE_USERNAME}/isdal-film-render-b" 2>&1 | tail -c 9000 || true
       - name: What else is running, and what the tool can ask for
         run: |
           date -u; kaggle --version; kaggle quota -h 2>&1 | head -20 || true
@@ -23,9 +23,9 @@ jobs:
           kaggle kernels push -h 2>&1 | head -40
       - name: Fetch the pictures if the render has finished
         run: |
-          st=$(kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -1)
+          st=$(kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render-b" 2>&1 | tail -1)
           case "$st" in *COMPLETE*) ;; *) echo "Nothing to fetch yet: $st"; exit 0;; esac
-          mkdir -p out pub && kaggle kernels output "${KAGGLE_USERNAME}/isdal-film-render" -p out
+          mkdir -p out pub && kaggle kernels output "${KAGGLE_USERNAME}/isdal-film-render-b" -p out
           find out -type f \( -name '*.mp4' -o -name '*.jpg' -o -name '*.log' -o -name '*.json' \) -exec cp {} pub/ \;
           [ -n "$(ls pub)" ] || { echo "The render finished with no files"; exit 1; }
           cd pub && git init -q -b render-output-isdal-film && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

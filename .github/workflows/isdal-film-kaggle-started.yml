@@ -9,63 +9,70 @@ jobs:
   w1:
     runs-on: ubuntu-latest
     timeout-minutes: 355
+    outputs: {done: "${{ steps.w.outputs.done }}"}
     env:
       KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
       KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
       KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
     steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: 'isdal-film/kaggle'}
       - run: pip install -q kaggle
-      - run: |
-          for i in $(seq 1 170); do
-            st=$(kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -1); [ $((i%15)) = 1 ] && echo "$(date -u +%H:%M) $st"
-            case "$st" in *RUNNING*|*COMPLETE*|*ERROR*|*CANCEL*) echo "$(date -u) $st"; exit 0;; esac
-            sleep 120
-          done
+      - id: w
+        run: |
+          python isdal-film/kaggle/state.py wait | tee w.txt
+          if grep -q CHANGED w.txt; then echo done=1 >> "$GITHUB_OUTPUT"; fi
   w2:
     needs: w1
+    if: needs.w1.outputs.done != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 355
+    outputs: {done: "${{ steps.w.outputs.done }}"}
     env:
       KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
       KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
       KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
     steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: 'isdal-film/kaggle'}
       - run: pip install -q kaggle
-      - run: |
-          for i in $(seq 1 170); do
-            st=$(kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -1); [ $((i%15)) = 1 ] && echo "$(date -u +%H:%M) $st"
-            case "$st" in *RUNNING*|*COMPLETE*|*ERROR*|*CANCEL*) echo "$(date -u) $st"; exit 0;; esac
-            sleep 120
-          done
+      - id: w
+        run: |
+          python isdal-film/kaggle/state.py wait | tee w.txt
+          if grep -q CHANGED w.txt; then echo done=1 >> "$GITHUB_OUTPUT"; fi
   w3:
     needs: w2
+    if: needs.w2.outputs.done != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 355
+    outputs: {done: "${{ steps.w.outputs.done }}"}
     env:
       KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
       KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
       KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
     steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: 'isdal-film/kaggle'}
       - run: pip install -q kaggle
-      - run: |
-          for i in $(seq 1 170); do
-            st=$(kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -1); [ $((i%15)) = 1 ] && echo "$(date -u +%H:%M) $st"
-            case "$st" in *RUNNING*|*COMPLETE*|*ERROR*|*CANCEL*) echo "$(date -u) $st"; exit 0;; esac
-            sleep 120
-          done
+      - id: w
+        run: |
+          python isdal-film/kaggle/state.py wait | tee w.txt
+          if grep -q CHANGED w.txt; then echo done=1 >> "$GITHUB_OUTPUT"; fi
   w4:
     needs: w3
+    if: needs.w3.outputs.done != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 355
+    outputs: {done: "${{ steps.w.outputs.done }}"}
     env:
       KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
       KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
       KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
     steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: 'isdal-film/kaggle'}
       - run: pip install -q kaggle
-      - run: |
-          for i in $(seq 1 170); do
-            st=$(kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -1); [ $((i%15)) = 1 ] && echo "$(date -u +%H:%M) $st"
-            case "$st" in *RUNNING*|*COMPLETE*|*ERROR*|*CANCEL*) echo "$(date -u) $st"; exit 0;; esac
-            sleep 120
-          done
+      - id: w
+        run: |
+          python isdal-film/kaggle/state.py wait | tee w.txt
+          if grep -q CHANGED w.txt; then echo done=1 >> "$GITHUB_OUTPUT"; fi

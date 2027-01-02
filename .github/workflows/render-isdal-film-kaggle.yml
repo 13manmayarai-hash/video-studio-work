@@ -24,14 +24,14 @@ jobs:
         run: |
           mkdir k && cp isdal-film/kaggle/run_kaggle.py k/
           cat > k/kernel-metadata.json <<META
-          {"id": "${KAGGLE_USERNAME}/isdal-film-render", "title": "isdal-film-render", "code_file": "run_kaggle.py",
+          {"id": "${KAGGLE_USERNAME}/isdal-film-render-b", "title": "isdal-film-render-b", "code_file": "run_kaggle.py",
            "language": "python", "kernel_type": "script", "is_private": true, "enable_gpu": true, "enable_internet": true}
           META
-          kaggle kernels push -p k
+          kaggle kernels push -p k --accelerator NvidiaTeslaT4
       - name: Wait for it to finish
         run: |
           for i in $(seq 1 680); do
-            st=$(kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render" 2>&1 | tail -1); [ $((i%4)) = 1 ] && echo "$(date +%H:%M) $st"
+            st=$(kaggle kernels status "${KAGGLE_USERNAME}/isdal-film-render-b" 2>&1 | tail -1); [ $((i%4)) = 1 ] && echo "$(date +%H:%M) $st"
             case "$st" in *COMPLETE*|*complete*) exit 0;; *ERROR*|*error*|*CANCEL*|*cancel*) exit 1;; esac
             sleep 30
           done
@@ -40,7 +40,7 @@ jobs:
           exit 1
       - name: Fetch the pictures and logs
         if: always()
-        run: mkdir -p out && kaggle kernels output "${KAGGLE_USERNAME}/isdal-film-render" -p out || true; ls -R out | head -80
+        run: mkdir -p out && kaggle kernels output "${KAGGLE_USERNAME}/isdal-film-render-b" -p out || true; ls -R out | head -80
       - name: Allowance after this run
         if: always()
         run: mkdir -p out && (kaggle quota || true) | tee out/quota.log

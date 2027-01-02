@@ -1,4 +1,4 @@
-# Runs on Kaggle (GPU). Renders isdal-film/jobs.json: one worker per graphics card; leaves stills and mp4 chunks in /kaggle/working/out.
+# Runs on Kaggle (GPU). Renders isdal-film/film_jobs.json: one worker per graphics card; leaves stills and mp4 chunks in /kaggle/working/out.
 import json, os, subprocess, sys, time, threading, queue, glob, shutil
 def sh(c, **k): print('+', c, flush=True); subprocess.run(c, shell=True, check=True, **k)
 T0=time.time(); R='/home/user/isdal'; T='/kaggle/tmp'; os.makedirs(T,exist_ok=True); O='/kaggle/working/out'; os.makedirs(O,exist_ok=True)
@@ -10,7 +10,7 @@ sh('which ffmpeg || (apt-get -qq update && apt-get -qq install -y ffmpeg > /dev/
 A=json.load(open(f'{R}/assets.json')); PY='/home/user/venv/bin/python'
 for k,res in (('models','2k'),('tex','2k'),('hdri','2k')):
     if A.get(k): sh(f"{PY} {R}/scripts/fetch.py {k} {res} {' '.join(A[k])}")
-jobs=json.load(open(f'{R}/jobs.json')); q=queue.Queue(); [q.put(j) for j in jobs]
+jobs=json.load(open(f'{R}/film_jobs.json')); q=queue.Queue(); [q.put(j) for j in jobs]
 n=max(1,int(subprocess.run('nvidia-smi -L | wc -l',shell=True,capture_output=True,text=True).stdout)); LIMIT=float(os.environ.get('LIMIT_H','8.5'))*3600; times={}
 def work(g):
     while time.time()-T0<LIMIT:
