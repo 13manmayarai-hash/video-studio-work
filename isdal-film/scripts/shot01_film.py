@@ -19,4 +19,5 @@ c1=bpy.data.collections.new('not ground'); c2=bpy.data.collections.new('ground o
 for co in c1.collection_objects: co.light_linking.link_state='EXCLUDE'
 r=sc.render; r.resolution_x,r.resolution_y,r.resolution_percentage=W,H,100; sc.cycles.samples=SPP; sc.cycles.use_denoising=True; sc.cycles.adaptive_threshold=float(os.environ.get('NOISE',.03)); r.image_settings.file_format='PNG'; r.use_persistent_data=True; gpu() or setattr(sc.cycles,'device','CPU')
 for f in FR:
-    sc.frame_set(f); r.filepath=out if len(FR)==1 else f'{out}{f:04d}.png'; bpy.ops.render.render(write_still=True); print('RENDERED',r.filepath,flush=True)
+    a_,b_=int(os.environ.get('SPAN',0)),int(os.environ.get('NEW',0)); g=f if a_<2 or b_<2 or a_==b_ else 1+(f-1)*(a_-1)/(b_-1)
+    sc.frame_set(int(g),subframe=g-int(g)); r.filepath=out if len(FR)==1 else f'{out}{f:04d}.png'; bpy.ops.render.render(write_still=True); print('RENDERED',r.filepath,flush=True)

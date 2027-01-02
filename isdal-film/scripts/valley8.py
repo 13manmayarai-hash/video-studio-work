@@ -196,10 +196,10 @@ def her_walks(y0,speed,clip0):
 def go_her(cam_keys,lens,fs,focus,nf,clip,den=.055,sky=.55,back=700,sunE=2.0,expo=0.0,shake=.006):
     atmosphere(EV('DEN',den),EV('SKY',sky),EV('BACK',back),sunE=EV('SUNE',sunE)); cam=camera(cam_keys,lens,fs,focus,shake); setup(W_,H_,SPP,expo=EV('EXPO',expo+.45))
     s=sc(); sv={}
-    for f in FR: s.frame_set(f); sv[f]=(cam.location.copy(),cam.rotation_euler.copy(),cam.data.dof.focus_distance)
+    for f in FR: g=warp(f); s.frame_set(int(g),subframe=g-int(g)); sv[f]=(cam.location.copy(),cam.rotation_euler.copy(),cam.data.dof.focus_distance)
     cam.animation_data_clear(); cam.data.animation_data_clear()
     for f in FR:
-        cam.location,cam.rotation_euler,cam.data.dof.focus_distance=sv[f]; c=clip(f); s.frame_set(int(c),subframe=c-int(c)); s.render.filepath=out if len(FR)==1 else f'{out}{f:04d}.png'; bpy.ops.render.render(write_still=True); print('RENDERED',s.render.filepath,flush=True)
+        cam.location,cam.rotation_euler,cam.data.dof.focus_distance=sv[f]; c=clip(warp(f)); s.frame_set(int(c),subframe=c-int(c)); s.render.filepath=out if len(FR)==1 else f'{out}{f:04d}.png'; bpy.ops.render.render(write_still=True); print('RENDERED',s.render.filepath,flush=True)
 def hold_torch(nf):
     for a,t in TORCH:
         t.rotation_mode='QUATERNION'

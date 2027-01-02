@@ -33,7 +33,7 @@ def go(f):
     # film frame f -> clip frame
     return F0+(f-1)*.45
 for f in fr:
-    c=go(f); co=cam; sc().frame_set(int(f)); L=co.location.copy(); R=co.rotation_euler.copy(); fd=co.data.dof.focus_distance
+    g=warp(f); c=go(g); co=cam; sc().frame_set(int(g),subframe=g-int(g)); L=co.location.copy(); R=co.rotation_euler.copy(); fd=co.data.dof.focus_distance
     ad=co.animation_data; act=ad.action; cd=co.data.animation_data; cact=cd.action; ad.action=None; cd.action=None
     co.location=L; co.rotation_euler=R; co.data.dof.focus_distance=fd
     sc().frame_set(int(c),subframe=c-int(c)); sc().render.filepath=out if len(fr)==1 else f'{out}{int(f):04d}.png'; bpy.ops.render.render(write_still=True); ad.action=act; cd.action=cact

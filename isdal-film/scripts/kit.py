@@ -216,13 +216,17 @@ def prof():
             k=str(stats).split('|')[-1].strip()[:46]; k=''.join(ch for ch in k if not ch.isdigit())
             if k!=st['k']: print(f"PROF {time.time()-st['t']:.2f} {st['k']}",flush=True); st['t']=time.time(); st['k']=k
         bpy.app.handlers.render_stats.append(h_)
+def warp(f):
+    """longer shots for a new voice over: SPAN frames of movement spread evenly over NEW film frames, so nothing stands still at the end"""
+    a,b=int(os.environ.get('SPAN',0)),int(os.environ.get('NEW',0))
+    return f if a<2 or b<2 or a==b else 1+(f-1)*(a-1)/(b-1)
 def render(out,frames):
     s=sc()
-    if any(o.type=='ARMATURE' and o.get('blazer') for o in bpy.data.objects): import blazer; blazer.late(frames)
+    if any(o.type=='ARMATURE' and o.get('blazer') for o in bpy.data.objects): import blazer; blazer.late([int(warp(f)) for f in frames])
     if os.environ.get('DBG'): exec(os.environ['DBG'],globals())
     if os.environ.get('BORDER'): a=[float(v) for v in os.environ['BORDER'].split(',')]; s.render.use_border=s.render.use_crop_to_border=True; s.render.border_min_x,s.render.border_max_x,s.render.border_min_y,s.render.border_max_y=a[0],a[2],1-a[3],1-a[1]
     for f in frames:
-        s.frame_set(int(f),subframe=f-int(f)); 
+        g=warp(f); s.frame_set(int(g),subframe=g-int(g))
         if os.environ.get('RAY'):
             dg=bpy.context.evaluated_depsgraph_get(); cm=s.camera; fr=[cm.matrix_world@v for v in cm.data.view_frame(scene=s)]; o=cm.matrix_world.translation
             for p_ in os.environ['RAY'].split(';'):
