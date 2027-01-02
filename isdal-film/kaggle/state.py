@@ -15,3 +15,13 @@ with a.build_kaggle_client() as k:
     try:
         q=ApiGetKernelSessionStatusRequest(); q.user_name=U; q.kernel_slug=S; rq=h._prepare_request('kernels.KernelsApiService','GetKernelSessionStatus',q); x=h._session.send(rq); print('raw status',x.status_code,x.text[:600])
     except Exception as e: print('raw',type(e).__name__,str(e)[:200])
+    from kagglesdk.kernels.types import kernels_api_service as T
+    def raw(name,q):
+        try:
+            rq=c._client._prepare_request('kernels.KernelsApiService',name,q); x=c._client._session.send(rq,stream=True,timeout=40); t=x.raw.read(1500,decode_content=True).decode('utf8','replace') if 'Logs' in name else x.text; return x.status_code,t
+        except Exception as e: return type(e).__name__,str(e)[:300]
+    import re
+    for v in ('v8','v7','v6'):
+        q=ApiListKernelSessionOutputRequest(); q.user_name=U; q.kernel_slug=S; q.version_label=v; q.page_size=1; s,t=raw('ListKernelSessionOutput',q); print('>> out',v,s,len(t),re.sub(r'(\?|Signature|X-Goog)[^"]{20,}','..',t)[:200].replace('\n',' '),'| ids',sorted(set(re.findall(r'/kf/(\d+)',t))))
+        q=ApiGetKernelRequest(); q.user_name=U; q.kernel_slug=S; q.version_label=v; s,t=raw('GetKernel',q); print('>> get',v,s,re.sub(r'"source":"(\\.|[^"\\])*"','"source":..',t)[:700].replace('\n',' '))
+        q=T.ApiGetKernelSessionLogsStreamRequest(); q.user_name=U; q.kernel_slug=S; q.version_label=v; q.wait_for_logs_url_seconds=5; print('>> logs',v,str(raw('GetKernelSessionLogsStream',q))[:300].replace('\n',' '))
