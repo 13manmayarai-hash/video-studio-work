@@ -1,0 +1,78 @@
+name: Say when Kaggle starts the Isdal film render
+on:
+  push:
+    branches: [render/isdal-film]
+    paths: ['isdal-film/kaggle/wait_start.txt']
+permissions: {contents: read}
+concurrency: {group: isdal-film-wait, cancel-in-progress: true}
+jobs:
+  w1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    outputs: {done: "${{ steps.w.outputs.done }}"}
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: 'isdal-film/kaggle'}
+      - run: pip install -q kaggle
+      - id: w
+        run: |
+          python isdal-film/kaggle/state.py wait | tee w.txt
+          if grep -q CHANGED w.txt; then echo done=1 >> "$GITHUB_OUTPUT"; fi
+  w2:
+    needs: w1
+    if: needs.w1.outputs.done != '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    outputs: {done: "${{ steps.w.outputs.done }}"}
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: 'isdal-film/kaggle'}
+      - run: pip install -q kaggle
+      - id: w
+        run: |
+          python isdal-film/kaggle/state.py wait | tee w.txt
+          if grep -q CHANGED w.txt; then echo done=1 >> "$GITHUB_OUTPUT"; fi
+  w3:
+    needs: w2
+    if: needs.w2.outputs.done != '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    outputs: {done: "${{ steps.w.outputs.done }}"}
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: 'isdal-film/kaggle'}
+      - run: pip install -q kaggle
+      - id: w
+        run: |
+          python isdal-film/kaggle/state.py wait | tee w.txt
+          if grep -q CHANGED w.txt; then echo done=1 >> "$GITHUB_OUTPUT"; fi
+  w4:
+    needs: w3
+    if: needs.w3.outputs.done != '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    outputs: {done: "${{ steps.w.outputs.done }}"}
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: 'isdal-film/kaggle'}
+      - run: pip install -q kaggle
+      - id: w
+        run: |
+          python isdal-film/kaggle/state.py wait | tee w.txt
+          if grep -q CHANGED w.txt; then echo done=1 >> "$GITHUB_OUTPUT"; fi
