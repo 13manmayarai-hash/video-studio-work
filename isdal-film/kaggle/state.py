@@ -9,7 +9,7 @@ with a.build_kaggle_client() as k:
     for v in range(m.current_version_number or 1,0,-1):
         q=ApiGetKernelSessionStatusRequest(); q.user_name=U; q.kernel_slug=S
         try:
-            q.version_label=a._kernel_version_label(v); s=c.get_kernel_session_status(q); print('version',v,s.status,s.failure_message)
+            q.version_label=a._kernel_version_label(str(v)); s=c.get_kernel_session_status(q); print('version',v,s.status,s.failure_message)
         except Exception as e: print('version',v,type(e).__name__,str(e)[:160])
     h=c._client
     try:
